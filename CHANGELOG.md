@@ -47,6 +47,14 @@ patch number is the commits since that tag.
   line, as cmd.exe does after each command and Git for Windows' bash after each program it
   did not build; what `stty` or `reset` set on the line is kept.
 
+- **After btop4win crashed over ssh the cursor was drawn in the wrong place**: at the column
+  where the prompt's first line ended, one row down, and after the first key in the bottom
+  right corner, while what was typed went where it should. btop hides the cursor on the
+  alternate screen and its crash leaves both, and ConPTY stops telling the terminal where a
+  hidden cursor is. The line editor now shows the cursor whenever it reads a line, on the
+  screen that is showing; the alternate screen is left as it is, as bash leaves it, so what a
+  crashed program printed last stays in view, and `reset` goes back to the main one.
+
 ## v1.7.0 - 2026-11-25
 
 ChatGPT's and Codex's SSH remote connections reach a Windows machine whose default SSH shell is

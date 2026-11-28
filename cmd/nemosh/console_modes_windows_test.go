@@ -23,7 +23,8 @@ import (
 // The console's modes are the session's between command lines, which only a session in a real
 // console can show. btop4win crashed over ssh on 2026-11-27 and left the console's input raw,
 // with mouse and window events on -- 0xb8 where the session had 0x1f7 -- and every line feed
-// without its return, so each prompt after it began where the last line ended. A host in a
+// without its return, so each prompt after it began where the last line ended -- and its cursor
+// hidden, which ConPTY took as no longer telling the terminal where it was. A host in a
 // hidden console of its own runs this shell there, types a line that runs a breaker -- this test
 // binary again, leaving the console as btop4win did -- and then `stty -g` and two echoes, and
 // reports what stty read and what the screen shows. Nothing reaches the console this test runs in.
@@ -32,6 +33,7 @@ const modesRole = "NEMOSH_MODES_ROLE"
 
 var (
 	procCreateScreenBuffer   = ctrlCKernel32.NewProc("CreateConsoleScreenBuffer")
+	procGetCursorInfo        = ctrlCKernel32.NewProc("GetConsoleCursorInfo")
 	procReadOutputCharacters = ctrlCKernel32.NewProc("ReadConsoleOutputCharacterW")
 	procWriteConsoleInput    = ctrlCKernel32.NewProc("WriteConsoleInputW")
 	procVkKeyScan            = windows.NewLazySystemDLL("user32.dll").NewProc("VkKeyScanW")
@@ -47,6 +49,10 @@ type modesReport struct {
 	Stty    string   `json:"stty"`
 	Screen  []string `json:"screen"`
 	Kept    string   `json:"kept"`
+	// Broken is whether the breaker found the cursor visible once it had hidden it, and Shown
+	// whether the host found it visible at the prompt after.
+	Broken string `json:"broken"`
+	Shown  bool   `json:"shown"`
 }
 
 // TestConsoleModesHelper is the host and the breaker, by the role the environment gives it.
@@ -61,7 +67,9 @@ func TestConsoleModesHelper(t *testing.T) {
 }
 
 // consoleModesBreaker leaves the console as btop4win left it: the input raw with mouse and
-// window events, and a screen buffer of its own whose line feed does not return. And it fails.
+// window events, a screen buffer of its own whose line feed does not return, and the cursor
+// hidden, by the escape btop writes. And it fails. Its marker says whether the cursor was then
+// visible, which is what makes the host's finding it shown again mean something.
 func consoleModesBreaker(dir string) int {
 	if input, err := os.OpenFile("CONIN$", os.O_RDWR, 0); err == nil {
 		_ = windows.SetConsoleMode(windows.Handle(input.Fd()), windows.ENABLE_EXTENDED_FLAGS|
@@ -71,8 +79,19 @@ func consoleModesBreaker(dir string) int {
 		uintptr(windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE), 0, 1, 0)
 	_ = windows.SetConsoleMode(windows.Handle(second), windows.ENABLE_PROCESSED_OUTPUT|windows.ENABLE_WRAP_AT_EOL_OUTPUT|
 		windows.ENABLE_VIRTUAL_TERMINAL_PROCESSING|windows.DISABLE_NEWLINE_AUTO_RETURN)
-	_ = os.WriteFile(filepath.Join(dir, "broken"), nil, 0o644)
+	_, _ = os.Stdout.WriteString("\033[?25l")
+	_ = os.WriteFile(filepath.Join(dir, "broken"), []byte(strconv.FormatBool(cursorVisible(os.Stdout))), 0o644)
 	return 9
+}
+
+// cursorVisible is whether the console says the cursor of output's screen buffer is shown.
+func cursorVisible(output *os.File) bool {
+	var cursor struct {
+		Size    uint32
+		Visible int32
+	}
+	_, _, _ = procGetCursorInfo.Call(output.Fd(), uintptr(unsafe.Pointer(&cursor)))
+	return cursor.Visible != 0
 }
 
 // consoleModesHost runs in the new console: it starts the shell there with the console as its
@@ -138,6 +157,9 @@ func consoleModesHost(dir, shellPath string) int {
 	saved, _ := os.ReadFile(filepath.Join(dir, "stty"))
 	report.Stty = strings.TrimSpace(string(saved))
 	report.Screen = consoleRows(output)
+	broken, _ := os.ReadFile(filepath.Join(dir, "broken"))
+	report.Broken = string(broken)
+	report.Shown = cursorVisible(output)
 	// And stty typed on a line of its own is kept to the next.
 	typeIntoConsole(input, "stty -echo\r")
 	time.Sleep(300 * time.Millisecond)
@@ -227,6 +249,12 @@ func TestSession_givesTheConsoleBackAfterALine(t *testing.T) {
 	}
 	if index := slices.Index(report.Screen, "a"); index < 0 || index+1 >= len(report.Screen) || report.Screen[index+1] != "b" {
 		t.Errorf("echo a; echo b did not come out as two lines at the left edge:\n%s", screen)
+	}
+	if report.Broken != "false" {
+		t.Errorf("the breaker's \\e[?25l left the cursor visible %q, so the next check means nothing", report.Broken)
+	}
+	if !report.Shown {
+		t.Error("a program hid the cursor and failed, and the prompt after it was read with no cursor")
 	}
 	found, _ := strconv.ParseUint(report.Found, 16, 32)
 	want := strconv.FormatUint(found&^(windows.ENABLE_ECHO_INPUT|windows.ENABLE_LINE_INPUT), 16)

@@ -26,10 +26,13 @@ Measured, not assumed:
   **for how long**, by `raw_mode_scope_test.go`.
 - **A program that leaves the console's modes changed**, as btop4win does when it crashes
   over ssh. `console_modes_windows_test.go` runs the shell in a hidden console of its own,
-  runs a program there that leaves the input raw and a line feed without its return, and
-  checks the next prompt has the input the session had and lines at the left edge, and that
-  `stty -echo` on a line of its own is kept; `stty_sane_console_windows_test.go` checks
-  `reset` mends the line feed. Checked against a built binary over ssh too, 2026-11-27.
+  runs a program there that leaves the input raw, a line feed without its return and the
+  cursor hidden, and checks the next prompt has the input the session had, lines at the left
+  edge and the cursor shown, and that `stty -echo` on a line of its own is kept;
+  `stty_sane_console_windows_test.go` checks `reset` mends the line feed. Checked against a
+  built binary over ssh too, 2026-11-27, and the cursor on 2026-11-29 -- btop hides it on the
+  alternate screen it never leaves, which only ConPTY shows wrong: the cursor drawn at the
+  end of the prompt's first line, and after a key in the bottom right corner.
 - **Streaming through a pipe.** Verified by timestamping arrivals: `awk`, `tr`,
   `grep` and `cat` each emit a line per second from a one-line-per-second source
   rather than holding it all to the end. A console and a pipe take the same branch

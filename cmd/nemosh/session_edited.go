@@ -282,9 +282,17 @@ func readLineInRawMode(ctx context.Context, terminal *os.File, editor *lineEdito
 	// Bracketed paste for the same span, on a terminal only: what is pasted then arrives
 	// marked, and goes into the line as it is (readPaste). A terminal without the mode ignores
 	// the request, and a paste arrives as it always did.
+	//
+	// And the cursor shown, since the line is typed where it is. A program that hid it and
+	// ended without showing it again -- btop4win, crashing over ssh -- left it hidden for the rest
+	// of the session; under ConPTY not even hidden, but drawn wherever ConPTY last wrote text, as
+	// it stops placing a cursor that is hidden. It is the escape rather than SetConsoleCursorInfo
+	// because btop hid it on the alternate screen it had gone to and never left: the escape
+	// reaches the screen that is showing, and the call only the buffer the handle names, the main
+	// one, whose cursor the console reports visible all the while. Measured over ssh.
 	paste := func(on bool) {
 		if raw != nil && on {
-			fmt.Fprint(editor.screen, "\033[?2004h")
+			fmt.Fprint(editor.screen, "\033[?25h\033[?2004h")
 		} else if raw != nil {
 			fmt.Fprint(editor.screen, "\033[?2004l")
 		}
