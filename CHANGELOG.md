@@ -8,7 +8,17 @@ Versions follow `AGENTS.md`: an exact `vMAJOR.MINOR.PATCH` tag is a release, and
 every push to `master` publishes a `vX.Y.Z-master-<commit>` prerelease whose
 patch number is the commits since that tag.
 
-## Unreleased
+## v1.8.0 - 2026-11-29
+
+The console is the session's again after a program, and the full-screen applets keep up with a
+paste and with ssh. btop4win, crashing over ssh, left the input raw, every line feed without its
+return and the cursor drawn where it was not, and neither `clear` nor `reset` mended it: the
+session now puts the console's modes back after each command line, as cmd.exe and Git's bash
+do, `stty sane` and `reset` set the output's again, and the line editor shows its cursor. A
+line a command left unfinished is ended with zsh's mark before the prompt. A sweep of
+full-screen programs over ssh, each quit and each killed, found vi, nano, micro, less and top
+taking every key twice there; they take it once. A paste into nano or micro takes milliseconds
+where it took seconds, and into vi too. Explorer shows nemosh.exe's version.
 
 ### Added
 
