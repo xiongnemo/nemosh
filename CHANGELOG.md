@@ -55,6 +55,11 @@ patch number is the commits since that tag.
   screen that is showing; the alternate screen is left as it is, as bash leaves it, so what a
   crashed program printed last stays in view, and `reset` goes back to the main one.
 
+- **vi, nano, micro, less and top took every key twice over ssh**: `:q!` came to vi as `:qq!!`.
+  The console an ssh session runs in hands a program each character as a press and a release,
+  both carrying it, and tcell, which draws these applets, took the release for a second key.
+  tcell now comes from upstream's fix, which takes a released key for what it is.
+
 ## v1.7.0 - 2026-11-25
 
 ChatGPT's and Codex's SSH remote connections reach a Windows machine whose default SSH shell is

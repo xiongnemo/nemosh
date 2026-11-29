@@ -10,7 +10,7 @@ require (
 
 require (
 	github.com/dsnet/compress v0.0.1
-	github.com/gdamore/tcell/v2 v2.13.10
+	github.com/gdamore/tcell/v2 v2.13.11-0.20260811013828-33f7a8cf7a95
 	github.com/rivo/tview v0.42.0
 	github.com/rivo/uniseg v0.4.7
 	github.com/ulikunitz/xz v0.5.17

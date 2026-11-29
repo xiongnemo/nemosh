@@ -353,9 +353,19 @@ terminal one.** tcell 2.13.10's `NewScreen` tries its terminal screen first
 `input.go`. So **Escape and a key typed within 50 ms of it are that key with
 `ModAlt`** -- a quick `<Esc>:wq` is Alt+`:` -- and a lone Escape arrives 50 ms
 later; Ctrl+K is `KeyCtrlK` with `ModCtrl`. `console_win.go` is the fallback, and
-the `^_` measurements above were taken on it, so both spellings stay bound. A robot
-writing key-*up* records as well doubles every key on the terminal path (Up then
-Ctrl+Space, Backtab then Tab); write key-down records alone.
+the `^_` measurements above were taken on it, so both spellings stay bound.
+
+**A key-*up* record that carries a character was a second key, and it was not only a
+robot's.** tcell 2.13.10's `tty_win.go` read a character from every key record, the
+release's too, so a robot writing key-up records doubled every key on the terminal path (Up
+then Ctrl+Space, Backtab then Tab), and this file said to write key-down records alone. On
+2026-11-29 vi over ssh took `:q!` as `:qq!!` from no robot at all: the ConPTY sshd runs a
+session in -- Windows 10's own -- turns each character the terminal sends into a press with no
+virtual key and a release with one, both carrying the character. tcell is pinned to upstream's
+fix on its v2 branch (33f7a8cf7a, "preserve Windows key release state", not yet in a v2
+release), which hands a record with a virtual key on as win32-input-mode, released or not, and
+a character alone only when pressed; `internal/applets/console_screen_keys_windows_test.go`
+holds it. Keep the pin until a v2 release carries it.
 
 ## Documentation Hygiene
 
