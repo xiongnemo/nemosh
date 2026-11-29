@@ -33,6 +33,10 @@ Measured, not assumed:
   built binary over ssh too, 2026-11-27, and the cursor on 2026-11-29 -- btop hides it on the
   alternate screen it never leaves, which only ConPTY shows wrong: the cursor drawn at the
   end of the prompt's first line, and after a key in the bottom right corner.
+- **A prompt after a line left unfinished.** `prompt_partial_line_windows_test.go` runs the
+  shell in a hidden console, ends `printf abc` with the mark, `printf def` with none under an
+  empty `PROMPT_EOL_MARK`, and checks `NEMOSH_PROMPT_SP=off` leaves the prompt on the row.
+  Checked over ssh too, 2026-11-29, after python killed at its `>>> `.
 - **Streaming through a pipe.** Verified by timestamping arrivals: `awk`, `tr`,
   `grep` and `cat` each emit a line per second from a one-line-per-second source
   rather than holding it all to the end. A console and a pipe take the same branch

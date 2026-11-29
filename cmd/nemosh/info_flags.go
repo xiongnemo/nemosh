@@ -110,6 +110,10 @@ Environment:
   NEMOSH_SHELL_INTEGRATION=never|always
                                 Windows Terminal's prompt and command marks, on
                                 in Windows Terminal by default
+  NEMOSH_PROMPT_SP=off          a prompt after a line a command left unfinished
+                                starts where the cursor is, as in bash; by
+                                default the line is ended with PROMPT_EOL_MARK,
+                                a reversed %%, as zsh ends it
   NEMOSH_DEFAULTS=off           a session without Ubuntu's defaults: the aliases
                                 ll, la, l, and ls and grep in colour, and
                                 dircolors' LS_COLORS

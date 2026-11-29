@@ -126,6 +126,9 @@ func (c command) runInteractiveEdited(ctx context.Context, controller *interrupt
 			if result := rt.RunPromptCommand(ctx); result.Exited {
 				return interactiveStatusError(result.Status)
 			}
+			// After it, which can leave a line unfinished too, and before Windows Terminal's
+			// marks, so the prompt they mark starts a row; see prompt_partial_line_windows.go.
+			c.endPartialLine(ctx, rt, lastStatus)
 		}
 		prompt := interactivePromptWithStatus(ctx, rt, input.Len() > 0, lastStatus)
 		// Windows Terminal's marks, around a primary prompt only; see shell_integration.go.

@@ -17,6 +17,12 @@ patch number is the commits since that tag.
   and the description and copyright. Each release build writes the resource from the same
   version `nemosh --version` reports, and CI reads it back from the built binary.
 
+- **A prompt after an unfinished line starts a row of its own**: after `printf abc`, or a
+  program killed mid-line -- python at its `>>> ` -- the prompt was drawn after what was there,
+  and the line editor then wrote what was typed over it. The line is now ended first, with a
+  reversed `%`, as zsh ends it. `PROMPT_EOL_MARK` changes the mark, empty for none, and
+  `NEMOSH_PROMPT_SP=off` puts the prompt where the cursor is, as bash does.
+
 ### Fixed
 
 - **Pasting into nano and micro took seconds a screenful**: a hundred lines of Python, 4,580

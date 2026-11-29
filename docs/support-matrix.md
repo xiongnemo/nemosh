@@ -87,7 +87,12 @@ every account: `ll='ls -alF'`, `la='ls -A'`, `l='ls -CF'`, and `ls`, `grep`, `eg
 leaves from coreutils 9.4's database, unless the environment had one. A script has none, the rc file can `unalias` any, and
 `NEMOSH_DEFAULTS=off` in the environment is a session without them. Before each prompt a
 session sets `COLUMNS` and `LINES` to the terminal's size, as bash's `checkwinsize` does,
-which was recorded and did nothing; `shopt -u checkwinsize` leaves them alone. `-n`
+which was recorded and did nothing; `shopt -u checkwinsize` leaves them alone. And a line the
+last command left unfinished -- `printf abc`, or a program killed mid-line -- is ended before
+the prompt with a reversed `%`, zsh's PROMPT_SP and its mark, so the prompt starts a row of its
+own: `PROMPT_EOL_MARK` takes the mark's place, expanded as PS1 is, set empty leaves the line
+feed alone, and `NEMOSH_PROMPT_SP=off` draws the prompt where the cursor is, as bash and busybox
+do. `-n`
 parses the script and runs none of it. `$-` has `c` for a command string, `s` for
 commands read from standard input, and `i` and `s` for a session, among the letters
 that are on in busybox's order, from the end of its option table: `set -eu` under `-c`
