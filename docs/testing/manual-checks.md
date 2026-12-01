@@ -162,6 +162,14 @@ which raw mode clears -- this is half of what made `bc` look frozen.
   window as well as in Windows Terminal.
 - **Ctrl-Z then Enter** as end-of-input to an applet reading stdin (the Windows
   spelling of Ctrl-D).
+- **Ctrl-C and the mouse after a program left its reports on**, not yet checked by hand in
+  Windows Terminal: `printf '\e[>1u\e[?1003h\e[?1006h'` at the prompt stands in for an ssh
+  session cut off with the machine asleep. At the next prompt Ctrl-C abandons the line, Ctrl-D
+  exits, `sleep 30` stops at Ctrl-C, and moving the mouse types nothing. Before 2026-12-01 Ctrl-C
+  and Ctrl-D did nothing there, as Terminal 1.25 sent them in the kitty protocol, and the mouse
+  typed `35;10;5M`. Measured instead with Terminal's OpenConsole run headless on pipes: it passes
+  the keys and reports to the session as they came, and passes on to Terminal the escapes that
+  turn them off, which the prompt now writes (`terminalReportsOff`).
 - **Closing the console window under a script**: run a script with
   `trap 'echo term >> log' TERM`, `trap 'echo exit >> log' EXIT` and a `sleep 20`, in a
   window of its own, and close the window. The log should say term, then exit. No test

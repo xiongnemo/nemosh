@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"os"
@@ -107,5 +108,37 @@ func TestReadLineInRawMode_givesTheTerminalBack(t *testing.T) {
 	// the next command is an interrupt or a byte nobody reads.
 	if before&windows.ENABLE_PROCESSED_INPUT != 0 && after&windows.ENABLE_PROCESSED_INPUT == 0 {
 		t.Fatal("ENABLE_PROCESSED_INPUT was not given back, so Ctrl-C would do nothing")
+	}
+}
+
+// An ssh session to a program that had turned on the kitty keyboard protocol and mouse tracking
+// ended with the machine asleep, and Windows Terminal kept both: Ctrl+C reached the session as
+// ESC[99;5u, which ConPTY does not make an interrupt, so nothing could be stopped, and moving
+// the mouse reported it. Before it reads a line the editor turns both off, as it shows the
+// cursor such a program hid.
+func TestReadLineInRawMode_turnsOffTheReportsAProgramLeftOn(t *testing.T) {
+	// Given
+	console := openTestConsole(t)
+	consoleMode(t, console)
+	var screen bytes.Buffer
+	editor := newLineEditor(strings.NewReader(""), &screen, ".")
+
+	// When
+	readLineInRawMode(context.Background(), console, editor, "$ ")
+
+	// Then
+	drawn := screen.String()
+	prompt := strings.Index(drawn, "$ ")
+	for _, report := range []struct{ name, off string }{
+		{"the kitty keyboard protocol's keys", "\x1b[=0u"},
+		{"the mouse's buttons", "\x1b[?1000l"},
+		{"its drags", "\x1b[?1002l"},
+		{"its every move", "\x1b[?1003l"},
+		{"the SGR encoding of them", "\x1b[?1006l"},
+	} {
+		at := strings.Index(drawn, report.off)
+		if at < 0 || prompt >= 0 && at > prompt {
+			t.Errorf("nothing turned off %s, %q, before the prompt: drew %q", report.name, report.off, drawn)
+		}
 	}
 }

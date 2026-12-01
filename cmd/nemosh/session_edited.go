@@ -276,6 +276,17 @@ func (c command) runEditedLine(ctx context.Context, rt *runtime.Runtime, control
 	return result.Status, result.Exited, nil
 }
 
+// terminalReportsOff turns off what a program can turn on in the terminal and leave on when it
+// ends without the chance to turn it off -- an ssh session, its connection gone with the
+// machine asleep, took Windows Terminal's so -- and the line editor cannot read: the kitty
+// keyboard protocol's keys, its flags set to none, and the mouse's buttons, drags, every move
+// and their SGR encoding. Windows Terminal 1.25 sends a key in the kitty protocol even to
+// ConPTY, which asked for win32-input-mode, and ConPTY passes it to the session as it came, so
+// Ctrl+C was ESC[99;5u -- no interrupt, at the prompt or in a command -- and Ctrl+D did not end
+// the session. Measured on Terminal's OpenConsole, which passes these on to Terminal as written,
+// and on Windows 10's conhost, which draws nothing for them.
+const terminalReportsOff = "\033[=0u\033[?1000l\033[?1002l\033[?1003l\033[?1006l"
+
 // readLineInRawMode borrows the terminal for exactly as long as the editor is reading.
 //
 // The editor needs raw mode to see arrows and Ctrl-R; everything else in this session --
@@ -296,9 +307,11 @@ func readLineInRawMode(ctx context.Context, terminal *os.File, editor *lineEdito
 	// because btop hid it on the alternate screen it had gone to and never left: the escape
 	// reaches the screen that is showing, and the call only the buffer the handle names, the main
 	// one, whose cursor the console reports visible all the while. Measured over ssh.
+	//
+	// And the reports such a program turned on turned off; see terminalReportsOff.
 	paste := func(on bool) {
 		if raw != nil && on {
-			fmt.Fprint(editor.screen, "\033[?25h\033[?2004h")
+			fmt.Fprint(editor.screen, "\033[?25h\033[?2004h"+terminalReportsOff)
 		} else if raw != nil {
 			fmt.Fprint(editor.screen, "\033[?2004l")
 		}

@@ -30,6 +30,14 @@ patch number is the commits since that tag.
 
 ### Fixed
 
+- **Ctrl+C stops a command again after an ssh session is cut off**: a program at the other end
+  that had turned on the kitty keyboard protocol left it on when the machine slept and the
+  connection went, and Windows Terminal 1.25 then sent Ctrl+C as `ESC[99;5u`, which ConPTY
+  passes on as it came rather than as an interrupt: no command could be stopped, Ctrl+C did not
+  abandon the line, and Ctrl+D did not end the session. Before it reads a line, the prompt now
+  turns the kitty protocol's keys and the mouse's reports off, as it shows the cursor such a
+  program hid.
+
 - **What a terminal reports is not typed into the line**: after an ssh session ended with the
   machine asleep, moving the mouse over Windows Terminal put `35;10;5M` into the line, and
   Enter ran its pieces as commands. The program at the other end had turned the mouse's reports
