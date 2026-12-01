@@ -19,7 +19,10 @@ patch number is the commits since that tag.
   profile, `nemosh`, or `nemosh nightly` for a nightly, starts the nemosh that wrote it as a
   login shell in the home directory. `--dry-run` prints it, `--remove` takes it away, and
   `--all-users` puts it in `%ProgramData%`. Scoop's manifests run it, so installing nemosh is
-  what adds the profile; choosing it as the default is still Terminal's settings.
+  what adds the profile; choosing it as the default is still Terminal's settings. Installed
+  another way, the first session in Windows Terminal with no profile for nemosh asks once,
+  before its first prompt, whether to add one, and remembers that it asked in
+  `~/.local/state/nemosh`; Ctrl+C there is no, and leaves the prompt alone.
 
 ## v1.8.0 - 2026-11-29
 

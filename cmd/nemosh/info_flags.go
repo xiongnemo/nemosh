@@ -85,7 +85,9 @@ Options:
                 -l, as a fragment in %%LOCALAPPDATA%%\Microsoft\Windows
                 Terminal\Fragments, which every Terminal reads when it starts;
                 settings.json is not touched. --dry-run prints it, --remove
-                takes it away, and --all-users puts it in %%ProgramData%%
+                takes it away, and --all-users puts it in %%ProgramData%%. A
+                session in Windows Terminal without one asks once whether to
+                add it, and keeps that it asked in ~/.local/state/nemosh
   --help        print this and exit
 
 Nemosh is a multicall binary: invoked under an applet's name, directly or

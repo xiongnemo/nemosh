@@ -42,6 +42,14 @@ func TestMain(m *testing.M) {
 	if err := os.Unsetenv("INPUTRC"); err != nil {
 		panic(err)
 	}
+	// Windows Terminal says it is there with WT_SESSION, and which profile started it with
+	// WT_PROFILE_ID, which a session run in it inherits; the runner has neither, and a test that
+	// wants them sets them.
+	for _, name := range []string{"WT_SESSION", "WT_PROFILE_ID"} {
+		if err := os.Unsetenv(name); err != nil {
+			panic(err)
+		}
+	}
 	home, owned := isolateHome()
 	sessionSpecLookup = func(name string) (string, bool) {
 		if name == "APPDATA" {

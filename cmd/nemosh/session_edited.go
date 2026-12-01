@@ -29,6 +29,9 @@ func (c command) runInteractiveEdited(ctx context.Context, controller *interrupt
 	if err := c.startSession(ctx, rt); err != nil {
 		return err
 	}
+	// In Windows Terminal with no profile for nemosh, asked once before the first prompt; see
+	// terminal_profile_offer_windows.go.
+	c.offerTerminalProfile(rt, terminal, controller)
 	// Tab asks the session's `complete` specifications first; rt is read when Tab is pressed,
 	// so the one in use then answers.
 	// Keys are read through what bind set first, and a bind -x command runs in this session; see

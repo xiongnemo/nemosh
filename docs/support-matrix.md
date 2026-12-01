@@ -793,6 +793,16 @@ do. `--dry-run` prints the fragment, `--remove` takes it away, and `--all-users`
 `%ProgramData%`, which Terminal reads for everyone. Scoop's manifests run it on install and
 `--remove` on uninstall.
 
+A session at a prompt in Windows Terminal (`WT_SESSION` set) with no such fragment, and not
+started by nemosh's own profile (`WT_PROFILE_ID`), asks before its first prompt, once:
+`add "nemosh"? (asked only once) [y/N]`. `y` writes the fragment; anything else, Enter or
+Ctrl+C says how to add it later. That it asked is kept in
+`$XDG_STATE_HOME/nemosh/terminal-profile-asked`, by default
+`~/.local/state/nemosh/terminal-profile-asked`, written before the answer, so a window closed
+on the question is not asked again; delete the file to be asked again. Over ssh and in
+conhost, which set no `WT_SESSION`, and with stdin not a terminal, nothing is asked. A profile added to `settings.json` by hand is
+not looked for, so it is asked about once.
+
 ### Windows Terminal's shell integration
 
 In Windows Terminal, which says it is there with `WT_SESSION`, a session writes the marks

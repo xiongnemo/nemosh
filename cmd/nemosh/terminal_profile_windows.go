@@ -57,16 +57,23 @@ type terminalProfileRun struct {
 
 func (c command) terminalProfile(args []string) error {
 	run := terminalProfileRun{stdout: c.stdout, stderr: c.stderr, folder: knownFragmentsBase, executable: os.Executable,
-		release: !strings.Contains(version.Current().String(), "-")}
+		release: releaseBuild()}
 	return run.run(args)
 }
 
-// knownFragmentsBase is the known folder Terminal looks under, whatever LOCALAPPDATA says.
+// releaseBuild is whether this is a release, whose version has no branch, rather than a nightly.
+func releaseBuild() bool { return !strings.Contains(version.Current().String(), "-") }
+
+// knownFragmentsBase is the known folder Terminal looks under, whatever LOCALAPPDATA says. Not
+// verified, so a folder not made yet is still named: Windows expands the %USERPROFILE% in the
+// registry's User Shell Folders with this process's environment, and under a USERPROFILE of
+// another directory, as the tests give theirs, LocalAppData is a folder there that nothing has
+// made, which unverified failed as not found.
 func knownFragmentsBase(allUsers bool) (string, error) {
 	if allUsers {
-		return windows.KnownFolderPath(windows.FOLDERID_ProgramData, 0)
+		return windows.KnownFolderPath(windows.FOLDERID_ProgramData, windows.KF_FLAG_DONT_VERIFY)
 	}
-	return windows.KnownFolderPath(windows.FOLDERID_LocalAppData, 0)
+	return windows.KnownFolderPath(windows.FOLDERID_LocalAppData, windows.KF_FLAG_DONT_VERIFY)
 }
 
 func (t terminalProfileRun) run(args []string) error {
@@ -84,14 +91,12 @@ func (t terminalProfileRun) run(args []string) error {
 			return exitStatus(2)
 		}
 	}
-	base, err := t.folder(allUsers)
+	directory, path, err := t.fragmentPath(allUsers)
 	if err != nil {
 		fmt.Fprintf(t.stderr, "nemosh: --terminal-profile: %v\n", err)
 		return exitStatus(1)
 	}
 	profile := terminalProfileFor(t.release)
-	directory := filepath.Join(base, "Microsoft", "Windows Terminal", "Fragments", profile.folder)
-	path := filepath.Join(directory, "nemosh.json")
 	if remove {
 		return t.removeFragment(directory, path, dryRun)
 	}
@@ -115,6 +120,16 @@ func (t terminalProfileRun) run(args []string) error {
 	}
 	fmt.Fprintf(t.stdout, "wrote %s\nnemosh: Windows Terminal lists %q once it starts again\n", filepath.ToSlash(path), profile.name)
 	return nil
+}
+
+// fragmentPath is the folder nemosh's fragment goes in and the file, the user's or every user's.
+func (t terminalProfileRun) fragmentPath(allUsers bool) (directory, path string, err error) {
+	base, err := t.folder(allUsers)
+	if err != nil {
+		return "", "", err
+	}
+	directory = filepath.Join(base, "Microsoft", "Windows Terminal", "Fragments", terminalProfileFor(t.release).folder)
+	return directory, filepath.Join(directory, "nemosh.json"), nil
 }
 
 // removeFragment removes the fragment and its folder, when that is left empty, and nothing above

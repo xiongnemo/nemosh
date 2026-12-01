@@ -1,0 +1,165 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/xiongnemo/nemosh/internal/shell/runtime"
+)
+
+// A session at a prompt in Windows Terminal, where there is no profile for nemosh, asks once
+// whether to add one, before its first prompt -- the first time a nemosh that can is started,
+// whether it was just installed or just updated to one -- and never again, whatever the answer:
+// the user asked for it once, on 2026-12-01, rather than a notice at every start or a profile
+// written unasked. Yes writes what `nemosh --terminal-profile` writes. That it asked is kept in
+// $XDG_STATE_HOME/nemosh/terminal-profile-asked, or ~/.local/state/nemosh, the XDG state
+// directory, which the user chose, and written before the question, so that a window closed on
+// it is not asked again either; a home where it cannot be written is not asked at all, since it
+// would be asked at every start.
+//
+// Windows Terminal says it is there with WT_SESSION, and which profile started the session with
+// WT_PROFILE_ID, so a session nemosh's own profile started asks nothing, and nor does one with a
+// fragment there already, the user's or every user's, such as Scoop's install writes; either is
+// kept as the answer too, "present", so that a session after it stops at the stat. A profile
+// someone added to settings.json by hand is not looked for, and is asked about once. Over ssh
+// and in conhost, which set no WT_SESSION, and with stdin anything but a terminal, nothing is
+// asked.
+
+const terminalProfileAskedName = "terminal-profile-asked"
+
+// terminalProfileOffer is one session's offer: its variables, how it spells a path natively,
+// where fragments are, the line typed in answer, and whether Ctrl+C was pressed meanwhile, which
+// is taken, so that it is no rather than the interrupt of the first command typed after it --
+// waiting for it when the read ended with no Enter, which is what Ctrl+C typed does, before the
+// interrupt reaches the shell from the thread Windows runs it on. Measured over ssh, through
+// ConPTY: taken at once, it was not there yet, and `echo` typed next printed nothing. Python's
+// input() waits for it too, 100 ms.
+type terminalProfileOffer struct {
+	lookup      func(string) (string, bool)
+	native      func(string) (string, bool)
+	profile     terminalProfileRun
+	reply       func() string
+	interrupted func(wait bool) bool
+	stderr      io.Writer
+}
+
+// terminalProfileInterruptWait is how long a read Ctrl+C ended waits for its interrupt.
+const terminalProfileInterruptWait = 250 * time.Millisecond
+
+// offerTerminalProfile is the offer a session at a prompt makes, read from the console it is in.
+func (c command) offerTerminalProfile(rt runtime.Runtime, terminal *os.File, controller *interruptController) {
+	if _, inTerminal := rt.LookupVariable("WT_SESSION"); !inTerminal || !c.stderrIsTerminal {
+		return
+	}
+	offer := terminalProfileOffer{
+		lookup: rt.LookupVariable,
+		native: func(path string) (string, bool) { return nativePath(rt, path) },
+		profile: terminalProfileRun{stdout: c.stderr, stderr: c.stderr, folder: knownFragmentsBase,
+			executable: os.Executable, release: releaseBuild()},
+		reply: func() string { return readConsoleReply(terminal) },
+		interrupted: func(wait bool) bool {
+			if controller.consumeIdleInterrupt() {
+				return true
+			}
+			if !wait {
+				return false
+			}
+			select {
+			case <-controller.idleInterrupts():
+			case <-time.After(terminalProfileInterruptWait):
+			}
+			return controller.consumeIdleInterrupt()
+		},
+		stderr: c.stderr,
+	}
+	offer.offer()
+}
+
+func (o terminalProfileOffer) offer() {
+	if _, inTerminal := o.lookup("WT_SESSION"); !inTerminal {
+		return
+	}
+	// Whether it asked comes first, a stat at every start in Terminal; the fragments' folders
+	// are known folders, which load shell32 to find.
+	asked, ok := o.askedPath()
+	if !ok {
+		return
+	}
+	if _, err := os.Lstat(asked); !errors.Is(err, fs.ErrNotExist) {
+		return
+	}
+	profile := terminalProfileFor(o.profile.release)
+	present, known := o.hasProfile(profile)
+	if !known {
+		return
+	}
+	if present {
+		// Kept as well, so that the next session stops at the stat. A profile taken away after
+		// it, with --remove, is not asked about: that was its answer.
+		rememberAsked(asked, "present\n")
+		return
+	}
+	if !rememberAsked(asked, "asked\n") {
+		return
+	}
+	fmt.Fprintf(o.stderr, "nemosh: Windows Terminal has no profile for nemosh; add %q? (asked only once) [y/N] ", profile.name)
+	reply := o.reply()
+	ended := strings.HasSuffix(reply, "\n")
+	if !ended {
+		// Ctrl+C, which ends the read with nothing: the cursor is still on the question's line.
+		fmt.Fprintln(o.stderr)
+	}
+	if o.interrupted != nil && o.interrupted(!ended) {
+		reply = ""
+	}
+	switch strings.ToLower(strings.TrimSpace(reply)) {
+	case "y", "yes":
+		rememberAsked(asked, "yes\n")
+		_ = o.profile.run(nil)
+	default:
+		rememberAsked(asked, "no\n")
+		fmt.Fprintln(o.stderr, `nemosh: not added; "nemosh --terminal-profile" adds it`)
+	}
+}
+
+// hasProfile is whether Terminal has nemosh's profile -- the session was started by it, or a
+// fragment is there, the user's or every user's -- and false for known when a folder could not be
+// found, which is asked again next time rather than taken for an answer.
+func (o terminalProfileOffer) hasProfile(profile terminalProfile) (present, known bool) {
+	if started, _ := o.lookup("WT_PROFILE_ID"); strings.EqualFold(started, profile.guid) {
+		return true, true
+	}
+	for _, allUsers := range [...]bool{false, true} {
+		_, path, err := o.profile.fragmentPath(allUsers)
+		if err != nil {
+			return false, false
+		}
+		if _, err := os.Lstat(path); !errors.Is(err, fs.ErrNotExist) {
+			return true, true
+		}
+	}
+	return false, true
+}
+
+// askedPath is where it is kept that the session asked, natively, and false without a home.
+func (o terminalProfileOffer) askedPath() (string, bool) {
+	home, ok := o.lookup("HOME")
+	if !ok || home == "" {
+		return "", false
+	}
+	return o.native(xdgBase(o.lookup, "XDG_STATE_HOME", home, ".local/state") + "/nemosh/" + terminalProfileAskedName)
+}
+
+// rememberAsked writes the answer, and whether it could.
+func rememberAsked(path, answer string) bool {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return false
+	}
+	return os.WriteFile(path, []byte(answer), 0o644) == nil
+}

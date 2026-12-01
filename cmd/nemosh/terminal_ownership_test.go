@@ -29,6 +29,9 @@ import (
 //     whole purpose.
 //   - **console_modes_windows.go** puts back, before each prompt, the modes the last line
 //     found, which a program that crashed had left changed; what stty set it keeps.
+//   - **console_reply_windows.go** makes the input a line, echoed, for the one line that
+//     answers the Windows Terminal question before the first prompt, and gives back the modes
+//     it found in the same function, as `--hold` does. Nothing runs in between.
 //
 // Anything else that needs to read keys goes through tcell, which saves the mode it finds
 // and restores it on the way out: the editors, `top`, and `less`. An applet reading keys by
@@ -40,6 +43,7 @@ func TestTerminalState_isChangedOnlyWhereItIsOwned(t *testing.T) {
 		"cmd/nemosh/hold_option.go":              "one key at exit, returned in the same function",
 		"cmd/nemosh/virtual_terminal_windows.go": "an output mode the whole session wants",
 		"cmd/nemosh/console_modes_windows.go":    "puts back after a line what its programs left",
+		"cmd/nemosh/console_reply_windows.go":    "one line answered, returned in the same function",
 		"internal/applets/stty_windows.go":       "stty was asked for",
 	}
 	// The calls that mean "take the terminal over".
