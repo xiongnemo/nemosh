@@ -23,8 +23,10 @@ patch number is the commits since that tag.
   another way, the first session in Windows Terminal with no profile for nemosh asks once,
   before its first prompt, whether to add one, and remembers that it asked in
   `~/.local/state/nemosh`; Ctrl+C there is no, and leaves the prompt alone. A profile written
-  into `settings.json` by hand, through Scoop's shim or not, is known from a session it started,
-  and nothing is asked.
+  into `settings.json` by hand, through Scoop's shim or not, is known from a session it started:
+  nothing is asked, the profile an install added beside it is taken away, once, and Scoop's
+  install adds none after it. Run by hand, `--terminal-profile` is the answer too, and
+  `--remove` stays removed across updates.
 
 ## v1.8.0 - 2026-11-29
 

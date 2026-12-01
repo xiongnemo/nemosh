@@ -53,12 +53,38 @@ type terminalProfileRun struct {
 	executable func() (string, error)
 	// release is a release build, whose version has no branch; any other build is a nightly's.
 	release bool
+	// asked is the file a session keeps its answer in (terminal_profile_offer_windows.go), which
+	// a run by hand is: yes, and --remove no. --installer, Scoop's manifests' way, writes nothing
+	// where it says no or own, and keeps nothing. Empty keeps nothing, as a session's own run does.
+	asked string
 }
 
 func (c command) terminalProfile(args []string) error {
 	run := terminalProfileRun{stdout: c.stdout, stderr: c.stderr, folder: knownFragmentsBase, executable: os.Executable,
-		release: releaseBuild()}
+		release: releaseBuild(), asked: terminalProfileAskedFile(os.LookupEnv)}
 	return run.run(args)
+}
+
+// terminalProfileAskedFile is where a session keeps its answer, from the environment, natively:
+// $XDG_STATE_HOME/nemosh, or ~/.local/state/nemosh, under HOME or else USERPROFILE.
+func terminalProfileAskedFile(lookup func(string) (string, bool)) string {
+	home := migrateHome(lookup)
+	if home == "" {
+		return ""
+	}
+	return filepath.FromSlash(xdgBase(lookup, "XDG_STATE_HOME", home, ".local/state") + "/nemosh/" + terminalProfileAskedName)
+}
+
+// installerRefusal is why an installer adds no profile -- the user said no, or has one of their
+// own -- and empty when it may.
+func (t terminalProfileRun) installerRefusal() string {
+	switch kept, _ := os.ReadFile(t.asked); strings.TrimSpace(string(kept)) {
+	case "no":
+		return "you said no; \"nemosh --terminal-profile\" adds it"
+	case "own":
+		return "a profile of yours starts nemosh"
+	}
+	return ""
 }
 
 // releaseBuild is whether this is a release, whose version has no branch, rather than a nightly.
@@ -77,7 +103,7 @@ func knownFragmentsBase(allUsers bool) (string, error) {
 }
 
 func (t terminalProfileRun) run(args []string) error {
-	var dryRun, remove, allUsers bool
+	var dryRun, remove, allUsers, installer bool
 	for _, arg := range args {
 		switch arg {
 		case "--dry-run":
@@ -86,8 +112,10 @@ func (t terminalProfileRun) run(args []string) error {
 			remove = true
 		case "--all-users":
 			allUsers = true
+		case "--installer":
+			installer = true
 		default:
-			fmt.Fprintf(t.stderr, "nemosh: --terminal-profile takes --dry-run, --remove and --all-users, not %s\n", arg)
+			fmt.Fprintf(t.stderr, "nemosh: --terminal-profile takes --dry-run, --remove, --all-users and --installer, not %s\n", arg)
 			return exitStatus(2)
 		}
 	}
@@ -97,8 +125,22 @@ func (t terminalProfileRun) run(args []string) error {
 		return exitStatus(1)
 	}
 	profile := terminalProfileFor(t.release)
+	// A run by hand is the user's answer, kept once it is done.
+	keep := func(answer string) {
+		if t.asked != "" && !installer && !dryRun {
+			rememberAsked(t.asked, answer)
+		}
+	}
 	if remove {
-		return t.removeFragment(directory, path, dryRun)
+		err := t.removeFragment(directory, path, dryRun)
+		if err == nil {
+			keep("no\n")
+		}
+		return err
+	}
+	if why := t.installerRefusal(); installer && t.asked != "" && why != "" {
+		fmt.Fprintf(t.stdout, "nemosh: no Windows Terminal profile added: %s\n", why)
+		return nil
 	}
 	executable, err := t.executable()
 	if err != nil {
@@ -118,6 +160,7 @@ func (t terminalProfileRun) run(args []string) error {
 		fmt.Fprintf(t.stderr, "nemosh: --terminal-profile: %v\n", err)
 		return exitStatus(1)
 	}
+	keep("yes\n")
 	fmt.Fprintf(t.stdout, "wrote %s\nnemosh: Windows Terminal lists %q once it starts again\n", filepath.ToSlash(path), profile.name)
 	return nil
 }

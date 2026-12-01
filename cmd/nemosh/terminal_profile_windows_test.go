@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf16"
@@ -176,6 +177,61 @@ func TestTerminalProfile_refusesWhatItDoesNotTake(t *testing.T) {
 	err = cmd.run(t.Context(), []string{"nemosh", "--terminal-profile", "--force"})
 	if !errors.As(err, &status) || status != 2 || !strings.Contains(viaRun.String(), "--terminal-profile takes ") {
 		t.Fatalf("nemosh --terminal-profile --force: %q, %v", viaRun.String(), err)
+	}
+}
+
+// Run by hand, --terminal-profile is the user's answer, kept where a session keeps the one it
+// asks for: yes, and --remove no, which the next update respects. --installer is how Scoop's
+// manifests run it, an update's removal and writing again included: it writes nothing where the
+// user said no or has a profile of their own, and leaves the answer as it was. --dry-run keeps
+// nothing.
+func TestTerminalProfile_keepsTheUsersAnswerAndTheInstallerRespectsIt(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		kept     string
+		args     []string
+		written  bool
+		keeps    string
+		says     string
+		refusing bool
+	}{
+		{name: "by hand", args: nil, written: true, keeps: "yes\n"},
+		{name: "removed by hand", kept: "yes\n", args: []string{"--remove"}, keeps: "no\n"},
+		{name: "a dry run", args: []string{"--dry-run"}, keeps: ""},
+		{name: "installed, never asked", args: []string{"--installer"}, written: true, keeps: ""},
+		{name: "installed, found before", kept: "present\n", args: []string{"--installer"}, written: true, keeps: "present\n"},
+		{name: "installed after no", kept: "no\n", args: []string{"--installer"}, keeps: "no\n", says: "you said no"},
+		{name: "installed beside the user's own", kept: "own\n", args: []string{"--installer"}, keeps: "own\n", says: "a profile of yours"},
+		{name: "an update's removal", kept: "yes\n", args: []string{"--remove", "--installer"}, keeps: "yes\n"},
+	} {
+		base, home := t.TempDir(), t.TempDir()
+		asked := filepath.Join(home, "terminal-profile-asked")
+		if test.kept != "" {
+			if err := os.WriteFile(asked, []byte(test.kept), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var stdout, stderr bytes.Buffer
+		run := terminalProfileRun{stdout: &stdout, stderr: &stderr, release: true, asked: asked,
+			folder:     func(bool) (string, error) { return base, nil },
+			executable: func() (string, error) { return `C:\nemosh\nemosh.exe`, nil }}
+		fragment := filepath.Join(base, "Microsoft", "Windows Terminal", "Fragments", "nemosh", "nemosh.json")
+		if slices.Contains(test.args, "--remove") {
+			if err := run.run(nil); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(asked, []byte(test.kept), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			stdout.Reset()
+		}
+		err := run.run(test.args)
+		_, statErr := os.Stat(fragment)
+		if err != nil || (statErr == nil) != test.written || readOrEmptyFile(asked) != test.keeps ||
+			!strings.Contains(stdout.String(), test.says) {
+			t.Errorf("%s: %v, fragment %v, kept %q, want %q; said %q %q", test.name, err, statErr, readOrEmptyFile(asked), test.keeps,
+				stdout.String(), stderr.String())
+		}
 	}
 }
 

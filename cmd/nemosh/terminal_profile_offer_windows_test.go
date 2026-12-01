@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -314,6 +315,46 @@ func TestStartedByWindowsTerminal(t *testing.T) {
 	}
 }
 
+// A session a profile of the user's started, beside which an install has added nemosh's -- the
+// user never said yes to it -- takes the installed one away, the user's fragment, and says so once;
+// it is kept as own, which an install respects. Every user's fragment is left, which only an
+// administrator can remove.
+func TestTerminalProfileOffer_removesWhatAnInstallAddedBesideTheUsersOwn(t *testing.T) {
+	home, base := t.TempDir(), t.TempDir()
+	fragment := filepath.Join(base, "Local", "Microsoft", "Windows Terminal", "Fragments", "nemosh", "nemosh.json")
+	if err := os.MkdirAll(filepath.Dir(fragment), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(fragment, []byte(`{"profiles": []}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var said bytes.Buffer
+	offer := terminalProfileOffer{
+		lookup: func(name string) (string, bool) {
+			value, ok := map[string]string{"WT_SESSION": "x", "HOME": home, "WT_PROFILE_ID": "{11451412-4c18-5bf7-9570-28bf29888428}"}[name]
+			return value, ok
+		},
+		native: func(path string) (string, bool) { return filepath.FromSlash(path), true },
+		profile: terminalProfileRun{stdout: &said, stderr: &said, release: true,
+			folder: func(allUsers bool) (string, error) {
+				return filepath.Join(base, map[bool]string{false: "Local", true: "Data"}[allUsers]), nil
+			},
+			executable: func() (string, error) { return `C:\nemosh\nemosh.exe`, nil }},
+		startedByProfile: func() bool { return true },
+		reply:            func() string { t.Fatal("asked"); return "" },
+		stderr:           &said,
+	}
+	offer.offer()
+	asked := filepath.Join(home, ".local", "state", "nemosh", "terminal-profile-asked")
+	if _, err := os.Stat(fragment); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the installed fragment is still there: %v", err)
+	}
+	if want := `nemosh: a profile of yours starts nemosh, so the "nemosh" an install added is taken away`; !strings.HasPrefix(said.String(), want) ||
+		strings.Count(said.String(), "\n") != 1 || readOrEmptyFile(asked) != "own\n" {
+		t.Errorf("said %q, kept %q", said.String(), readOrEmptyFile(asked))
+	}
+}
+
 // Nothing is asked outside Windows Terminal, or without a home to remember it in, which would
 // ask at every start, and nothing is remembered either. A profile there already -- the session
 // started by nemosh's, named by WT_PROFILE_ID, or a fragment, the user's or every user's -- is
@@ -333,7 +374,8 @@ func TestTerminalProfileOffer_asksNothingWhereThereIsNothingToAsk(t *testing.T) 
 		{name: "outside Windows Terminal", home: true},
 		{name: "without a home", terminal: true},
 		{name: "from nemosh's profile", terminal: true, home: true, profileID: "{408B06C3-03D1-5A0A-9BCE-A63A033E4076}", remember: "present\n"},
-		{name: "from a profile of the user's", terminal: true, home: true, profileID: "{11451412-4c18-5bf7-9570-28bf29888428}", byProfile: true, remember: "present\n"},
+		{name: "from a profile of the user's", terminal: true, home: true, profileID: "{11451412-4c18-5bf7-9570-28bf29888428}", byProfile: true, remember: "own\n"},
+		{name: "from a profile of the user's, every user's fragment there", terminal: true, home: true, byProfile: true, fragment: "Data", remember: "own\n"},
 		{name: "with the user's fragment", terminal: true, home: true, fragment: "Local", remember: "present\n"},
 		{name: "with every user's fragment", terminal: true, home: true, fragment: "Data", remember: "present\n"},
 	} {

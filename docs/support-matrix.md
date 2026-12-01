@@ -790,8 +790,11 @@ again. The profile's GUID is `{408b06c3-03d1-5a0a-9bce-a63a033e4076}`, the one T
 for it, and a nightly's, named `nemosh nightly`, is `{1d1ab3a3-ed0f-50f6-b4c3-4ad1f2ea17a9}`,
 so both can be installed. A fragment cannot choose the default profile; Terminal's settings
 do. `--dry-run` prints the fragment, `--remove` takes it away, and `--all-users` uses
-`%ProgramData%`, which Terminal reads for everyone. Scoop's manifests run it on install and
-`--remove` on uninstall.
+`%ProgramData%`, which Terminal reads for everyone. Run by hand it is also the answer to the
+question below, kept as it is: `yes`, or `no` with `--remove`, which an update respects.
+Scoop's manifests run it with `--installer` on install and update, which adds nothing where the
+answer kept is `no` or `own`, and `--remove --installer` on uninstall and before an update,
+which keeps no answer.
 
 A session at a prompt in Windows Terminal (`WT_SESSION` set) with no such fragment, and not
 started by a profile that runs nemosh -- nemosh's own (`WT_PROFILE_ID`), or one written into
@@ -802,7 +805,10 @@ Ctrl+C says how to add it later. That it asked is kept in
 `$XDG_STATE_HOME/nemosh/terminal-profile-asked`, by default
 `~/.local/state/nemosh/terminal-profile-asked`, written before the answer, so a window closed
 on the question is not asked again; delete the file to be asked again. A profile found is
-remembered too, as `present`, so each session after it stops at that file. Over ssh and in
+remembered too, as `present`, or `own` for one of the user's, so each session after it stops
+at that file. Beside the user's own, a fragment an install wrote -- nothing answered yes to it
+-- is a second entry for the same shell, and the session takes it away, the user's but not
+every user's, and says so once; Terminal drops it when it starts again. Over ssh and in
 conhost, which set no `WT_SESSION`, and with stdin not a terminal, nothing is asked. A profile
 written by hand is known only from a session it started: nemosh typed in another tab first is
 asked once.

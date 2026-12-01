@@ -67,11 +67,12 @@ escape away from being eaten by whatever generates the documentation.
 
 Installing also gives Windows Terminal a `nemosh` profile (`nemosh nightly` for the
 nightly), which a Terminal lists once it starts again; `settings.json` is not touched.
-The install runs `nemosh --terminal-profile`, which writes a JSON fragment that every
-Terminal reads -- the Store's, Windows 11's own, the unpackaged and the portable one --
-and run by hand it does the same for a nemosh installed some other way; such a nemosh's
-first session in Windows Terminal asks once whether to. Making it the default profile is
-still Terminal's settings.
+The install runs `nemosh --terminal-profile --installer`, which writes a JSON fragment that
+every Terminal reads -- the Store's, Windows 11's own, the unpackaged and the portable one --
+and run by hand `nemosh --terminal-profile` does the same for a nemosh installed some other
+way; such a nemosh's first session in Windows Terminal asks once whether to. A profile of
+your own that runs nemosh is kept: its first session takes the installed one away, and later
+installs add none. Making it the default profile is still Terminal's settings.
 
 The download is verified against a published SHA-256. Artifacts are not
 code-signed, so a browser download will raise SmartScreen; Scoop checks the

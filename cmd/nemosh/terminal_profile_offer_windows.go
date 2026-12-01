@@ -104,14 +104,18 @@ func (o terminalProfileOffer) offer() {
 		return
 	}
 	profile := terminalProfileFor(o.profile.release)
-	present, known := o.hasProfile(profile)
+	found, known := o.hasProfile(profile)
 	if !known {
 		return
 	}
-	if present {
-		// Kept as well, so that the next session stops at the stat. A profile taken away after
-		// it, with --remove, is not asked about: that was its answer.
-		rememberAsked(asked, "present\n")
+	if found == "own" {
+		o.removeInstalled(profile)
+	}
+	if found != "" {
+		// Kept as well, so that the next session stops at the stat, and an install adds no
+		// profile beside the user's own. A profile taken away after it, with --remove, is not
+		// asked about: that was its answer.
+		rememberAsked(asked, found+"\n")
 		return
 	}
 	if !rememberAsked(asked, "asked\n") {
@@ -137,27 +141,43 @@ func (o terminalProfileOffer) offer() {
 	}
 }
 
-// hasProfile is whether Terminal has a profile for nemosh -- the session was started by nemosh's,
-// or by one of the user's that runs nemosh itself, or a fragment is there, the user's or every
-// user's -- and false for known when a folder could not be found, which is asked again next time
-// rather than taken for an answer.
-func (o terminalProfileOffer) hasProfile(profile terminalProfile) (present, known bool) {
+// hasProfile is which profile for nemosh Terminal has: "present" when the session was started by
+// nemosh's or a fragment is there, the user's or every user's; "own" when one of the user's that
+// runs nemosh itself started it; and empty for none. known is false when a folder could not be
+// found, which is asked again next time rather than taken for an answer.
+func (o terminalProfileOffer) hasProfile(profile terminalProfile) (found string, known bool) {
 	if started, _ := o.lookup("WT_PROFILE_ID"); strings.EqualFold(started, profile.guid) {
-		return true, true
+		return "present", true
 	}
 	if o.startedByProfile != nil && o.startedByProfile() {
-		return true, true
+		return "own", true
 	}
 	for _, allUsers := range [...]bool{false, true} {
 		_, path, err := o.profile.fragmentPath(allUsers)
 		if err != nil {
-			return false, false
+			return "", false
 		}
 		if _, err := os.Lstat(path); !errors.Is(err, fs.ErrNotExist) {
-			return true, true
+			return "present", true
 		}
 	}
-	return false, true
+	return "", true
+}
+
+// removeInstalled takes away the fragment an install wrote beside the user's own profile, the
+// user's: nothing has been answered yet, so no one asked for it. Every user's is left, which only
+// an administrator can remove. Terminal goes on listing it until it starts again.
+func (o terminalProfileOffer) removeInstalled(profile terminalProfile) {
+	directory, path, err := o.profile.fragmentPath(false)
+	if err != nil {
+		return
+	}
+	if _, err := os.Lstat(path); err != nil || os.Remove(path) != nil {
+		return
+	}
+	_ = os.Remove(directory)
+	fmt.Fprintf(o.stderr, "nemosh: a profile of yours starts nemosh, so the %q an install added is taken away "+
+		"when Windows Terminal starts again; \"nemosh --terminal-profile\" adds it back\n", profile.name)
 }
 
 // startedByWindowsTerminal is whether Windows Terminal started this nemosh, whose parent is pid
