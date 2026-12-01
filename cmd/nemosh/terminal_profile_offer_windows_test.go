@@ -328,6 +328,15 @@ func TestTerminalProfileOffer_removesWhatAnInstallAddedBesideTheUsersOwn(t *test
 	if err := os.WriteFile(fragment, []byte(`{"profiles": []}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// The Terminal running, unpackaged, which reads its settings again and drops the profile.
+	settings := filepath.Join(base, "Local", "Microsoft", "Windows Terminal", "settings.json")
+	long := time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)
+	if err := os.WriteFile(settings, []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(settings, long, long); err != nil {
+		t.Fatal(err)
+	}
 	var said bytes.Buffer
 	offer := terminalProfileOffer{
 		lookup: func(name string) (string, bool) {
@@ -339,7 +348,8 @@ func TestTerminalProfileOffer_removesWhatAnInstallAddedBesideTheUsersOwn(t *test
 			folder: func(allUsers bool) (string, error) {
 				return filepath.Join(base, map[bool]string{false: "Local", true: "Data"}[allUsers]), nil
 			},
-			executable: func() (string, error) { return `C:\nemosh\nemosh.exe`, nil }},
+			executable: func() (string, error) { return `C:\nemosh\nemosh.exe`, nil },
+			terminals:  func() []string { return []string{filepath.Join(t.TempDir(), "WindowsTerminal.exe")} }},
 		startedByProfile: func() bool { return true },
 		reply:            func() string { t.Fatal("asked"); return "" },
 		stderr:           &said,
@@ -349,9 +359,12 @@ func TestTerminalProfileOffer_removesWhatAnInstallAddedBesideTheUsersOwn(t *test
 	if _, err := os.Stat(fragment); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("the installed fragment is still there: %v", err)
 	}
-	if want := `nemosh: a profile of yours starts nemosh, so the "nemosh" an install added is taken away`; !strings.HasPrefix(said.String(), want) ||
+	if want := `nemosh: a profile of yours starts nemosh, so the "nemosh" an install added is taken away;`; !strings.HasPrefix(said.String(), want) ||
 		strings.Count(said.String(), "\n") != 1 || readOrEmptyFile(asked) != "own\n" {
 		t.Errorf("said %q, kept %q", said.String(), readOrEmptyFile(asked))
+	}
+	if info, err := os.Stat(settings); err != nil || !info.ModTime().After(long) {
+		t.Errorf("the running Terminal's settings.json was not set to be read again: %v", err)
 	}
 }
 

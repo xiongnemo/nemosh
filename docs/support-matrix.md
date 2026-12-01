@@ -783,10 +783,16 @@ letter arrives as Escape and the letter, so in vi mode it is the two keys. No co
 nemosh it was run as, with `-l`, in `%USERPROFILE%`. It writes a
 [JSON fragment](https://learn.microsoft.com/windows/terminal/json-fragment-extensions), as Git
 for Windows adds Git Bash, to `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\nemosh`,
-and `settings.json` is not touched. Every Terminal reads that folder when it starts: the
-Store's and Windows 11's own, which are one package, the unpackaged one, and the portable one,
-whose settings live beside it. A Terminal already running shows the profile once it starts
-again. The profile's GUID is `{408b06c3-03d1-5a0a-9bce-a63a033e4076}`, the one Terminal derives
+and nothing in `settings.json` is changed. Every Terminal reads that folder when it loads its
+settings: the Store's and Windows 11's own, which are one package, the unpackaged one, and the
+portable one, whose settings live beside it. Every window of a Terminal is one process, which
+loaded them when it started, so writing the fragment and taking it away set the last-write time
+of each running Terminal's `settings.json` -- beside a portable one's executable, in its
+package's `LocalState` for one from `WindowsApps`, in `%LOCALAPPDATA%\Microsoft\Windows
+Terminal` for the unpackaged one -- and Terminal, which watches that, loads its settings and
+the fragments again: the profile is listed, or dropped, at once, and nemosh says `Windows
+Terminal reads its settings again`. One it cannot reach lists it once it starts again. CI's
+terminal job holds this against a portable Terminal 1.25 started for it. The profile's GUID is `{408b06c3-03d1-5a0a-9bce-a63a033e4076}`, the one Terminal derives
 for it, and a nightly's, named `nemosh nightly`, is `{1d1ab3a3-ed0f-50f6-b4c3-4ad1f2ea17a9}`,
 so both can be installed. A fragment cannot choose the default profile; Terminal's settings
 do. `--dry-run` prints the fragment, `--remove` takes it away, and `--all-users` uses
@@ -808,7 +814,7 @@ on the question is not asked again; delete the file to be asked again. A profile
 remembered too, as `present`, or `own` for one of the user's, so each session after it stops
 at that file. Beside the user's own, a fragment an install wrote -- nothing answered yes to it
 -- is a second entry for the same shell, and the session takes it away, the user's but not
-every user's, and says so once; Terminal drops it when it starts again. Over ssh and in
+every user's, and says so once; a Terminal running drops it at once, as above. Over ssh and in
 conhost, which set no `WT_SESSION`, and with stdin not a terminal, nothing is asked. A profile
 written by hand is known only from a session it started: nemosh typed in another tab first is
 asked once.

@@ -14,15 +14,15 @@ import (
 )
 
 // `nemosh --terminal-profile [--dry-run] [--remove] [--all-users]` gives Windows Terminal a
-// profile that starts this nemosh, without touching the user's settings.json: it writes a JSON
+// profile that starts this nemosh, without editing the user's settings.json: it writes a JSON
 // fragment, Terminal's way for a program to add one
 // (https://learn.microsoft.com/windows/terminal/json-fragment-extensions), as Git for Windows adds
 // Git Bash's. Every distribution reads the same folder -- the Store's and Windows 11's own, which
 // are one package, the unpackaged one and the portable one, whose settings live beside it --
 // LocalAppData's Microsoft\Windows Terminal\Fragments, or ProgramData's for every user. Measured
 // on 2026-12-01: the portable 1.25 listed the profile, with this GUID, in the settings.json it
-// wrote. Terminal reads fragments when it loads its settings, so a window it already has does
-// not show the profile until it starts again. --remove takes the fragment away, and Scoop's
+// wrote. Terminal reads fragments when it loads its settings, so a Terminal running is made to
+// load them again; see terminal_reload_windows.go. --remove takes the fragment away, and Scoop's
 // manifests run both, so installing nemosh is what adds the profile.
 //
 // A fragment can add a profile, not choose the default one: that is the user's, in Terminal's
@@ -57,11 +57,14 @@ type terminalProfileRun struct {
 	// a run by hand is: yes, and --remove no. --installer, Scoop's manifests' way, writes nothing
 	// where it says no or own, and keeps nothing. Empty keeps nothing, as a session's own run does.
 	asked string
+	// terminals is the executable of each Windows Terminal running, whose settings.json is set to
+	// be read again (terminal_reload_windows.go); nil reaches none.
+	terminals func() []string
 }
 
 func (c command) terminalProfile(args []string) error {
 	run := terminalProfileRun{stdout: c.stdout, stderr: c.stderr, folder: knownFragmentsBase, executable: os.Executable,
-		release: releaseBuild(), asked: terminalProfileAskedFile(os.LookupEnv)}
+		release: releaseBuild(), asked: terminalProfileAskedFile(os.LookupEnv), terminals: runningTerminals}
 	return run.run(args)
 }
 
@@ -161,7 +164,12 @@ func (t terminalProfileRun) run(args []string) error {
 		return exitStatus(1)
 	}
 	keep("yes\n")
-	fmt.Fprintf(t.stdout, "wrote %s\nnemosh: Windows Terminal lists %q once it starts again\n", filepath.ToSlash(path), profile.name)
+	fmt.Fprintf(t.stdout, "wrote %s\n", filepath.ToSlash(path))
+	if t.reloadTerminals() {
+		fmt.Fprintln(t.stdout, "nemosh: Windows Terminal reads its settings again")
+	} else {
+		fmt.Fprintf(t.stdout, "nemosh: Windows Terminal lists %q once it starts again\n", profile.name)
+	}
 	return nil
 }
 
@@ -193,6 +201,9 @@ func (t terminalProfileRun) removeFragment(directory, path string, dryRun bool) 
 	// os.Remove takes only an empty directory, so a file someone else put there keeps it.
 	_ = os.Remove(directory)
 	fmt.Fprintf(t.stdout, "removed %s\n", filepath.ToSlash(path))
+	if t.reloadTerminals() {
+		fmt.Fprintln(t.stdout, "nemosh: Windows Terminal reads its settings again")
+	}
 	return nil
 }
 

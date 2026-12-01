@@ -26,7 +26,10 @@ patch number is the commits since that tag.
   into `settings.json` by hand, through Scoop's shim or not, is known from a session it started:
   nothing is asked, the profile an install added beside it is taken away, once, and Scoop's
   install adds none after it. Run by hand, `--terminal-profile` is the answer too, and
-  `--remove` stays removed across updates.
+  `--remove` stays removed across updates. A Terminal already running lists the profile at
+  once, or drops it: every window is one process, which reads fragments when it loads its
+  settings, so nemosh sets the last-write time of each running Terminal's `settings.json`,
+  changing nothing in it, and Terminal loads them again.
 
 ### Fixed
 

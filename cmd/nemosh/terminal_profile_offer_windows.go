@@ -66,7 +66,7 @@ func (c command) offerTerminalProfile(rt runtime.Runtime, terminal *os.File, con
 		lookup: rt.LookupVariable,
 		native: func(path string) (string, bool) { return nativePath(rt, path) },
 		profile: terminalProfileRun{stdout: c.stderr, stderr: c.stderr, folder: knownFragmentsBase,
-			executable: os.Executable, release: releaseBuild()},
+			executable: os.Executable, release: releaseBuild(), terminals: runningTerminals},
 		startedByProfile: func() bool {
 			processes, err := proc.List()
 			return err == nil && startedByWindowsTerminal(processes, os.Getppid(), time.Now())
@@ -166,7 +166,8 @@ func (o terminalProfileOffer) hasProfile(profile terminalProfile) (found string,
 
 // removeInstalled takes away the fragment an install wrote beside the user's own profile, the
 // user's: nothing has been answered yet, so no one asked for it. Every user's is left, which only
-// an administrator can remove. Terminal goes on listing it until it starts again.
+// an administrator can remove. A Terminal running reads its settings again and drops it; one
+// that cannot be reached goes on listing it until it starts again.
 func (o terminalProfileOffer) removeInstalled(profile terminalProfile) {
 	directory, path, err := o.profile.fragmentPath(false)
 	if err != nil {
@@ -176,8 +177,12 @@ func (o terminalProfileOffer) removeInstalled(profile terminalProfile) {
 		return
 	}
 	_ = os.Remove(directory)
-	fmt.Fprintf(o.stderr, "nemosh: a profile of yours starts nemosh, so the %q an install added is taken away "+
-		"when Windows Terminal starts again; \"nemosh --terminal-profile\" adds it back\n", profile.name)
+	when := " when Windows Terminal starts again"
+	if o.profile.reloadTerminals() {
+		when = ""
+	}
+	fmt.Fprintf(o.stderr, "nemosh: a profile of yours starts nemosh, so the %q an install added is taken away"+
+		"%s; \"nemosh --terminal-profile\" adds it back\n", profile.name, when)
 }
 
 // startedByWindowsTerminal is whether Windows Terminal started this nemosh, whose parent is pid

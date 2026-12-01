@@ -66,7 +66,8 @@ Forward slashes on purpose: PowerShell accepts them, and a backslash here is one
 escape away from being eaten by whatever generates the documentation.
 
 Installing also gives Windows Terminal a `nemosh` profile (`nemosh nightly` for the
-nightly), which a Terminal lists once it starts again; `settings.json` is not touched.
+nightly), which a Terminal already running lists at once; nothing in `settings.json` is
+changed, only its last-write time, which is what makes Terminal load its settings again.
 The install runs `nemosh --terminal-profile --installer`, which writes a JSON fragment that
 every Terminal reads -- the Store's, Windows 11's own, the unpackaged and the portable one --
 and run by hand `nemosh --terminal-profile` does the same for a nemosh installed some other

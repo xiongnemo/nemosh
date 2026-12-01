@@ -540,3 +540,38 @@ jobs:
           echo "--list reports $applets applets"
           [ "$applets" -gt 0 ] || { echo "--list reported nothing"; exit 1; }
           echo "$binary is $(wc -c < "$binary") bytes"
+
+  # `nemosh --terminal-profile` against a Windows Terminal that is running, which no developer's
+  # machine should be made to start: the profile a fragment adds is listed at once, as Terminal
+  # loads its settings again when nemosh sets settings.json's last-write time. The user's Terminal
+  # had been running for three days when an update wrote the fragment, and no new window listed
+  # it. The portable zip, pinned and its hash checked, as busybox is pinned: the test is of what
+  # this Terminal does, and a new one is a change of its own.
+  terminal:
+    name: windows terminal
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Download Windows Terminal
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'terminal.zip'
+          Invoke-WebRequest -Uri 'https://github.com/microsoft/terminal/releases/download/v1.25.3131.0/Microsoft.WindowsTerminal_1.25.3131.0_x64.zip' -OutFile $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          if ($hash -ne '273d6f1502eca1b5bd95c43f5d4d7ec72cc503df340102f8659717e5bead3437') { throw "terminal.zip is $hash" }
+          Expand-Archive $zip -DestinationPath (Join-Path $env:RUNNER_TEMP 'terminal')
+          $exe = Get-ChildItem (Join-Path $env:RUNNER_TEMP 'terminal') -Recurse -Filter WindowsTerminal.exe | Select-Object -First 1
+          "NEMOSH_TERMINAL_UNDER_TEST=$($exe.FullName)" >> $env:GITHUB_ENV
+          # A Terminal needs a desktop to start on; session 0 has none to show.
+          "this step runs in session $([System.Diagnostics.Process]::GetCurrentProcess().SessionId)"
+
+      - name: A running Terminal lists the profile at once
+        run: go test ./cmd/nemosh/ -run '^TestTerminalProfile_aRunningTerminalLoadsItAtOnce$' -count=1 -v
