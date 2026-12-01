@@ -8,7 +8,16 @@ Versions follow `AGENTS.md`: an exact `vMAJOR.MINOR.PATCH` tag is a release, and
 every push to `master` publishes a `vX.Y.Z-master-<commit>` prerelease whose
 patch number is the commits since that tag.
 
-## Unreleased
+## v1.9.0 - 2026-12-01
+
+Windows Terminal has a profile for nemosh, and the prompt mends what a cut-off ssh session left
+on. Installing with Scoop adds a `nemosh` profile through a JSON fragment, without editing
+`settings.json`, and a Terminal already running lists it at once; a nemosh installed another way
+asks once, in its first session in Terminal, and a profile of your own that runs nemosh is kept
+and not doubled. After an ssh session ended with the machine asleep, the program at the other end
+had left Terminal sending keys in the kitty keyboard protocol and reporting the mouse: Ctrl+C
+stopped nothing, and moving the mouse typed into the line. The prompt turns both off before it
+reads a line, and the line editor skips a sequence it does not know whole.
 
 ### Added
 
