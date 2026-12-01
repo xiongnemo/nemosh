@@ -260,7 +260,26 @@ func decodeEscapeSequence(buffer []byte) (key, int) {
 	case 'F':
 		return key{kind: keyEnd}, 3
 	}
-	// A parameterised form: digits and then a final byte.
+	if buffer[1] != '[' {
+		return decodeParameterised(buffer)
+	}
+	// A control sequence is skipped whole when it is no key of the editor's, by the shape
+	// ECMA-48 gives every one. Reading only digits put the rest of a report a terminal sends
+	// unasked -- the mouse's, once a program turned it on and ended without turning it off --
+	// into the line, `35;10;5M` from ESC[<35;10;5M, and a sequence cut short took the key after it.
+	length, complete := controlSequenceLength(buffer)
+	if !complete {
+		return key{kind: keyIncomplete}, 0
+	}
+	if decoded, consumed := decodeParameterised(buffer); consumed == length {
+		return decoded, consumed
+	}
+	return key{kind: keyUnknown}, length
+}
+
+// decodeParameterised is a key a terminal sends with parameters: digits and then a final
+// byte, or a number, a modifier and a final byte; see decodeModifiedKey.
+func decodeParameterised(buffer []byte) (key, int) {
 	end := 2
 	for end < len(buffer) && buffer[end] >= '0' && buffer[end] <= '9' {
 		end++

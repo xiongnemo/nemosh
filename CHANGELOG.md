@@ -28,6 +28,15 @@ patch number is the commits since that tag.
   install adds none after it. Run by hand, `--terminal-profile` is the answer too, and
   `--remove` stays removed across updates.
 
+### Fixed
+
+- **What a terminal reports is not typed into the line**: after an ssh session ended with the
+  machine asleep, moving the mouse over Windows Terminal put `35;10;5M` into the line, and
+  Enter ran its pieces as commands. The program at the other end had turned the mouse's reports
+  on and never had the chance to turn them off, and the line editor read only ESC [ < of each
+  as a key. A control sequence that is no key of the editor's -- a mouse report, a key in the
+  kitty keyboard protocol -- is now skipped whole, and one cut short leaves the key after it.
+
 ## v1.8.0 - 2026-11-29
 
 The console is the session's again after a program, and the full-screen applets keep up with a

@@ -50,6 +50,15 @@ func TestDecodeKey(t *testing.T) {
 		{name: "an unfinished parameter", input: "\x1b[3", want: keyIncomplete},
 		{name: "an incomplete rune", input: "\xe4\xbd", want: keyIncomplete},
 		{name: "an unknown sequence is skipped whole", input: "\x1b[9~", want: keyUnknown, consumed: 4},
+		// What a terminal reports once a program has turned the reports on and ended without
+		// turning them off: the mouse, SGR-encoded, and a key in the kitty protocol with its
+		// event type. Each is a control sequence, and the whole of it is skipped.
+		{name: "a mouse report is skipped whole", input: "\x1b[<35;10;5M", want: keyUnknown, consumed: 11},
+		{name: "so is a button's release", input: "\x1b[<0;10;5m", want: keyUnknown, consumed: 10},
+		{name: "an unfinished mouse report", input: "\x1b[<35;10", want: keyIncomplete},
+		{name: "a mouse report with no marker", input: "\x1b[32;10;5M", want: keyUnknown, consumed: 10},
+		{name: "a kitty key report with its event type", input: "\x1b[99;5:3u", want: keyUnknown, consumed: 9},
+		{name: "a broken sequence leaves the key after it", input: "\x1b[3\r", want: keyUnknown, consumed: 3},
 		{name: "nothing at all", input: "", want: keyIncomplete},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -67,6 +76,22 @@ func TestDecodeKey(t *testing.T) {
 				t.Fatalf("decodeKey(%q) consumed %d, want %d", test.input, consumed, test.consumed)
 			}
 		})
+	}
+}
+
+// After an ssh session to a program that had turned on mouse tracking ended when the machine
+// slept, moving the mouse over Windows Terminal typed `35;10;5M` into the line: the editor read
+// ESC [ < as a key and the rest of the report as text, and its semicolons made commands of it.
+func TestLineEditor_leavesOutWhatATerminalReportsUnasked(t *testing.T) {
+	// When
+	line, err, _ := editLine(t, "ec\x1b[<35;10;5M\x1b[<35;11;5Mho\x1b[99;5:3u hi\r")
+
+	// Then
+	if err != nil {
+		t.Fatalf("readLine: %v", err)
+	}
+	if line != "echo hi" {
+		t.Fatalf("line = %q, want %q", line, "echo hi")
 	}
 }
 

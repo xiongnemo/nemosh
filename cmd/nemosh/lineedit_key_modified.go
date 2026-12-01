@@ -35,3 +35,25 @@ func decodeModifiedKey(buffer []byte, semicolon int) (key, int) {
 	}
 	return key{kind: keyUnknown}, end + 1
 }
+
+// controlSequenceLength is how many bytes the control sequence at the front of buffer takes,
+// ESC [ included: parameter bytes, 0x30 to 0x3F -- digits and `;:<=>?` -- then intermediate
+// bytes, 0x20 to 0x2F, then one final byte, 0x40 to 0x7E, as ECMA-48 spells every one. A byte
+// that is none of them ends the sequence before it, so a broken one cannot take the key after
+// it. complete is false while buffer ends inside the sequence.
+func controlSequenceLength(buffer []byte) (length int, complete bool) {
+	index := 2
+	for index < len(buffer) && buffer[index] >= 0x30 && buffer[index] <= 0x3f {
+		index++
+	}
+	for index < len(buffer) && buffer[index] >= 0x20 && buffer[index] <= 0x2f {
+		index++
+	}
+	if index == len(buffer) {
+		return 0, false
+	}
+	if buffer[index] >= 0x40 && buffer[index] <= 0x7e {
+		return index + 1, true
+	}
+	return index, true
+}
