@@ -777,6 +777,22 @@ read with the next byte only when that is `[` or `O`, and one that nothing follo
 letter arrives as Escape and the letter, so in vi mode it is the two keys. No counts, no
 `u`, and `.` repeats nothing, as in busybox.
 
+### A Windows Terminal profile
+
+`nemosh --terminal-profile` gives Windows Terminal a profile named `nemosh` that starts the
+nemosh it was run as, with `-l`, in `%USERPROFILE%`. It writes a
+[JSON fragment](https://learn.microsoft.com/windows/terminal/json-fragment-extensions), as Git
+for Windows adds Git Bash, to `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\nemosh`,
+and `settings.json` is not touched. Every Terminal reads that folder when it starts: the
+Store's and Windows 11's own, which are one package, the unpackaged one, and the portable one,
+whose settings live beside it. A Terminal already running shows the profile once it starts
+again. The profile's GUID is `{408b06c3-03d1-5a0a-9bce-a63a033e4076}`, the one Terminal derives
+for it, and a nightly's, named `nemosh nightly`, is `{1d1ab3a3-ed0f-50f6-b4c3-4ad1f2ea17a9}`,
+so both can be installed. A fragment cannot choose the default profile; Terminal's settings
+do. `--dry-run` prints the fragment, `--remove` takes it away, and `--all-users` uses
+`%ProgramData%`, which Terminal reads for everyone. Scoop's manifests run it on install and
+`--remove` on uninstall.
+
 ### Windows Terminal's shell integration
 
 In Windows Terminal, which says it is there with `WT_SESSION`, a session writes the marks

@@ -8,6 +8,19 @@ Versions follow `AGENTS.md`: an exact `vMAJOR.MINOR.PATCH` tag is a release, and
 every push to `master` publishes a `vX.Y.Z-master-<commit>` prerelease whose
 patch number is the commits since that tag.
 
+## Unreleased
+
+### Added
+
+- **A Windows Terminal profile, without editing settings.json**: `nemosh --terminal-profile`
+  writes a JSON fragment, Terminal's way for a program to add a profile, to
+  `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\nemosh`, which every Terminal reads
+  when it starts -- the Store's, Windows 11's own, the unpackaged and the portable one. The
+  profile, `nemosh`, or `nemosh nightly` for a nightly, starts the nemosh that wrote it as a
+  login shell in the home directory. `--dry-run` prints it, `--remove` takes it away, and
+  `--all-users` puts it in `%ProgramData%`. Scoop's manifests run it, so installing nemosh is
+  what adds the profile; choosing it as the default is still Terminal's settings.
+
 ## v1.8.0 - 2026-11-29
 
 The console is the session's again after a program, and the full-screen applets keep up with a

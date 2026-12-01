@@ -80,6 +80,12 @@ Options:
                 kept it, back to ~/.nemosh_history; with --dry-run, say what
                 would move and touch nothing. Refused while another nemosh is
                 running
+  --terminal-profile [--dry-run] [--remove] [--all-users]
+                give Windows Terminal a profile that starts this nemosh with
+                -l, as a fragment in %%LOCALAPPDATA%%\Microsoft\Windows
+                Terminal\Fragments, which every Terminal reads when it starts;
+                settings.json is not touched. --dry-run prints it, --remove
+                takes it away, and --all-users puts it in %%ProgramData%%
   --help        print this and exit
 
 Nemosh is a multicall binary: invoked under an applet's name, directly or

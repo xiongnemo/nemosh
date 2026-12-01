@@ -162,6 +162,9 @@ func (c command) run(ctx context.Context, args []string) error {
 		if args[1] == "--migrate" {
 			return c.migrate(args[2:])
 		}
+		if args[1] == "--terminal-profile" {
+			return c.terminalProfile(args[2:])
+		}
 	}
 	// Named sh or bash, after all that: what this shell launches of itself is SELF NAME, and
 	// a nemosh named bash.exe launches itself as bash.exe too.

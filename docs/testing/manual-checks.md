@@ -263,6 +263,16 @@ These only exist off a GUI launch or a real clipboard, so no test reaches them.
   `cat /dev/clipboard` after copying text elsewhere. Note this overwrites whatever
   you had on the clipboard. It is also known to fail at random when a clipboard
   manager or Windows clipboard history is holding the clipboard -- see AGENTS.md.
+- **The Windows Terminal profile**, in the Store's or Windows 11's own Terminal and the
+  unpackaged one, not yet checked by hand. After `nemosh --terminal-profile`, or a Scoop
+  install that runs it, close every Terminal window and open one: the new-tab menu lists
+  `nemosh` (`nemosh nightly` for the nightly), and it opens a login shell in the home
+  directory. `nemosh --terminal-profile --remove` and a restart take it away again.
+  `terminal_profile_windows_test.go` holds what is written and where. The portable 1.25,
+  which Scoop installs, was checked on 2026-12-01: a copy of it in a folder of its own, which
+  an unpackaged Terminal runs as an instance of its own, wrote `nemosh nightly`, source
+  `nemosh-nightly` and GUID `{1d1ab3a3-ed0f-50f6-b4c3-4ad1f2ea17a9}` into the settings.json it
+  made.
 - **Launching real programs**: an `.exe` that wants the console, since that is the half
   a pipe cannot stand in for. The rest of this was measured on 2026-09-15 and needs no
   hand: a `.bat` through ComSpec, a path with spaces in it, and a 522-character path
