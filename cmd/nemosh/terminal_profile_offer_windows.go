@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/xiongnemo/nemosh/internal/proc"
 	"github.com/xiongnemo/nemosh/internal/shell/runtime"
 )
 
@@ -24,10 +25,11 @@ import (
 // would be asked at every start.
 //
 // Windows Terminal says it is there with WT_SESSION, and which profile started the session with
-// WT_PROFILE_ID, so a session nemosh's own profile started asks nothing, and nor does one with a
-// fragment there already, the user's or every user's, such as Scoop's install writes; either is
-// kept as the answer too, "present", so that a session after it stops at the stat. A profile
-// someone added to settings.json by hand is not looked for, and is asked about once. Over ssh
+// WT_PROFILE_ID, so a session nemosh's own profile started asks nothing; nor does one a profile
+// of the user's started, which runs nemosh itself, as the user's own did, or one with a fragment
+// there already, the user's or every user's, such as Scoop's install writes. Each is kept as the
+// answer too, "present", so that a session after it stops at the stat. A profile of the user's
+// is known only from a session it started: a nemosh typed in another tab asks once. Over ssh
 // and in conhost, which set no WT_SESSION, and with stdin anything but a terminal, nothing is
 // asked.
 
@@ -41,12 +43,15 @@ const terminalProfileAskedName = "terminal-profile-asked"
 // ConPTY: taken at once, it was not there yet, and `echo` typed next printed nothing. Python's
 // input() waits for it too, 100 ms.
 type terminalProfileOffer struct {
-	lookup      func(string) (string, bool)
-	native      func(string) (string, bool)
-	profile     terminalProfileRun
-	reply       func() string
-	interrupted func(wait bool) bool
-	stderr      io.Writer
+	lookup  func(string) (string, bool)
+	native  func(string) (string, bool)
+	profile terminalProfileRun
+	// startedByProfile is whether a profile of Terminal's runs nemosh itself; see
+	// startedByWindowsTerminal.
+	startedByProfile func() bool
+	reply            func() string
+	interrupted      func(wait bool) bool
+	stderr           io.Writer
 }
 
 // terminalProfileInterruptWait is how long a read Ctrl+C ended waits for its interrupt.
@@ -62,6 +67,10 @@ func (c command) offerTerminalProfile(rt runtime.Runtime, terminal *os.File, con
 		native: func(path string) (string, bool) { return nativePath(rt, path) },
 		profile: terminalProfileRun{stdout: c.stderr, stderr: c.stderr, folder: knownFragmentsBase,
 			executable: os.Executable, release: releaseBuild()},
+		startedByProfile: func() bool {
+			processes, err := proc.List()
+			return err == nil && startedByWindowsTerminal(processes, os.Getppid(), time.Now())
+		},
 		reply: func() string { return readConsoleReply(terminal) },
 		interrupted: func(wait bool) bool {
 			if controller.consumeIdleInterrupt() {
@@ -128,11 +137,15 @@ func (o terminalProfileOffer) offer() {
 	}
 }
 
-// hasProfile is whether Terminal has nemosh's profile -- the session was started by it, or a
-// fragment is there, the user's or every user's -- and false for known when a folder could not be
-// found, which is asked again next time rather than taken for an answer.
+// hasProfile is whether Terminal has a profile for nemosh -- the session was started by nemosh's,
+// or by one of the user's that runs nemosh itself, or a fragment is there, the user's or every
+// user's -- and false for known when a folder could not be found, which is asked again next time
+// rather than taken for an answer.
 func (o terminalProfileOffer) hasProfile(profile terminalProfile) (present, known bool) {
 	if started, _ := o.lookup("WT_PROFILE_ID"); strings.EqualFold(started, profile.guid) {
+		return true, true
+	}
+	if o.startedByProfile != nil && o.startedByProfile() {
 		return true, true
 	}
 	for _, allUsers := range [...]bool{false, true} {
@@ -145,6 +158,35 @@ func (o terminalProfileOffer) hasProfile(profile terminalProfile) (present, know
 		}
 	}
 	return false, true
+}
+
+// startedByWindowsTerminal is whether Windows Terminal started this nemosh, whose parent is pid
+// parent and which was born by then, as a profile's commandline: the first process above it not
+// named nemosh.exe -- Scoop's shim is, and so is a nemosh it was typed in, which a profile
+// started -- is WindowsTerminal.exe, the name of every distribution's. A profile the user wrote
+// into settings.json has a GUID of their own, which WT_PROFILE_ID gives, so this is how one is
+// known; in a tab of PowerShell's the first is pwsh.exe. A parent created after its child is a
+// pid Windows used again, and not the parent. processes is proc.List's, which has no entry for
+// its caller, so the walk starts at the parent, as otherShells' does.
+func startedByWindowsTerminal(processes []proc.Process, parent int, born time.Time) bool {
+	byPID := make(map[int]proc.Process, len(processes))
+	for _, process := range processes {
+		byPID[process.PID] = process
+	}
+	for range 8 {
+		above, found := byPID[parent]
+		if !found || above.Created.After(born) {
+			return false
+		}
+		if strings.EqualFold(above.Name, "WindowsTerminal.exe") {
+			return true
+		}
+		if !strings.EqualFold(above.Name, "nemosh.exe") {
+			return false
+		}
+		parent, born = above.PPID, above.Created
+	}
+	return false
 }
 
 // askedPath is where it is kept that the session asked, natively, and false without a home.

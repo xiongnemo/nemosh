@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xiongnemo/nemosh/internal/proc"
 	"golang.org/x/sys/windows"
 )
 
@@ -279,6 +280,40 @@ func TestTerminalProfileOffer_waitsForTheInterruptOfAReadCtrlCEnded(t *testing.T
 	}
 }
 
+// A profile someone wrote into settings.json themselves has a GUID of their own, so it is known
+// by what started the session: Windows Terminal itself, straight above this nemosh, or above a
+// Scoop shim -- a nemosh.exe too -- or a nemosh it was typed in. A nemosh run from PowerShell's
+// tab was not started by a profile of nemosh's, and a parent whose pid was used again, started
+// after its child, is not the parent. The list has no entry for this nemosh, as proc.List has
+// none for its caller: the first version looked itself up in it, passed a test that put it
+// there, and in a real Terminal asked a profile of the user's anyway.
+func TestStartedByWindowsTerminal(t *testing.T) {
+	at := func(minute int) time.Time { return time.Date(2026, 12, 1, 9, minute, 0, 0, time.UTC) }
+	for _, test := range []struct {
+		name  string
+		above []proc.Process
+		want  bool
+	}{
+		{"a profile running nemosh", []proc.Process{{PID: 8, Name: "WindowsTerminal.exe", Created: at(1)}}, true},
+		{"a profile running Scoop's shim", []proc.Process{
+			{PID: 12, PPID: 8, Name: "nemosh.exe", Created: at(2)},
+			{PID: 8, Name: "WindowsTerminal.exe", Created: at(1)}}, true},
+		{"a nemosh typed in PowerShell's tab", []proc.Process{
+			{PID: 12, PPID: 8, Name: "pwsh.exe", Created: at(2)},
+			{PID: 8, Name: "WindowsTerminal.exe", Created: at(1)}}, false},
+		{"a parent's pid used again", []proc.Process{{PID: 8, Name: "WindowsTerminal.exe", Created: at(9)}}, false},
+		{"no parent", nil, false},
+	} {
+		parent := 3
+		if len(test.above) > 0 {
+			parent = test.above[0].PID
+		}
+		if got := startedByWindowsTerminal(test.above, parent, at(3)); got != test.want {
+			t.Errorf("%s: %v, want %v", test.name, got, test.want)
+		}
+	}
+}
+
 // Nothing is asked outside Windows Terminal, or without a home to remember it in, which would
 // ask at every start, and nothing is remembered either. A profile there already -- the session
 // started by nemosh's, named by WT_PROFILE_ID, or a fragment, the user's or every user's -- is
@@ -292,11 +327,13 @@ func TestTerminalProfileOffer_asksNothingWhereThereIsNothingToAsk(t *testing.T) 
 		home      bool
 		profileID string
 		fragment  string
+		byProfile bool
 		remember  string
 	}{
 		{name: "outside Windows Terminal", home: true},
 		{name: "without a home", terminal: true},
 		{name: "from nemosh's profile", terminal: true, home: true, profileID: "{408B06C3-03D1-5A0A-9BCE-A63A033E4076}", remember: "present\n"},
+		{name: "from a profile of the user's", terminal: true, home: true, profileID: "{11451412-4c18-5bf7-9570-28bf29888428}", byProfile: true, remember: "present\n"},
 		{name: "with the user's fragment", terminal: true, home: true, fragment: "Local", remember: "present\n"},
 		{name: "with every user's fragment", terminal: true, home: true, fragment: "Data", remember: "present\n"},
 	} {
@@ -331,7 +368,8 @@ func TestTerminalProfileOffer_asksNothingWhereThereIsNothingToAsk(t *testing.T) 
 					return filepath.Join(base, map[bool]string{false: "Local", true: "Data"}[allUsers]), nil
 				},
 				executable: func() (string, error) { return `C:\nemosh\nemosh.exe`, nil }},
-			reply: never, stderr: &said,
+			startedByProfile: func() bool { return test.byProfile },
+			reply:            never, stderr: &said,
 		}
 		offer.offer()
 		asked := filepath.Join(home, ".local", "state", "nemosh", "terminal-profile-asked")

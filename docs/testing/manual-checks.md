@@ -281,7 +281,11 @@ These only exist off a GUI launch or a real clipboard, so no test reaches them.
   Ctrl+C typed there cannot be made by a test -- an injected key record is a 0x03 in the line,
   and GenerateConsoleCtrlEvent does not end the console's read -- so it was measured on
   2026-12-01 over ssh, whose ConPTY takes a 0x03 as Terminal's does: the read ended at once,
-  `not added` was said on a line of its own, and `echo` typed next ran.
+  `not added` was said on a line of its own, and `echo` typed next ran. A profile written by
+  hand was measured the same day in a copy of the portable 1.25: its commandline a copy of
+  Scoop's shim for nemosh, its `environment` a home of the test's own; the session asked
+  nothing and remembered `present`. The first build asked: proc.List leaves out its caller, and
+  it had looked itself up there.
 - **Launching real programs**: an `.exe` that wants the console, since that is the half
   a pipe cannot stand in for. The rest of this was measured on 2026-09-15 and needs no
   hand: a `.bat` through ComSpec, a path with spaces in it, and a 522-character path

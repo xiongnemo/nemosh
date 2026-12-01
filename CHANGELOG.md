@@ -22,7 +22,9 @@ patch number is the commits since that tag.
   what adds the profile; choosing it as the default is still Terminal's settings. Installed
   another way, the first session in Windows Terminal with no profile for nemosh asks once,
   before its first prompt, whether to add one, and remembers that it asked in
-  `~/.local/state/nemosh`; Ctrl+C there is no, and leaves the prompt alone.
+  `~/.local/state/nemosh`; Ctrl+C there is no, and leaves the prompt alone. A profile written
+  into `settings.json` by hand, through Scoop's shim or not, is known from a session it started,
+  and nothing is asked.
 
 ## v1.8.0 - 2026-11-29
 

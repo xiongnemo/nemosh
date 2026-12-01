@@ -794,14 +794,18 @@ do. `--dry-run` prints the fragment, `--remove` takes it away, and `--all-users`
 `--remove` on uninstall.
 
 A session at a prompt in Windows Terminal (`WT_SESSION` set) with no such fragment, and not
-started by nemosh's own profile (`WT_PROFILE_ID`), asks before its first prompt, once:
+started by a profile that runs nemosh -- nemosh's own (`WT_PROFILE_ID`), or one written into
+`settings.json` by hand, known by `WindowsTerminal.exe` being the first process above the
+session that is not a `nemosh.exe`, which Scoop's shim is -- asks before its first prompt, once:
 `add "nemosh"? (asked only once) [y/N]`. `y` writes the fragment; anything else, Enter or
 Ctrl+C says how to add it later. That it asked is kept in
 `$XDG_STATE_HOME/nemosh/terminal-profile-asked`, by default
 `~/.local/state/nemosh/terminal-profile-asked`, written before the answer, so a window closed
-on the question is not asked again; delete the file to be asked again. Over ssh and in
-conhost, which set no `WT_SESSION`, and with stdin not a terminal, nothing is asked. A profile added to `settings.json` by hand is
-not looked for, so it is asked about once.
+on the question is not asked again; delete the file to be asked again. A profile found is
+remembered too, as `present`, so each session after it stops at that file. Over ssh and in
+conhost, which set no `WT_SESSION`, and with stdin not a terminal, nothing is asked. A profile
+written by hand is known only from a session it started: nemosh typed in another tab first is
+asked once.
 
 ### Windows Terminal's shell integration
 
