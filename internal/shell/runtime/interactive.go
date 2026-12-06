@@ -26,6 +26,10 @@ type interactiveState struct {
 	// keyCommand marks a bind -x command running, which no line of its own in the history
 	// stands for; see fcNewest.
 	keyCommand bool
+	// escapesHinted is whether the input running had a hint said of a backslash outside quotes,
+	// which cd does not say again; see sayHints. Beside the other flags, where it costs a Runtime
+	// nothing it is copied with.
+	escapesHinted bool
 	// linesRead is how many lines the session has parsed, which its $LINENO counts on from.
 	linesRead int
 	// refused is the input whose parse failed last, which the report of it says more of; see
@@ -36,9 +40,14 @@ type interactiveState struct {
 // ParseSessionInput parses what a session has read so far, numbering it on from the lines
 // before it: busybox's $LINENO counts a session's lines, and a function defined at a
 // prompt reports the lines it was typed on. Input still waiting for more lines is not
-// counted yet, because it comes back whole with them.
+// counted yet, because it comes back whole with them. It carries the hints the prompt says
+// of it before it runs; see escape_hint.go.
 func (r *Runtime) ParseSessionInput(source string) (Script, error) {
-	script, err := parseReading(source, r.interactive.linesRead+1, true, r.readingAliases(), r.BashMode())
+	budget := &parseBudget{numbering: lineNumbering{first: r.interactive.linesRead + 1}, session: true, aliases: r.readingAliases(), bash: r.BashMode(), hintEscapes: true}
+	script, err := parseBudgeted(source, budget)
+	if err == nil {
+		script.hints = budget.hints
+	}
 	if !errors.Is(err, ErrIncompleteScript) {
 		r.interactive.linesRead += strings.Count(strings.TrimSuffix(source, "\n"), "\n") + 1
 	}
@@ -60,6 +69,7 @@ func (r *Runtime) RunInteractive(ctx context.Context, script Script) Interactive
 		return InteractiveResult{Status: 1, Exited: r.interactive.closed}
 	}
 	r.interactive.session = true
+	r.sayHints(script)
 	status := r.interactive.status
 	control := flowNone
 	if len(script.program) > 0 {

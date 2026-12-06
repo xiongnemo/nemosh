@@ -8,6 +8,17 @@ Versions follow `AGENTS.md`: an exact `vMAJOR.MINOR.PATCH` tag is a release, and
 every push to `master` publishes a `vX.Y.Z-master-<commit>` prerelease whose
 patch number is the commits since that tag.
 
+## Unreleased
+
+### Added
+
+- **The prompt says when a backslash outside quotes was only an escape.** `scp -r .\日志 host:`
+  reached scp as `.日志` and failed, scp naming the path in octal: a backslash outside quotes
+  is an escape in busybox-w32 and bash as in every shell, and a path typed as cmd and
+  PowerShell write one loses it. At a prompt, before the command runs, each such word is
+  named with what it became and how to write the path or keep the backslash. A backslash
+  that does something is said nothing of, nor is a script told.
+
 ## v1.9.0 - 2026-12-01
 
 Windows Terminal has a profile for nemosh, and the prompt mends what a cut-off ssh session left

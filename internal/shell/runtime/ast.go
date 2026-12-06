@@ -4,6 +4,8 @@ type Script struct {
 	program []programNode
 	// warnings are said on standard error before the script runs; see collectHeredocs.
 	warnings []string
+	// hints are said before a prompt's input runs; see escape_hint.go.
+	hints []string
 }
 
 // Empty is whether the script holds no command: a blank line, or one only a comment.

@@ -106,3 +106,18 @@ func TestRuntime_cdOfAnEatenBackslashHintsAtAPromptOnly(t *testing.T) {
 		}
 	}
 }
+
+// Typed at the prompt, the prompt has said it of the word already, before cd ran, and cd does not
+// say it again.
+func TestRuntime_cdOfABackslashThePromptSpokeOfHintsOnce(t *testing.T) {
+	rt, _, stderr, drive := driveRelativeRuntime(t)
+
+	// When
+	typedAtAPrompt(t, &rt, "cd "+drive+`\nosuch`)
+
+	// Then
+	if !strings.Contains(stderr.String(), "cannot cd to "+drive+"nosuch") || strings.Count(stderr.String(), "hint: a backslash outside quotes is an escape") != 1 ||
+		!strings.HasPrefix(stderr.String(), "hint: a backslash outside quotes is an escape, so "+drive+`\nosuch is `+drive+"nosuch;") {
+		t.Fatalf("stderr %q, want the prompt's hint, once, and first", stderr.String())
+	}
+}

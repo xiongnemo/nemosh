@@ -48,6 +48,8 @@ func scanShellTokensWithPositions(line string, budget *parseBudget, depth int) (
 	var buffer strings.Builder
 	var literalDollarAt map[int]struct{}
 	var parts []wordPart
+	// dropped is where the word's backslashes are that escape what needed no escape, for a hint.
+	var dropped []int
 	wordPresent := false
 	wordStart := 0
 	inSingle := false
@@ -75,6 +77,7 @@ func scanShellTokensWithPositions(line string, budget *parseBudget, depth int) (
 		}
 		value := buffer.String()
 		raw := line[wordStart:end]
+		dropped = budget.hintDroppedEscapes(raw, wordStart, dropped)
 		typed := &word{
 			parts:       append([]wordPart(nil), parts...),
 			quotedEmpty: value == "",
@@ -100,6 +103,7 @@ func scanShellTokensWithPositions(line string, budget *parseBudget, depth int) (
 			}
 			buffer.WriteByte(char)
 			parts = append(parts, wordPart{kind: wordPartEscaped, text: line[index : index+1], quote: quoteFor(inSingle, inDouble)})
+			dropped = budget.noteDroppedEscape(dropped, index-1, wordStart, char, inDouble || inCondition)
 			wordPresent = true
 			escaped = false
 			continue

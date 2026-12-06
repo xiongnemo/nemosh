@@ -176,6 +176,15 @@ At a prompt a name that is nearly one this shell can run is answered with it
 script with how to run it, and a `command_not_found_handle` function, as in bash,
 takes over the answer altogether.
 
+A backslash outside quotes is an escape in every shell, so a path typed the way cmd and
+PowerShell write one reaches the command without it. At a prompt nemosh says so before the
+command runs:
+
+```console
+$ scp -r .\logs host:
+hint: a backslash outside quotes is an escape, so .\logs is .logs; write ./logs for a path, or .\\logs to keep the backslash
+```
+
 `NEMOSH_DEBUG=path,exec,fd` adds resolution traces on the channel you name.
 
 ## Design

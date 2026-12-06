@@ -38,6 +38,11 @@ type parseBudget struct {
 	// anywhere without it refuses what it always did; nested parses share their text's budget,
 	// and with it the mode. See parser_bash.go.
 	bash bool
+	// hintEscapes is set for a prompt's input: each word in which a backslash outside quotes
+	// escapes a character that needed none, and so only goes, is named in a hint, which hints
+	// collects; see escape_hint.go.
+	hintEscapes bool
+	hints       []string
 }
 
 func (budget *parseBudget) heredoc(marker string) (pendingHeredoc, bool) {

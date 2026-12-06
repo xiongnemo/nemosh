@@ -80,8 +80,10 @@ func (r Runtime) cdFailure(as, target, reason string, quiet bool) int {
 	// `cd C:\Users` unquoted reaches cd as C:Users, the backslash taken as an escape, which is a
 	// drive-relative path and goes somewhere else or nowhere. It was refused outright before
 	// drive-relative paths worked, which at least said something was odd. At a prompt only, as
-	// the other hints are: busybox-w32 says nothing, and a script's diagnostics stay its own.
-	if r.interactive.session && !quiet && looksLikeEatenBackslash(target) {
+	// the other hints are: busybox-w32 says nothing, and a script's diagnostics stay its own. Not
+	// when the prompt has said it of the line already, before it ran (escape_hint.go): this one
+	// is left for a backslash it could not see, an alias's or a function's.
+	if r.interactive.session && !r.interactive.escapesHinted && !quiet && looksLikeEatenBackslash(target) {
 		reportCD(r, quiet, "hint: a backslash outside quotes is an escape, so %s may have been typed %s:\\%s; quote it, or write %s:/%s\n",
 			target, target[:1], target[2:], target[:1], target[2:])
 	}

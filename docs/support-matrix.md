@@ -1029,6 +1029,17 @@ loops record the whole command now, as the edited one always did.
   lines before it stopped. At a prompt, though not in a script, `not found` names up to
   three commands one or two edits away (``hint: did you mean `git`?``), and a `NAME.ps1` on
   PATH, or a `.ps1` run by its path, is named as a PowerShell script with how to run it.
+- A backslash outside quotes is an escape, as in both references, and one before a
+  character that needs none -- a letter, a digit, `.`, `_`, or one past ASCII -- is simply
+  removed: `.\logs` is `.logs`, and `C:\x\y` is `C:xy`. At a prompt, though not in a script,
+  each word one was removed from is named before the command runs, with the path written
+  with `/` and with the backslash kept: `hint: a backslash outside quotes is an escape, so
+  .\logs is .logs; write ./logs for a path, or .\\logs to keep the backslash`. Nothing is
+  said of one first in a word, as `\ls` keeps an alias from a command, of one in quotes or
+  a heredoc, or of one in a `[[ =~ ]]` regular expression, where it makes the character
+  literal. Bash mode says it too, as it says the prompt's other hints. cd's own hint of
+  such a path, `C:Users`, is left for a backslash the prompt could not see, an alias's or a
+  function's. Ctrl-Z at the prompt turns a pasted path's backslashes into slashes.
 - Windows gives a process no umask, so a shell's starts at 0002, busybox-w32's
   DEFAULT_UMASK, and `ls -l` and `stat` show a file 0664 and a directory 0775 as busybox's
   do; Git for Windows's bash starts at 0022, and so does bash mode.

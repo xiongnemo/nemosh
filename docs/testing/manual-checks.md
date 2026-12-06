@@ -227,8 +227,8 @@ the following and leaves less on the screen, and `q` then leaves. `less a b` sho
 
 `cd D:` changes drive since 2026-11-16, on a machine with a second drive: `cd D:/somewhere`,
 `cd C:/Windows`, then `cd D:` is back at D:/somewhere, `cd C:` stays, and `cmd /c "cd D:"`
-prints `D:\somewhere`. `cd C:\Users` unquoted fails with a hint that the backslash was an
-escape; `cd 'C:\Users'` works.
+prints `D:\somewhere`. `cd C:\Users` unquoted is said, before cd runs, to be `C:Users`, the
+backslash an escape, and cd says nothing more of it; `cd 'C:\Users'` works.
 
 `nano +5 file` opens with the cursor on line 5, and `^K` there cuts line 5. With
 `docs/examples/nemoshrc` as `~/.nemoshrc`, a new window opens without the pause gh's and git's
