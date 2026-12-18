@@ -286,9 +286,10 @@ func (c command) runEditedLine(ctx context.Context, rt *runtime.Runtime, control
 // the session. Measured on Terminal's OpenConsole, which passes these on to Terminal as written,
 // and on Windows 10's conhost, which draws nothing for them.
 //
-// And win32-input-mode, which a program asks ConPTY itself for with ESC[?9001h. Codex 0.173 asks
+// And win32-input-mode, which a program asks ConPTY itself for with ESC[?9001h. Codex 0.179 asks
 // Terminal with DECRQM whether 9001 is set, and Terminal says it is -- OpenConsole set it there
-// for its own reading -- so Codex wrote ESC[?9001h on leaving, to put back what it found. ConPTY
+// for its own reading -- so Codex wrote ESC[?9001h on leaving, to put back what it found; every
+// release since 0.175 does, by openai/codex#67632, which is where it is reported. ConPTY
 // took that as the session's own request, and every key reached the prompt as a sequence like
 // ESC[13;28;13;1;0;1_ for Enter, which the editor skips whole: nothing could be typed, and
 // Ctrl+C, ESC[67;0;3;1;8;1_, stopped nothing. Measured, 2026-12-18, on OpenConsole headless with a
