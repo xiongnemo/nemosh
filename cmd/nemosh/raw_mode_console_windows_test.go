@@ -115,7 +115,9 @@ func TestReadLineInRawMode_givesTheTerminalBack(t *testing.T) {
 // ended with the machine asleep, and Windows Terminal kept both: Ctrl+C reached the session as
 // ESC[99;5u, which ConPTY does not make an interrupt, so nothing could be stopped, and moving
 // the mouse reported it. Before it reads a line the editor turns both off, as it shows the
-// cursor such a program hid.
+// cursor such a program hid. And Codex, leaving, wrote ESC[?9001h, which ConPTY takes as the
+// session's own request for win32-input-mode: every key then reached the prompt as a sequence
+// like ESC[13;28;13;1;0;1_, which the editor skips whole, so nothing could be typed or stopped.
 func TestReadLineInRawMode_turnsOffTheReportsAProgramLeftOn(t *testing.T) {
 	// Given
 	console := openTestConsole(t)
@@ -135,6 +137,7 @@ func TestReadLineInRawMode_turnsOffTheReportsAProgramLeftOn(t *testing.T) {
 		{"its drags", "\x1b[?1002l"},
 		{"its every move", "\x1b[?1003l"},
 		{"the SGR encoding of them", "\x1b[?1006l"},
+		{"the win32-input-mode a program asked ConPTY for", "\x1b[?9001l"},
 	} {
 		at := strings.Index(drawn, report.off)
 		if at < 0 || prompt >= 0 && at > prompt {

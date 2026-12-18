@@ -19,6 +19,15 @@ patch number is the commits since that tag.
   named with what it became and how to write the path or keep the backslash. A backslash
   that does something is said nothing of, nor is a script told.
 
+### Fixed
+
+- **Nothing could be typed at the prompt after Codex**, and Ctrl+C stopped nothing. Codex
+  asks Windows Terminal whether win32-input-mode is set, which it is, for ConPTY's own
+  reading, and writes `ESC[?9001h` on leaving to put it back; ConPTY takes that as the
+  session's own request, and hands every key to it as a sequence like `ESC[13;28;13;1;0;1_`,
+  which the line editor skipped. The prompt turns it off with the reports it already turned
+  off, and ConPTY keeps the mode on Terminal for itself. A `printf '\e[?9001h'` did the same.
+
 ## v1.9.0 - 2026-12-01
 
 Windows Terminal has a profile for nemosh, and the prompt mends what a cut-off ssh session left

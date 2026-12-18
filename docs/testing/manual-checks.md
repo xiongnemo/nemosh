@@ -169,7 +169,10 @@ which raw mode clears -- this is half of what made `bc` look frozen.
   and Ctrl-D did nothing there, as Terminal 1.25 sent them in the kitty protocol, and the mouse
   typed `35;10;5M`. Measured instead with Terminal's OpenConsole run headless on pipes: it passes
   the keys and reports to the session as they came, and passes on to Terminal the escapes that
-  turn them off, which the prompt now writes (`terminalReportsOff`).
+  turn them off, which the prompt now writes (`terminalReportsOff`). Likewise
+  `printf '\e[?9001h'`, which Codex writes on leaving: before 2026-12-18 nothing could be typed
+  at the next prompt, every key reaching it in win32-input-mode; now it types, and Ctrl-C
+  abandons the line. Measured on OpenConsole headless, with Codex and with the printf alone.
 - **Closing the console window under a script**: run a script with
   `trap 'echo term >> log' TERM`, `trap 'echo exit >> log' EXIT` and a `sleep 20`, in a
   window of its own, and close the window. The log should say term, then exit. No test

@@ -285,7 +285,17 @@ func (c command) runEditedLine(ctx context.Context, rt *runtime.Runtime, control
 // Ctrl+C was ESC[99;5u -- no interrupt, at the prompt or in a command -- and Ctrl+D did not end
 // the session. Measured on Terminal's OpenConsole, which passes these on to Terminal as written,
 // and on Windows 10's conhost, which draws nothing for them.
-const terminalReportsOff = "\033[=0u\033[?1000l\033[?1002l\033[?1003l\033[?1006l"
+//
+// And win32-input-mode, which a program asks ConPTY itself for with ESC[?9001h. Codex 0.173 asks
+// Terminal with DECRQM whether 9001 is set, and Terminal says it is -- OpenConsole set it there
+// for its own reading -- so Codex wrote ESC[?9001h on leaving, to put back what it found. ConPTY
+// took that as the session's own request, and every key reached the prompt as a sequence like
+// ESC[13;28;13;1;0;1_ for Enter, which the editor skips whole: nothing could be typed, and
+// Ctrl+C, ESC[67;0;3;1;8;1_, stopped nothing. Measured, 2026-12-18, on OpenConsole headless with a
+// printf of ESC[?9001h alone: ESC[?9001l puts keys back as they were, and OpenConsole at once sets
+// 9001 on Terminal again for itself. Windows 10's conhost does not take the request, and passes
+// both to its terminal as written.
+const terminalReportsOff = "\033[=0u\033[?1000l\033[?1002l\033[?1003l\033[?1006l\033[?9001l"
 
 // readLineInRawMode borrows the terminal for exactly as long as the editor is reading.
 //
