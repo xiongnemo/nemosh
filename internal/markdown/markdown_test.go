@@ -93,6 +93,87 @@ func TestAutolinkProtocols(t *testing.T) {
 	}
 }
 
+// GitHub's alerts, each case as GitHub's own renderer (POST /markdown, mode gfm) drew it on
+// 2026-12-23: only a blockquote at the top of the document, [!TYPE] of five types in any case
+// as the whole of its first line, and something after it. The marker is the text the inlines
+// make, so an escaped bracket is one and a link or bold is not.
+func TestAlerts(t *testing.T) {
+	t.Parallel()
+	quote := func(inner string) string { return "<blockquote>\n" + inner + "</blockquote>\n" }
+	for _, test := range []struct {
+		source string
+		alert  Alert
+		want   string
+	}{
+		{"> [!NOTE]\n> text", AlertNote, quote("<p>text</p>\n")},
+		{"> [!note]\n> text", AlertNote, quote("<p>text</p>\n")},
+		{"> [!Warning]\n> text", AlertWarning, quote("<p>text</p>\n")},
+		{"> [!TIP]\n> a", AlertTip, quote("<p>a</p>\n")},
+		{"> [!IMPORTANT]\n> a", AlertImportant, quote("<p>a</p>\n")},
+		{"> [!CAUTION]\n> a", AlertCaution, quote("<p>a</p>\n")},
+		{"> [!NOTE]\n>\n> text", AlertNote, quote("<p>text</p>\n")},
+		{"> [!NOTE]\n> # heading", AlertNote, quote("<h1>heading</h1>\n")},
+		{"> [!NOTE]\nlazy", AlertNote, quote("<p>lazy</p>\n")},
+		{"> [!NOTE]   \n> text", AlertNote, quote("<p>text</p>\n")},
+		{"> [!NOTE]\\\n> text", AlertNote, quote("<p>text</p>\n")},
+		{"> \\[!NOTE]\n> text", AlertNote, quote("<p>text</p>\n")},
+		{"   > [!NOTE]\n   > text", AlertNote, quote("<p>text</p>\n")},
+		{"> [!NOTE] text on same line", AlertNone, quote("<p>[!NOTE] text on same line</p>\n")},
+		{"> [!NOTE]", AlertNone, quote("<p>[!NOTE]</p>\n")},
+		{"> [!FOO]\n> text", AlertNone, quote("<p>[!FOO]\ntext</p>\n")},
+		{"> [! NOTE]\n> text", AlertNone, quote("<p>[! NOTE]\ntext</p>\n")},
+		{"> **[!NOTE]**\n> text", AlertNone, quote("<p><strong>[!NOTE]</strong>\ntext</p>\n")},
+		{"> text\n>\n> [!NOTE]\n> more", AlertNone, quote("<p>text</p>\n<p>[!NOTE]\nmore</p>\n")},
+		{"[!NOTE]: /url\n\n> [!NOTE]\n> text", AlertNone, quote("<p><a href=\"/url\">!NOTE</a>\ntext</p>\n")},
+		{"- > [!NOTE]\n  > text", AlertNone, "<ul>\n<li>\n" + quote("<p>[!NOTE]\ntext</p>\n") + "</li>\n</ul>\n"},
+		{"> > [!NOTE]\n> > text", AlertNone, quote(quote("<p>[!NOTE]\ntext</p>\n"))},
+	} {
+		doc := Parse(test.source)
+		got := AlertNone
+		Walk(doc, func(n *Node, entering bool) {
+			if entering && n.Kind == BlockQuote && n.Alert != AlertNone {
+				got = n.Alert
+			}
+		})
+		if html := renderHTML(doc, true); got != test.alert || html != test.want {
+			t.Errorf("%q: alert %d, want %d; gave\n%swant\n%s", test.source, got, test.alert, html, test.want)
+		}
+	}
+}
+
+// Footnotes where cmark-gfm's tests do not go, each as GitHub's renderer drew it on 2026-12-23
+// (its ids carry a hash, which cmark-gfm's do not; what is a footnote and what text is left
+// are the same). A label is the reference's text with escapes and entities decoded, up to an
+// inline that is not text; a line of spaces ends a footnote; a definition in a quote leaves it.
+func TestFootnotes(t *testing.T) {
+	t.Parallel()
+	ref := func(label string) string {
+		return `<sup class="footnote-ref"><a href="#fn-` + label + `" id="fnref-` + label + `" data-footnote-ref>1</a></sup>`
+	}
+	notes := func(label, body string) string {
+		return "<section class=\"footnotes\" data-footnotes>\n<ol>\n<li id=\"fn-" + label + "\">\n<p>" + body +
+			` <a href="#fnref-` + label + `" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="1" aria-label="Back to reference 1">↩</a>` +
+			"</p>\n</li>\n</ol>\n</section>\n"
+	}
+	for _, test := range []struct{ source, want string }{
+		{"x[^a\\_b]\n\n[^a\\_b]: note", "<p>x[^a_b]</p>\n"},
+		{"x[^a&#95;b]\n\n[^a_b]: note", "<p>x" + ref("a_b") + "</p>\n" + notes("a_b", "note")},
+		{"x[^a`c`b]\n\n[^a`c`b]: note", "<p>x[^a]</p>\n"},
+		{"x[^a*b*c]\n\n[^a*b*c]: note", "<p>x" + ref("a*b*c") + "</p>\n" + notes("a*b*c", "note")},
+		{"text![^1]\n\n[^1]: n", "<p>text!" + ref("1") + "</p>\n" + notes("1", "n")},
+		{"x[^ foo]\n\n[^foo]: note", "<p>x" + ref("foo") + "</p>\n" + notes("foo", "note")},
+		{"x[^FOO]\n\n[^foo]: note", "<p>x" + ref("foo") + "</p>\n" + notes("foo", "note")},
+		{"x[^1]\n\n[^1]: a\n  \n    b", "<p>x" + ref("1") + "</p>\n<pre><code>b\n</code></pre>\n" + notes("1", "a")},
+		{"x[^1]\n\n> [^1]: in a quote", "<p>x" + ref("1") + "</p>\n<blockquote>\n</blockquote>\n" + notes("1", "in a quote")},
+		{"x[^1]\n\n[^1]: first\n\n[^1]: second", "<p>x" + ref("1") + "</p>\n" + notes("1", "first")},
+		{"Hello[^\"><script>alert(1)</script>]\n\n[^\"><script>alert(1)</script>]: pwned", "<p>Hello[^&quot;&gt;]</p>\n"},
+	} {
+		if got := gfmHTML(test.source); got != test.want {
+			t.Errorf("%q gave\n%swant\n%s", test.source, got, test.want)
+		}
+	}
+}
+
 // Inputs that make a naive parser quadratic, from commonmark.js's pathological tests, each
 // expected in well under a second at this size; a quadratic one takes minutes.
 func TestPathologicalInput(t *testing.T) {
@@ -109,6 +190,10 @@ func TestPathologicalInput(t *testing.T) {
 		"backticks":           strings.Repeat("`a``", n),
 		"link definitions":    strings.Repeat("[a]: /b\n", n) + strings.Repeat("[a] ", n),
 		"table rows":          "| a | b |\n|---|---|\n" + strings.Repeat("| 1 | 2 |\n", n),
+		"footnote references": strings.Repeat("[^a] ", n) + "\n\n[^a]: b",
+		"unknown footnotes":   strings.Repeat("[^a] ", n),
+		"footnotes":           strings.Repeat("[^a]: b\n", n) + "[^a]",
+		"alerts":              strings.Repeat("> [!NOTE]\n> a\n\n", n),
 	} {
 		start := time.Now()
 		Parse(source)

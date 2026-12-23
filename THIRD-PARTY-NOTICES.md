@@ -312,16 +312,19 @@ SOFTWARE.
 
 ---
 
-## John MacFarlane — the CommonMark spec and the GitHub Flavored Markdown spec
+## John MacFarlane — the CommonMark spec and the GitHub Flavored Markdown spec, with cmark-gfm's extension tests
 
 Creative Commons Attribution-ShareAlike 4.0 International
-(<https://creativecommons.org/licenses/by-sa/4.0/>). No code from either is included in
+(<https://creativecommons.org/licenses/by-sa/4.0/>). No code from any of them is included in
 the `nemosh` binary and none is compiled. What the source tree carries is their examples,
 which `internal/markdown`'s tests measure the parser against; see `tests/commonmark/README.md`.
 `tests/commonmark/spec.json` is the CommonMark spec 0.31.2's examples, unmodified.
 `tests/commonmark/gfm-extensions.json` is adapted from the GitHub Flavored Markdown spec
 0.29-gfm, `test/spec.txt` of `github/cmark-gfm` at commit `7fe8904ee31f`: its 24 extension
 examples, extracted into JSON with `→` written as the tab it stands for. That file is
+offered under the same licence. `tests/commonmark/cmark-gfm-extensions.json` is adapted from
+`test/extensions.txt` of `github/cmark-gfm` at the same commit, "Extensions test" by Yuki
+Izumi, which declares itself CC-BY-SA 4.0: its 30 examples, extracted the same way, and
 offered under the same licence. `tests/commonmark/LICENSE` is the CommonMark spec's own
 licence file.
 

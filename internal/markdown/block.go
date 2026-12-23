@@ -255,4 +255,8 @@ func (p *blockParser) processInlines() {
 		}
 	}
 	visit(p.doc)
+	if p.gfm {
+		processFootnotes(p.doc)
+		markAlerts(p.doc)
+	}
 }

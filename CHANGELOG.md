@@ -27,9 +27,12 @@ patch number is the commits since that tag.
   language is one the editor knows, links as `text (url)`, and tables in Codex's grid, or as
   records where the grid would cut their values into strips, in Catppuccin Mocha's colours
   (`--theme=light` for Latte's). Text wraps to the terminal, CJK too, and a URL is never
-  split. It parses CommonMark 0.31.2 with GitHub's tables, task lists, strikethrough and
-  autolinks, and every example of both specs parses as they say; bold Chinese that ends in
-  punctuation, `**需要你决定：**后面`, is bold, where the spec would leave its asterisks.
+  split. It parses CommonMark 0.31.2 with GitHub's tables, task lists, strikethrough,
+  autolinks, footnotes and alerts, and every example of both specs parses as they say, as do
+  cmark-gfm's own extension tests but the one cmark-gfm fails too; bold Chinese
+  that ends in punctuation, `**需要你决定：**后面`, is bold, where the spec would leave its
+  asterisks. A footnote is `[1]` where it is referred to and is drawn last, under a rule, and
+  `> [!NOTE]` is a quote titled Note, its bar in the colour GitHub gives a note.
   Colour is for a terminal, as ls's is, and `-C` keeps it into a pipe, for
   `mdcat -C f | less -R`; more than a screenful at a terminal is paged by less, in colour.
 

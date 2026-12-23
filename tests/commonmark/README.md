@@ -17,6 +17,10 @@ a test can compare the tree the parser builds with what the spec says, example b
   `7D8E5814...871C`). That file has no JSON of its own; the examples were extracted with its
   own rule, `→` read as a tab, into the same fields as `spec.json`, plus `extension`. The
   rest of that spec is CommonMark 0.29, which `spec.json` covers in its later form.
+- `cmark-gfm-extensions.json`: the 30 examples of cmark-gfm's own extension tests,
+  `test/extensions.txt` at the same commit (sha256 `A2A45E98...2A3A`), extracted by the same
+  rule. They go further than the spec's 24, and they are where footnotes are measured, as the
+  spec has none.
 - `LICENSE`: the CommonMark spec repository's licence. Both specs are CC-BY-SA 4.0, the
   GitHub one being the CommonMark spec with GitHub's extensions written into it, and the
   notice is in `THIRD-PARTY-NOTICES.md`.
@@ -29,9 +33,29 @@ examples with them on, as cmark-gfm's own test runner does: with them on, eleven
 examples come out otherwise, because the tag filter escapes `<style>` and `<script>` and a
 bare `www.` or `http:` becomes a link.
 
+cmark-gfm's tests are read with the extensions on too. Two things in them are cmark-gfm's runner's
+rather than its parser's: an example whose HTML is `<IGNORE>` is only not to crash, and a
+checkbox is written `<input type="checkbox" disabled="" />`, the same element as the GFM spec's
+`<input disabled="" type="checkbox">`, its attributes in another order; the test reads the
+one as the other.
+
 `known-failures.txt` lists the examples the parser does not yet render as the spec says, one a
 line with the reason. The test fails on a failure that is not listed and on a listed example
-that passes, so the file is the count. Today it lists none.
+that passes, so the file is the count. Today it lists one, and the parser is right about it:
+`cmark-gfm-25` expects a footnote whose label has raw HTML in it to be one, as cmark-gfm read
+labels until its PR 403, merged in the commit these were taken at, made a label the
+reference's text, which the `<script>` ends. The test was not changed with it: cmark-gfm's own
+CI fails it at that commit, `29 passed, 1 failed` and the one Example 25 (its "CI tests" run
+of 2026-11-18), and GitHub drew that example as text on 2026-12-23, as this parser does.
+
+## What no file here measures
+
+GitHub's alerts, `> [!NOTE]` and its four siblings, are not cmark-gfm's: GitHub finds them in
+what cmark-gfm made of the page. Their rules are what GitHub's own renderer (`POST /markdown`,
+mode `gfm`) did with 22 cases on 2026-12-23, and `TestAlerts` in
+`internal/markdown/markdown_test.go` holds those answers: only a blockquote at the top of the
+document, the marker the whole of its first line, and something after it. `TestFootnotes`
+holds eleven footnote cases measured the same way where cmark-gfm's tests do not go.
 
 ## Where the parser departs from the spec on purpose
 

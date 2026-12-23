@@ -2,6 +2,7 @@ package applets
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/xiongnemo/nemosh/internal/markdown"
@@ -14,13 +15,22 @@ import (
 // prefix is the innermost list's and every quote's. Blocks are set apart by an empty line, but
 // a block that begins an item goes on the marker's line, and the items of a list are together
 // unless the one before took more than a line.
+//
+// GitHub's alerts and footnotes are mdcat's own, as Codex draws neither: an alert is a quote
+// whose bar is in the alert's colour, its text not, under a title that says which alert it is;
+// the footnotes, which the parse puts last, are a list under a rule, each marked [n].
 
 type mdIndent struct {
 	prefix mdLine
 	marker mdLine
 	list   bool
-	quote  bool
+	// quote is a container whose prefix marks its empty lines too, and tint what it draws its
+	// lines' text in.
+	quote bool
+	tint  mdStyle
 }
+
+var mdAlertTitles = [...]string{markdown.AlertNote: "Note", markdown.AlertTip: "Tip", markdown.AlertImportant: "Important", markdown.AlertWarning: "Warning", markdown.AlertCaution: "Caution"}
 
 type mdRenderer struct {
 	theme *mdTheme
@@ -43,6 +53,10 @@ func renderMarkdown(source string, theme *mdTheme, width int) []mdLine {
 
 func (r *mdRenderer) blocks(parent *markdown.Node) {
 	for node := parent.FirstChild; node != nil; node = node.Next {
+		if node.Kind == markdown.FootnoteDefinition {
+			r.footnotes(node)
+			return
+		}
 		r.block(node)
 	}
 }
@@ -61,11 +75,7 @@ func (r *mdRenderer) block(node *markdown.Node) {
 		r.inlines(node, style, mdLine{{text: strings.Repeat("#", node.Level) + " ", style: style}})
 		r.blank = true
 	case markdown.ThematicBreak:
-		if len(r.lines) > 0 {
-			r.emptyLine()
-		}
-		r.emit(mdLine{{text: "———"}}, false)
-		r.blank = true
+		r.rule()
 	case markdown.CodeBlock:
 		r.code(node)
 	case markdown.HTMLBlock:
@@ -76,7 +86,13 @@ func (r *mdRenderer) block(node *markdown.Node) {
 		r.blank = true
 	case markdown.BlockQuote:
 		r.separate()
-		r.stack = append(r.stack, mdIndent{prefix: mdLine{{text: "> "}}, quote: true})
+		alert := r.theme.alert[node.Alert]
+		if node.Alert == markdown.AlertNone {
+			r.stack = append(r.stack, mdIndent{prefix: mdLine{{text: "> "}}, quote: true, tint: r.theme.quote})
+		} else {
+			r.stack = append(r.stack, mdIndent{prefix: mdLine{{text: "> ", style: alert}}, quote: true})
+			r.emit(mdLine{{text: mdAlertTitles[node.Alert], style: alert.with(mdBold)}}, true)
+		}
 		r.blocks(node)
 		r.stack = r.stack[:len(r.stack)-1]
 		r.blank = true
@@ -92,6 +108,14 @@ func (r *mdRenderer) separate() {
 		r.emptyLine()
 		r.blank = false
 	}
+}
+
+func (r *mdRenderer) rule() {
+	if len(r.lines) > 0 {
+		r.emptyLine()
+	}
+	r.emit(mdLine{{text: "———"}}, false)
+	r.blank = true
 }
 
 // emptyLine sets two blocks apart: an empty line, with the quotes' marks if it is in one. Not
@@ -149,12 +173,12 @@ func (r *mdRenderer) emit(content mdLine, wrap bool) {
 	}
 }
 
-// push adds a finished line, in the quote's colour if it is in one.
+// push adds a finished line, in the colour of the innermost quote it is in.
 func (r *mdRenderer) push(line mdLine) {
-	for _, indent := range r.stack {
-		if indent.quote {
+	for depth := len(r.stack) - 1; depth >= 0; depth-- {
+		if indent := r.stack[depth]; indent.quote {
 			for index := range line {
-				line[index].style = r.theme.quote.patch(line[index].style)
+				line[index].style = indent.tint.patch(line[index].style)
 			}
 			break
 		}
@@ -192,26 +216,52 @@ func (r *mdRenderer) list(node *markdown.Node) {
 		r.separate()
 	}
 	r.depth++
-	number, multiline := node.List.Start, false
-	for item := node.FirstChild; item != nil; item = item.Next {
-		if multiline {
-			r.emptyLine()
-		}
-		start := len(r.lines)
-		r.item(item, node.List.Ordered, number)
+	number, width := node.List.Start, r.depth*4-3
+	r.items(node.FirstChild, func(*markdown.Node) mdSpan {
 		number++
-		multiline = len(r.lines)-start > 1
-	}
+		if node.List.Ordered {
+			return mdSpan{text: fmt.Sprintf("%*d. ", width, number-1), style: r.theme.ordered}
+		}
+		return mdSpan{text: strings.Repeat(" ", width-1) + "• ", style: r.theme.bullet}
+	})
 	r.depth--
 	r.blank = true
 }
 
-func (r *mdRenderer) item(item *markdown.Node, ordered bool, number int) {
-	width := r.depth*4 - 3
-	marker := mdSpan{text: strings.Repeat(" ", width-1) + "• ", style: r.theme.bullet}
-	if ordered {
-		marker = mdSpan{text: fmt.Sprintf("%*d. ", width, number), style: r.theme.ordered}
+// footnotes draws the definitions from first on, which the parse put at the end of the
+// document, under a rule: a list one level deep, its markers right-aligned, as an ordered
+// list's numbers are.
+func (r *mdRenderer) footnotes(first *markdown.Node) {
+	r.rule()
+	r.separate()
+	last := first
+	for last.Next != nil {
+		last = last.Next
 	}
+	width := len(strconv.Itoa(last.Footnote)) + 2
+	r.depth++
+	r.items(first, func(note *markdown.Node) mdSpan {
+		return mdSpan{text: fmt.Sprintf("%*s ", width, "["+strconv.Itoa(note.Footnote)+"]"), style: r.theme.footnote}
+	})
+	r.depth--
+	r.blank = true
+}
+
+// items draws first and the items after it, each with the marker it is given: together, unless
+// the one before took more than a line.
+func (r *mdRenderer) items(first *markdown.Node, marker func(*markdown.Node) mdSpan) {
+	multiline := false
+	for item := first; item != nil; item = item.Next {
+		if multiline {
+			r.emptyLine()
+		}
+		start := len(r.lines)
+		r.item(item, marker(item))
+		multiline = len(r.lines)-start > 1
+	}
+}
+
+func (r *mdRenderer) item(item *markdown.Node, marker mdSpan) {
 	switch item.Task {
 	case markdown.TaskOpen:
 		marker.text = strings.TrimSuffix(marker.text, "• ") + "☐ "

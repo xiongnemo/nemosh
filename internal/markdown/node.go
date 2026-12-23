@@ -1,9 +1,10 @@
-// Package markdown parses CommonMark, with GitHub's tables, strikethrough, task lists and
-// extended autolinks, into a tree for mdcat to draw.
+// Package markdown parses CommonMark, with GitHub's tables, strikethrough, task lists, extended
+// autolinks, footnotes and alerts, into a tree for mdcat to draw.
 //
 // The parse is commonmark.js's, the reference implementation's, done in its two passes: the
 // lines into blocks, then each paragraph's, heading's and table cell's text into inlines. The
-// GitHub extensions are cmark-gfm's rules, added where cmark-gfm adds them.
+// GitHub extensions are cmark-gfm's rules, added where cmark-gfm adds them; alerts, which
+// cmark-gfm does not have, are GitHub's as its renderer was measured drawing them (alert.go).
 // No regular expression is used, and nothing is built before the first call, so a shell that
 // never draws markdown pays nothing for this package at start.
 //
@@ -38,6 +39,23 @@ const (
 	Link
 	Image
 	HTMLInline
+	// FootnoteDefinition is a [^label]: block, which the parse moves to the end of the document
+	// in the order of the references to it, dropping one nothing refers to.
+	FootnoteDefinition
+	// FootnoteReference is a [^label] with a definition; one without is text.
+	FootnoteReference
+)
+
+// Alert is the kind of a blockquote GitHub draws as an alert, the [!NOTE] its first line was.
+type Alert uint8
+
+const (
+	AlertNone Alert = iota
+	AlertNote
+	AlertTip
+	AlertImportant
+	AlertWarning
+	AlertCaution
 )
 
 // Align is a table column's alignment, from its delimiter row.
@@ -95,6 +113,16 @@ type Node struct {
 	// Header is the TableRow of a table's header; Piped a row written with a pipe at either
 	// end, which a row a paragraph's line ran on into is not.
 	Header, Piped bool
+	// Alert is a BlockQuote's, its [!NOTE] taken off the text.
+	Alert Alert
+	// Label is a FootnoteDefinition's or FootnoteReference's label, as it is written.
+	Label string
+	// Footnote is a FootnoteDefinition's number, from 1, and a FootnoteReference's, which is
+	// its definition's. Uses is how many references a definition has, and which of them a
+	// reference is.
+	Footnote, Uses int
+	// Definition is the FootnoteDefinition a FootnoteReference refers to.
+	Definition *Node
 
 	// What the block parse keeps while the block is open.
 	open                 bool
@@ -162,7 +190,7 @@ func Walk(n *Node, visit func(node *Node, entering bool)) {
 // isContainer is a node that can hold others.
 func (n *Node) isContainer() bool {
 	switch n.Kind {
-	case ThematicBreak, CodeBlock, HTMLBlock, Text, SoftBreak, HardBreak, Code, HTMLInline:
+	case ThematicBreak, CodeBlock, HTMLBlock, Text, SoftBreak, HardBreak, Code, HTMLInline, FootnoteReference:
 		return false
 	}
 	return true

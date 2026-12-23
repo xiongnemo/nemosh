@@ -64,7 +64,7 @@ func appletUsageTextMore() map[string]Usage {
 				"no-color": "the same as -c", "no-colour": "the same as -c", "no-pager": "the same as -P", "paginate": "the same as -p",
 				"columns": "the same as -w", "theme": "dark, the default, or light: Catppuccin Mocha's colours or Latte's"},
 			Notes: []string{
-				"CommonMark, with GitHub's tables, task lists, strikethrough and autolinks. Headings keep their #, items take bullets, code is highlighted where its language is one the editor knows, a link shows where it goes, and a table too narrow for its grid becomes a record a row.",
+				"CommonMark, with GitHub's tables, task lists, strikethrough, autolinks, footnotes and alerts. Headings keep their #, items take bullets, code is highlighted where its language is one the editor knows, a link shows where it goes, and a table too narrow for its grid becomes a record a row. A footnote is its number, [1], and the footnotes come last, under a rule; > [!NOTE] is a quote titled Note, in the colour GitHub gives it.",
 				"Colour is for a terminal, as ls's is: NO_COLOR turns off auto, and not -C. At a terminal with more than a screenful it pages, through less -R, which reads LESS.",
 			}},
 		"less": {Summary: "Page through text.", Operands: "[+CMD] [FILE]...",

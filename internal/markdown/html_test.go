@@ -12,6 +12,9 @@ import (
 func renderHTML(doc *Node, gfm bool) string {
 	r := &htmlRenderer{lastOut: "\n", gfm: gfm}
 	r.render(doc)
+	if r.footnotes > 0 {
+		r.lit("</ol>\n</section>\n")
+	}
 	return r.out.String()
 }
 
@@ -20,6 +23,9 @@ type htmlRenderer struct {
 	lastOut     string
 	disableTags int
 	gfm         bool
+	// footnotes is how many footnotes have begun, and written which of them has had its links
+	// back to its references written, as cmark-gfm's html.c counts them.
+	footnotes, written int
 }
 
 func (r *htmlRenderer) raw(html string) {
@@ -71,6 +77,13 @@ func (r *htmlRenderer) render(n *Node) {
 		r.tag("/code")
 	case HTMLInline:
 		r.raw(n.Literal)
+	case FootnoteReference:
+		label := escapeHTML(normalizeURI(n.Definition.Label))
+		id := label
+		if n.Uses > 1 {
+			id += "-" + strconv.Itoa(n.Uses)
+		}
+		r.lit(`<sup class="footnote-ref"><a href="#fn-` + label + `" id="fnref-` + id + `" data-footnote-ref>` + strconv.Itoa(n.Footnote) + `</a></sup>`)
 	case HTMLBlock:
 		r.cr()
 		r.raw(n.Literal)
@@ -129,8 +142,28 @@ func (r *htmlRenderer) container(n *Node) {
 		r.tag("p")
 		r.taskBox(n)
 		r.children(n)
+		if n.Parent.Kind == FootnoteDefinition && n.Next == nil {
+			r.lit(" ")
+			r.backrefs(n.Parent)
+		}
 		r.tag("/p")
 		r.cr()
+	case FootnoteDefinition:
+		// Each newline goes out alone, so that cr knows the line has ended, as cmark's, which
+		// looks at the last byte written, does.
+		if r.footnotes == 0 {
+			r.lit("<section class=\"footnotes\" data-footnotes>\n<ol>")
+			r.lit("\n")
+		}
+		r.footnotes++
+		r.lit(`<li id="fn-` + escapeHTML(normalizeURI(n.Label)) + `">`)
+		r.lit("\n")
+		r.children(n)
+		if r.backrefs(n) {
+			r.lit("\n")
+		}
+		r.lit("</li>")
+		r.lit("\n")
 	case Heading:
 		r.cr()
 		r.tag("h" + strconv.Itoa(n.Level))
@@ -185,6 +218,22 @@ func (r *htmlRenderer) container(n *Node) {
 	case Table:
 		r.table(n)
 	}
+}
+
+// backrefs writes a footnote's links back to its references, once: after its last paragraph's
+// text, or after the footnote when it does not end in one.
+func (r *htmlRenderer) backrefs(definition *Node) bool {
+	if r.written >= r.footnotes {
+		return false
+	}
+	r.written = r.footnotes
+	label, number := escapeHTML(normalizeURI(definition.Label)), strconv.Itoa(r.footnotes)
+	r.lit(`<a href="#fnref-` + label + `" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="` + number + `" aria-label="Back to reference ` + number + `">↩</a>`)
+	for use := 2; use <= definition.Uses; use++ {
+		index := number + "-" + strconv.Itoa(use)
+		r.lit(` <a href="#fnref-` + label + "-" + strconv.Itoa(use) + `" class="footnote-backref" data-footnote-backref data-footnote-backref-idx="` + index + `" aria-label="Back to reference ` + index + `">↩<sup class="footnote-ref">` + strconv.Itoa(use) + `</sup></a>`)
+	}
+	return true
 }
 
 // taskBox is the checkbox of a task item, before its first paragraph's text.

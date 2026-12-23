@@ -1,6 +1,7 @@
 package applets
 
 import (
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -107,6 +108,8 @@ func (b *mdInline) node(node *markdown.Node) {
 		b.styled(node, b.theme.strike)
 	case markdown.Link:
 		b.link(node)
+	case markdown.FootnoteReference:
+		b.add("["+strconv.Itoa(node.Footnote)+"]", b.style().patch(b.theme.footnote))
 	default:
 		b.children(node)
 	}

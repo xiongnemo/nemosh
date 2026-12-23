@@ -1,5 +1,7 @@
 package markdown
 
+import "strings"
+
 // Links and images: a [ or ![ is text until a ] closes it with (destination "title"), a label
 // a definition names, or the brackets' own text as the label.
 
@@ -12,8 +14,11 @@ func (p *inlineParser) addBracket(block *Node, literal string, index int, image 
 	p.brackets = &bracket{node: node, previous: p.brackets, previousDelimiter: p.delimiters, index: index, image: image, active: true}
 }
 
+// parseBang is ![, an image's bracket, or a ! -- which cmark-gfm makes the ! before a footnote's
+// [^ always, so that text![^1] is text, a ! and a reference.
 func (p *inlineParser) parseBang(block *Node) bool {
-	if p.pos+1 < len(p.subject) && p.subject[p.pos+1] == '[' {
+	footnote := p.gfm && p.pos+2 < len(p.subject) && p.subject[p.pos+2] == '^'
+	if p.pos+1 < len(p.subject) && p.subject[p.pos+1] == '[' && !footnote {
 		p.addBracket(block, "![", p.pos+1, true)
 		p.pos += 2
 		return true
@@ -39,6 +44,9 @@ func (p *inlineParser) parseCloseBracket(block *Node) bool {
 	destination, title, matched := p.inlineLink()
 	if !matched {
 		destination, title, matched = p.referenceLink(opener, start)
+	}
+	if !matched && p.footnoteReference(opener, start) {
+		return true
 	}
 	if !matched {
 		p.brackets = opener.previous
@@ -69,6 +77,35 @@ func (p *inlineParser) parseCloseBracket(block *Node) bool {
 			}
 		}
 	}
+	return true
+}
+
+// footnoteReference is cmark-gfm's [^label], tried where a link was not found: text after the
+// [ that begins with ^ and has more than the ^. The label is that text and the text straight
+// after it, as the inlines made it, escapes and entities decoded, to the first inline that is
+// not text; the parse looks it up once every definition is known (footnote.go), and one with
+// none turns back into its text there.
+func (p *inlineParser) footnoteReference(opener *bracket, start int) bool {
+	after := opener.node.Next
+	if !p.gfm || opener.image || after == nil || after.Kind != Text ||
+		!strings.HasPrefix(after.Literal, "^") || after.Literal == "^" && after.Next == nil {
+		return false
+	}
+	var label strings.Builder
+	label.WriteString(after.Literal[1:])
+	for next := after.Next; next != nil && next.Kind == Text; next = next.Next {
+		label.WriteString(next.Literal)
+	}
+	p.pos = start
+	p.processEmphasis(opener.previousDelimiter)
+	for after != nil {
+		next := after.Next
+		after.unlink()
+		after = next
+	}
+	opener.node.insertAfter(&Node{Kind: FootnoteReference, Label: label.String()})
+	opener.node.unlink()
+	p.brackets = opener.previous
 	return true
 }
 

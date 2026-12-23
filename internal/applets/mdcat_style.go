@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/rivo/uniseg"
+	"github.com/xiongnemo/nemosh/internal/markdown"
 )
 
 // mdcat's styles, and the two palettes they are drawn from.
@@ -130,6 +131,8 @@ type mdTheme struct {
 	code, emphasis, strong, strike mdStyle
 	ordered, bullet, link, quote   mdStyle
 	tableHeader, separator         mdStyle
+	footnote                       mdStyle
+	alert                          [markdown.AlertCaution + 1]mdStyle
 	syntax                         [groupSymbol + 1]mdStyle
 }
 
@@ -162,6 +165,16 @@ func mdcatTheme(light bool) *mdTheme {
 		quote:       mdColour(palette[6]),
 		tableHeader: yellow.with(mdBold),
 		separator:   mdStyle{attrs: mdDim},
+		footnote:    mdColour(palette[5]),
+	}
+	// Codex draws no alert; these are the colours GitHub gives each, blue, green, purple, amber
+	// and red, as the palette has them.
+	theme.alert = [markdown.AlertCaution + 1]mdStyle{
+		markdown.AlertNote:      mdColour(palette[5]),
+		markdown.AlertTip:       mdColour(palette[3]),
+		markdown.AlertImportant: mdColour(palette[7]),
+		markdown.AlertWarning:   yellow,
+		markdown.AlertCaution:   red,
 	}
 	// The highlighter's groups, as Catppuccin colours their scopes: comment, string, keyword,
 	// constant.numeric, entity.name.type and punctuation.

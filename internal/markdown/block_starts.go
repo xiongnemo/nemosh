@@ -5,11 +5,39 @@ import "strings"
 // The blocks a line can open, tried in this order, each answering 0 for not here, 1 for a
 // container whose children the rest of the line may start, and 2 for a leaf, which takes the
 // rest of the line. The order is the spec's precedence: a setext underline before a thematic
-// break, a thematic break before a list item, and GitHub's table last, as cmark-gfm tries its
-// extensions after every block of its own.
+// break, a thematic break before a footnote definition and that before a list item, as
+// cmark-gfm has it, and GitHub's table last, as cmark-gfm tries its extensions after every
+// block of its own.
 var blockStarts = [...]func(*blockParser, *Node) int{
 	startBlockQuote, startATXHeading, startFence, startHTMLBlock, startSetextHeading,
-	startThematicBreak, startListItem, startIndentedCode, startTable,
+	startThematicBreak, startFootnoteDefinition, startListItem, startIndentedCode, startTable,
+}
+
+// startFootnoteDefinition is [^label]: with no space, tab or ] in the label, and the spaces and
+// tabs after it, cmark-gfm's footnote_definition. It is a container, as an item is: what is
+// after it on the line, and each line after indented four columns, is the footnote's.
+func startFootnoteDefinition(p *blockParser, _ *Node) int {
+	rest := p.line[p.nextNonspace:]
+	if p.indented || !p.gfm || !strings.HasPrefix(rest, "[^") {
+		return 0
+	}
+	end := 2
+	for end < len(rest) && strings.IndexByte("] \t\r\n", rest[end]) < 0 {
+		end++
+	}
+	if end == 2 || !strings.HasPrefix(rest[end:], "]:") {
+		return 0
+	}
+	matched := end + 2
+	for matched < len(rest) && (rest[matched] == ' ' || rest[matched] == '\t') {
+		matched++
+	}
+	p.closeUnmatchedBlocks()
+	p.advanceNextNonspace()
+	p.advanceOffset(matched, false)
+	definition := p.addChild(FootnoteDefinition, p.offset)
+	definition.Label = rest[2:end]
+	return 1
 }
 
 func startBlockQuote(p *blockParser, _ *Node) int {

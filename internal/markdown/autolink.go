@@ -68,11 +68,14 @@ func autolinkAt(s string, at int) (int, int, string) {
 			return at, end, s[at:end]
 		}
 	case s[at] == '@':
+		// The address is what is before the @ back to the first character an address cannot
+		// hold, whatever that is: the scheme has had its chance above, so that at:x@y.com and
+		// x@y.com/z@y.com are addresses after the : and the /, as cmark-gfm finds them.
 		start := at
 		for start > 0 && (isAlnum(s[start-1]) || strings.IndexByte(".-_+", s[start-1]) >= 0) {
 			start--
 		}
-		if start < at && (start == 0 || s[start-1] != ':' && s[start-1] != '/') {
+		if start < at {
 			if end := addressEnd(s, start, false); end > 0 {
 				return start, end, "mailto:" + s[start:end]
 			}

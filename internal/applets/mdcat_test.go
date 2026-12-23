@@ -2,6 +2,7 @@ package applets
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -53,6 +54,44 @@ func TestMdcatLayout(t *testing.T) {
 		if got := mdcat(t, test.source, "--columns=40"); got != test.want {
 			t.Errorf("%s: got\n%q\nwant\n%q", test.name, got, test.want)
 		}
+	}
+}
+
+// GitHub's footnotes and alerts, which Codex does not draw. A reference is its number; the
+// definitions come last, in the order they are first referred to, under a rule, each as an item
+// whose marker is its number. An alert is a quote that says what it is.
+func TestMdcatFootnotesAndAlerts(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct{ name, source, want string }{
+		{"footnotes", "One[^a] two[^b].\n\n[^b]: Bee.\n[^a]: Ay.\n", "One[1] two[2].\n\n———\n\n[1] Ay.\n[2] Bee.\n"},
+		{"a long footnote wraps under its text", "x[^1]\n\n[^1]: A footnote long enough to wrap at forty columns.\n",
+			"x[1]\n\n———\n\n[1] A footnote long enough to wrap at\n    forty columns.\n"},
+		{"a footnote of two paragraphs", "x[^1] y[^2]\n\n[^1]: one\n\n    two\n\n[^2]: three\n", "x[1] y[2]\n\n———\n\n[1] one\n\n    two\n\n[2] three\n"},
+		{"a footnote's list", "x[^1]\n\n[^1]: items\n    - a\n", "x[1]\n\n———\n\n[1] items\n    • a\n"},
+		{"alert", "> [!NOTE]\n> Remember.\n", "> Note\n> Remember.\n"},
+		{"alert of two paragraphs", "> [!WARNING]\n> one\n>\n> two\n", "> Warning\n> one\n>\n> two\n"},
+		{"alert after text", "text\n\n> [!TIP]\n> - a\n", "text\n\n> Tip\n> • a\n"},
+	} {
+		if got := mdcat(t, test.source, "--columns=40"); got != test.want {
+			t.Errorf("%s: got\n%q\nwant\n%q", test.name, got, test.want)
+		}
+	}
+	// Ten or more, and the numbers are right-aligned, as an ordered list's are.
+	var source, refs strings.Builder
+	for n := 1; n <= 10; n++ {
+		fmt.Fprintf(&refs, "[^%d]", n)
+		fmt.Fprintf(&source, "[^%d]: n%d\n", n, n)
+	}
+	got := mdcat(t, refs.String()+"\n\n"+source.String(), "--columns=40")
+	if !strings.Contains(got, "\n [9] n9\n[10] n10\n") {
+		t.Errorf("ten footnotes:\n%s", got)
+	}
+	blue := "\x1b[0;38;2;137;180;250m"
+	if got := mdcat(t, "> [!NOTE]\n> text\n", "-C", "--columns=40"); got != blue+"> \x1b[0;1;38;2;137;180;250mNote\x1b[0m\n"+blue+"> \x1b[0mtext\n" {
+		t.Errorf("alert in colour: %q", got)
+	}
+	if got := mdcat(t, "x[^1]\n\n[^1]: n\n", "-C", "--columns=40"); !strings.HasPrefix(got, "x"+blue+"[1]\x1b[0m\n") {
+		t.Errorf("reference in colour: %q", got)
 	}
 }
 

@@ -1,3 +1,4 @@
 # Spec examples internal/markdown renders otherwise than the spec says, one a line: the
 # example's id, then why. TestSpecExamples fails on one that is not here and on one here that
 # passes, so this file is the count.
+cmark-gfm-25 its expectation predates cmark-gfm's own fix to footnote labels (PR 403, in 7fe8904ee31f), which makes a label the reference's text, so the raw <script> ends it; cmark-gfm fails it too at that commit (29 passed, 1 failed on its CI), and GitHub drew it as Hello[^"&gt;] on 2026-12-23, as this parser does

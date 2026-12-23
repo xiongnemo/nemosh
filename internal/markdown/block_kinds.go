@@ -32,6 +32,16 @@ func (p *blockParser) continueBlock(block *Node) int {
 			return 1
 		}
 		return 0
+	case FootnoteDefinition:
+		// cmark-gfm's rule: four columns in, or a line with nothing on it at all. A line of
+		// spaces is not empty, and ends the footnote.
+		switch {
+		case p.indent >= codeIndent:
+			p.advanceOffset(codeIndent, true)
+		case p.line != "":
+			return 1
+		}
+		return 0
 	case CodeBlock:
 		return p.continueCode(block)
 	case HTMLBlock:
@@ -157,7 +167,7 @@ func endsWithBlankLine(block *Node) bool {
 
 func canContain(parent, child Kind) bool {
 	switch parent {
-	case Document, BlockQuote, Item:
+	case Document, BlockQuote, Item, FootnoteDefinition:
 		return child != Item
 	case List:
 		return child == Item
