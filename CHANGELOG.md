@@ -18,6 +18,10 @@ patch number is the commits since that tag.
   PowerShell write one loses it. At a prompt, before the command runs, each such word is
   named with what it became and how to write the path or keep the backslash. A backslash
   that does something is said nothing of, nor is a script told.
+- **`less` reads `LESS`**, as GNU's does: options before the command line's, so `LESS=R` in
+  the rc file keeps the colour of `jq -C . | less` without typing `-R`, and git's `LESS=FRX`
+  is `-F -R`. A letter this less has no use for is passed over, and the variable is read only
+  to page, so `less file | head` in a script is the same whoever runs it.
 
 ### Fixed
 

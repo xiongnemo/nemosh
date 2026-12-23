@@ -68,6 +68,7 @@ func appletUsageTextMore() map[string]Usage {
 				"Keys: SPACE f PgDn forward, b PgUp back, j k a line, d u a half screen, g G the ends, / ? to search, n N to repeat, F to follow the end as it grows until ^C, :n :p :x for the next FILE, the one before and the first, q to quit.",
 				"+CMD is GNU's command to start with: +G the end, +g the start, +/PATTERN and +?PATTERN the first and the last match, +N line N, +F following. A FILE whose name begins with + is ./+NAME.",
 				"A search does not wrap, and says so when it runs out: wrapping would make \"no more\" indistinguishable from \"none at all\".",
+				"LESS holds options read before the command line's, as GNU's less reads it, each word with its dash or without: LESS=R keeps colour without -R, and git's LESS=FRX is -F -R. A letter this less has no use for is passed over. It is read only to page, never when less is cat.",
 			}},
 		"df": {Summary: "Report free space on each filesystem.", Operands: "[FILE]...",
 			Options: map[string]string{"h": "print sizes as K, M and G", "H": "the same as -h", "k": "print 1K blocks, which is the default",

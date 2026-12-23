@@ -77,8 +77,48 @@ func newLessApplet() Applet {
 		if screen == nil {
 			return writeLessStreaming(ctx, stdout, lessSources(files), settings)
 		}
+		if value, ok := ProcessViewFromContext(ctx).LookupEnv("LESS"); ok {
+			settings = lessFromEnvironment(settings, value)
+		}
 		return runLess(ctx, screen, files, start, settings, stdout)
 	}}
+}
+
+// lessFromEnvironment adds the options $LESS holds to settings, read as GNU's less reads the
+// variable: before the command line's, each word with its dash or without, so git's LESS=FRX is
+// -F and -R. A letter this less has no use for -- git's X, which keeps the screen -- is passed
+// over rather than refused, since the variable was as likely written for another less, and an
+// option that takes a value takes the rest of its word, so `-P?fRead%f` turns nothing on.
+// GNU's long options and its -+ resets are passed over too.
+//
+// Read only to page, as GNU's is: with nowhere to page to less is cat, and `less file | head`
+// in a script must not number its lines because whoever ran it likes them numbered.
+func lessFromEnvironment(settings lessOptions, value string) lessOptions {
+	for _, word := range strings.Fields(value) {
+		if strings.HasPrefix(word, "--") || strings.HasPrefix(word, "-+") || strings.HasPrefix(word, "+") {
+			continue
+		}
+		for _, letter := range strings.TrimPrefix(word, "-") {
+			if strings.ContainsRune("bhjkoOpPtTxyz#D", letter) {
+				break
+			}
+			switch letter {
+			case 'N':
+				settings.numbers = true
+			case 'S':
+				settings.chop = true
+			case 'I':
+				settings.ignoreCase = true
+			case 'E':
+				settings.quitAtEOF = true
+			case 'F':
+				settings.quitIfOne = true
+			case 'R':
+				settings.raw = true
+			}
+		}
+	}
+	return settings
 }
 
 // lessStartCommand takes the +CMD words out of the operands; the last one given is the one run.
