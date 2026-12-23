@@ -262,6 +262,33 @@ specific language governing permissions and limitations under the License.
 
 ---
 
+## John MacFarlane — the CommonMark spec and the GitHub Flavored Markdown spec
+
+Creative Commons Attribution-ShareAlike 4.0 International
+(<https://creativecommons.org/licenses/by-sa/4.0/>). No code from either is included in
+the `nemosh` binary and none is compiled. What the source tree carries is their examples,
+which `internal/markdown`'s tests measure the parser against; see `tests/commonmark/README.md`.
+`tests/commonmark/spec.json` is the CommonMark spec 0.31.2's examples, unmodified.
+`tests/commonmark/gfm-extensions.json` is adapted from the GitHub Flavored Markdown spec
+0.29-gfm, `test/spec.txt` of `github/cmark-gfm` at commit `7fe8904ee31f`: its 24 extension
+examples, extracted into JSON with `→` written as the tab it stands for. That file is
+offered under the same licence. `tests/commonmark/LICENSE` is the CommonMark spec's own
+licence file.
+
+```text
+The CommonMark spec (spec.txt) and DTD (CommonMark.dtd) are
+
+Copyright (C) 2014-16 John MacFarlane
+
+Released under the Creative Commons CC-BY-SA 4.0 license:
+<https://creativecommons.org/licenses/by-sa/4.0/>.
+```
+
+The GitHub Flavored Markdown spec is that spec with GitHub's extensions added to it,
+released by GitHub under the same licence.
+
+---
+
 ## Oliver Kuederle — `github.com/rivo/tview`, `github.com/rivo/uniseg`
 
 MIT License. tview draws the `top` applet; uniseg is its grapheme segmentation.

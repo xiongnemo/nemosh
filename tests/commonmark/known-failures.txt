@@ -1,0 +1,3 @@
+# Spec examples internal/markdown renders otherwise than the spec says, one a line: the
+# example's id, then why. TestSpecExamples fails on one that is not here and on one here that
+# passes, so this file is the count.
