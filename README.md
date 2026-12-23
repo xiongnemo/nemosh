@@ -247,14 +247,14 @@ file -- so shadowing them breaks scripts that never asked for this shell. An
 install that changes what a name means is worse than one that makes you type
 `nemosh find`; `scoop shim add` covers the case where someone wants one anyway.
 
-**Applet parity with BusyBox.** 179 applets on Windows against busybox-w32's
+**Applet parity with BusyBox.** 180 applets on Windows against busybox-w32's
 179, 153 of them by the same name, and `flock`, `watch`, `which`, `time`,
 `timeout` and `kill` are builtins. The archivers, the compression formats but
 `lzop` and `compress`'s `.Z`, the text tools, `awk`, `bc` and the whole networking
 group busybox-w32 keeps are all in now, and `man` is this shell's own help, there being no
 man pages on Windows to format; `vi` is busybox-w32's with vim's ways where they differ,
-and `view` vim's read-only one; what stays out includes `make`, `crond` and `crontab`, `dpkg` and `rpm`, `inotifyd`, and busybox-w32's
-`jn` and `drop`, whose names are left unregistered so PATH still finds a real one.
+and `view` vim's read-only one; `mdcat` draws Markdown as Codex does, and pages it; what stays out includes `make`, `crond` and `crontab`, `dpkg` and `rpm`, `inotifyd`, and busybox-w32's
+`jn`, whose name is left unregistered so PATH still finds a real one.
 What matters more than the count is that an option this shell does not implement is
 refused by name rather than doing something else, which `docs/support-matrix.md`
 records applet by applet.

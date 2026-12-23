@@ -22,6 +22,16 @@ patch number is the commits since that tag.
   the rc file keeps the colour of `jq -C . | less` without typing `-R`, and git's `LESS=FRX`
   is `-F -R`. A letter this less has no use for is passed over, and the variable is read only
   to page, so `less file | head` in a script is the same whoever runs it.
+- **`mdcat` shows Markdown in the terminal as Codex draws an answer**: headings with their
+  `#`, bullets four columns a level, task boxes, `> ` quotes, code highlighted where its
+  language is one the editor knows, links as `text (url)`, and tables in Codex's grid, or as
+  records where the grid would cut their values into strips, in Catppuccin Mocha's colours
+  (`--theme=light` for Latte's). Text wraps to the terminal, CJK too, and a URL is never
+  split. It parses CommonMark 0.31.2 with GitHub's tables, task lists, strikethrough and
+  autolinks, and every example of both specs parses as they say; bold Chinese that ends in
+  punctuation, `**需要你决定：**后面`, is bold, where the spec would leave its asterisks.
+  Colour is for a terminal, as ls's is, and `-C` keeps it into a pipe, for
+  `mdcat -C f | less -R`; more than a screenful at a terminal is paged by less, in colour.
 
 ### Fixed
 

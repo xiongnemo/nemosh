@@ -7,3 +7,10 @@ This product includes software developed as part of the Nemosh project
 Portions of this software are derived from works licensed under the
 3-Clause BSD License. See THIRD-PARTY-NOTICES.md for the full text of those
 licenses and the attributions they require.
+
+The Markdown layout of mdcat is ported from the terminal interface of
+OpenAI Codex (https://github.com/openai/codex), licensed under the Apache
+License 2.0, whose NOTICE reads:
+
+    OpenAI Codex
+    Copyright 2025 OpenAI

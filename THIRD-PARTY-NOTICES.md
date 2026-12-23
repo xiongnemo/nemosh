@@ -14,7 +14,9 @@ the terminal user interface behind `top` -- `github.com/rivo/tview`,
 `github.com/gdamore/tcell/v2`, `github.com/gdamore/encoding`,
 `github.com/lucasb-eyer/go-colorful` and `github.com/rivo/uniseg` -- which are MIT
 and Apache-2.0. Neither Apache-2.0 dependency ships a NOTICE file, so section 4(d)
-obliges nothing beyond the attribution below. `github.com/BurntSushi/toml`
+obliges nothing beyond the attribution below. `mdcat`'s layout is ported from OpenAI
+Codex's terminal interface, Apache-2.0, whose NOTICE `NOTICE` carries, and its colours
+are Catppuccin's, MIT. `github.com/BurntSushi/toml`
 is used only by the behavior-test harness under `internal/testutil` and is not
 linked into `nemosh`; it is listed anyway so the module's full dependency set is
 accounted for.
@@ -258,6 +260,54 @@ Unless required by applicable law or agreed to in writing, software distributed
 under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
 CONDITIONS OF ANY KIND, either express or implied. See the License for the
 specific language governing permissions and limitations under the License.
+```
+
+---
+
+## OpenAI — Codex's terminal interface, the layout `mdcat` draws Markdown in
+
+Apache License 2.0, the same licence as Nemosh itself; see `LICENSE` for the full text.
+`mdcat`'s layout, `internal/applets/mdcat_*.go`, is ported to Go from the Rust of
+`codex-rs/tui/src/markdown_render.rs`, `markdown_render/table_key_value.rs` and
+`wrapping.rs` of `openai/codex` at commit `254fb6369c0e`, 2026-12-23: how each block is
+prefixed and set apart, the list markers, the table's column widths and records, and the
+rules a line is wrapped by. The parser it draws from is this project's own, and the
+streaming, file links, images and copying that are most of those files were not ported.
+Upstream's NOTICE reads as below, and `NOTICE` carries it; its further note about Ratatui
+concerns code that was not ported.
+
+```text
+OpenAI Codex
+Copyright 2025 OpenAI
+```
+
+---
+
+## Catppuccin — the Mocha and Latte palettes
+
+MIT License. `mdcat`'s colours are Catppuccin Mocha's and Latte's, as Codex's default
+syntax themes give them to each Markdown element, from `catppuccin/bat`.
+
+```text
+Copyright (c) 2021 Catppuccin
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```
 
 ---

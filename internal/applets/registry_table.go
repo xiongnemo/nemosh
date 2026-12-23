@@ -86,6 +86,7 @@ var defaultApplets = [...]appletEntry{
 	{"lzma", newLzmaApplet},
 	{"man", func() Applet { return newManApplet("man") }},
 	{"md5sum", newMd5sumApplet},
+	{"mdcat", newMdcatApplet},
 	{"micro", newMicroApplet},
 	{"mkdir", newMkdirApplet},
 	{"mktemp", newMktempApplet},

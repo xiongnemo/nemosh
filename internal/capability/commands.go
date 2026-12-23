@@ -80,6 +80,7 @@ var commands = []Command{
 	{Name: "rm", Short: "fiIRrv", Operand: AnyPath},
 	{Name: "rmdir", Short: "pv", Long: []string{"parents", "verbose", "ignore-fail-on-non-empty"}, Operand: Directory},
 	{Name: "md5sum", Short: "bcstw", Operand: AnyPath},
+	{Name: "mdcat", Short: "cCPpw", ValueShort: "w", Long: []string{"color", "colour", "no-color", "no-colour", "no-pager", "paginate", "columns", "theme"}, ValueLong: []string{"columns", "theme"}, Operand: AnyPath},
 	{Name: "sed", Operand: AnyPath},
 	{Name: "sha256sum", Short: "bcstw", Operand: AnyPath},
 	{Name: "sha1sum", Short: "bcstw", Operand: AnyPath},

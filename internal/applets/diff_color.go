@@ -36,7 +36,12 @@ const diffLongOptions = "side-by-side=y width=W suppress-common-lines=\x01 left-
 // for its value is optional, which the option reader does not take. Plain --color is auto, as
 // GNU's diff has it, where ls's is always. After -- nothing is an option.
 func diffColorOption(args []string) (colorWhen, []string, error) {
-	when := colorNever
+	return takeColorOption(args, colorNever)
+}
+
+// takeColorOption is diffColorOption for a command whose colour is absent when not asked for.
+func takeColorOption(args []string, absent colorWhen) (colorWhen, []string, error) {
+	when := absent
 	rest := make([]string, 0, len(args))
 	for index, arg := range args {
 		if arg == "--" {
