@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 121  |
+| works   | 122  |
 | partial | 11   |
 | refused | 8    |
 | missing | 13   |
@@ -78,6 +78,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `cp --preserve=all`, `--no-preserve=mode`, `-a` keeping hard links | works | ownership as Windows keeps it; `context`, `xattr` by name refused |
 | `tar xzvf`, `czf`, `tf`, `xf -C`, `--exclude`, `cJf`, `xf a.tar.gz` with no z | works | the data says how it is compressed, as busybox reads it; until 2026-12-27 a gzip without z was `unexpected EOF` |
 | `tar -I zstd` | refused | no zstd |
+| `find . \| cpio -pdm ../copy`, `find . \| cpio -o -H newc -R root:root > initrd`, `cpio -idmv < a.cpio` | works | GNU's -p, which busybox-w32's lacks |
 | `sed -i`, `-i.bak`, `-n '10,20p'`, `-E`, `'/^#/d'` | works | |
 | `sed -z` | works | GNU's --null-data |
 | `sed 's/\b./\u&/g'`, `sed 's/.*/\U&/'`, `sed -n '1~2p'`, `sed '/x/I d'`, `sed 's/\x1b\[[0-9;]*m//g'`, `sed -s -n '$p' *.txt`, `sed 5q3`, `(sed -u 1q; sort)` | works | GNU's, which busybox's lacks; until 2026-12-27 the letters themselves, or an error |

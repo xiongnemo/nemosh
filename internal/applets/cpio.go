@@ -19,19 +19,21 @@ import (
 // on its stdin and nothing else. That makes it the pair to `find`, which this
 // build has, and it is how initramfs images and RPM payloads are built.
 //
-// One of the three modes is required: -t lists, -i extracts, -o creates. See cpioMode for
+// One of the four modes is required: -t lists, -i extracts, -o creates, and -p, GNU's, copies the
+// names on stdin into a directory, `find . | cpio -pdm ../copy`; see cpio_pass.go. See cpioMode for
 // which one a mixture means.
 
 // cpioLongOptions are busybox's, by any prefix that names one alone, each to its letter.
 // --quiet, --to-stdout and the two --create options this build already obeys -- its device
 // numbers are 0 and its inodes counted from 1 -- have none, and go to bytes nobody types.
-// They were all unrecognized.
+// They were all unrecognized. GNU's -O and -I are -F for one direction each.
 const cpioLongOptions = "extract=i list=t create=o format=H file=F verbose=v null=0 quiet=\x01 " +
-	"to-stdout=\x02 ignore-devno=\x03 renumber-inodes=\x03"
+	"to-stdout=\x02 ignore-devno=\x03 renumber-inodes=\x03 dereference=L owner=R pass-through=p " +
+	"make-directories=d preserve-modification-time=m unconditional=u"
 
 func newCpioApplet() Applet {
 	return simpleApplet{name: "cpio", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
-		options, operands, err := parseAppletLongOptions(ctx, args, cpioLongOptions, "tiodmvu0\x01\x02\x03", "FH")
+		options, operands, err := parseAppletLongOptions(ctx, args, cpioLongOptions, "tiodmvu0Lp\x01\x02\x03", "FHROI")
 		if err != nil {
 			return err
 		}
@@ -48,9 +50,23 @@ func newCpioApplet() Applet {
 			nulSplit:    options.has('0'),
 			quiet:       options.has('\x01'),
 			toStdout:    options.has('\x02'),
+			dereference: options.has('L'),
 			file:        options.value('F'),
 			wanted:      operands,
 			view:        ProcessViewFromContext(ctx),
+		}
+		for _, letter := range []byte("OI") {
+			if options.has(letter) {
+				request.file = options.value(letter)
+			}
+		}
+		if options.has('R') {
+			if request.owner, err = cpioOwnership(options.value('R')); err != nil {
+				return err
+			}
+		}
+		if options.has('p') {
+			return request.pass(stdin, stderr)
 		}
 		return request.run(stdin, stdout, stderr)
 	}}
@@ -64,12 +80,16 @@ func newCpioApplet() Applet {
 // `-H nonsense` writes newc there; it is refused here, as GNU's refuses it.
 func cpioMode(options appletOptions) error {
 	switch {
+	case options.has('p'):
+		if options.has('o') || options.has('i') || options.has('t') {
+			return errors.New("-p goes with none of -t, -i and -o")
+		}
 	case options.has('o') && !options.has('H'):
 		return errors.New("-o requires -H newc")
 	case options.has('o') && options.value('H') != "newc":
 		return fmt.Errorf("only -H newc is written; %q is not a format this build produces", options.value('H'))
 	case !options.has('o') && !options.has('t') && !options.has('i'):
-		return errors.New("one of -t, -i or -o is required")
+		return errors.New("one of -t, -i, -o or -p is required")
 	}
 	return nil
 }
@@ -86,10 +106,18 @@ type cpioRequest struct {
 	quiet bool
 	// toStdout is --to-stdout: -i writes each file's data to stdout and makes nothing.
 	toStdout bool
-	file     string
-	wanted   []string
-	view     ProcessView
-	links    *archiveLinks
+	// dereference is -L: what a link names is archived in its place.
+	dereference bool
+	// owner is -R's, the owner and group each member is written with, or nil for 0 and 0.
+	owner  *cpioOwner
+	file   string
+	wanted []string
+	view   ProcessView
+	links  *archiveLinks
+	// into is the directory -p copies into, and "" for the one cpio is run in.
+	into string
+	// directoryTimes are -m's times for the directories made, set once nothing more is made in them.
+	directoryTimes *[]cpioDirectoryTime
 }
 
 func (r cpioRequest) run(stdin io.Reader, stdout, stderr io.Writer) error {
@@ -127,13 +155,18 @@ func (r cpioRequest) run(stdin io.Reader, stdout, stderr io.Writer) error {
 func (r cpioRequest) readArchive(reader io.Reader, stdout, stderr io.Writer) error {
 	collisions := newArchiveCollisions()
 	r.links = newArchiveLinks("cpio", stderr)
+	r.directoryTimes = new([]cpioDirectoryTime)
 	for {
 		entry, err := readCpioHeader(reader)
 		if err != nil {
 			return err
 		}
 		if entry == nil {
-			if !r.links.finish() {
+			linked := r.links.finish()
+			if err := setDirectoryTimes(*r.directoryTimes); err != nil {
+				return err
+			}
+			if !linked {
 				return ExitStatus(1)
 			}
 			return nil

@@ -48,7 +48,7 @@ func TestCpio_choosesItsModeAsBusyboxDoes(t *testing.T) {
 	}{
 		{args: []string{"-o"}, failure: "-o requires -H newc"},
 		{args: []string{"-o", "-H", "odc"}, failure: `only -H newc is written; "odc" is not a format this build produces`},
-		{args: []string{"-v", "-F", "t.cpio"}, failure: "one of -t, -i or -o is required"},
+		{args: []string{"-v", "-F", "t.cpio"}, failure: "one of -t, -i, -o or -p is required"},
 		{args: []string{"-ti", "-F", "t.cpio"}, out: "a.txt\n"},
 		{args: []string{"-it", "-F", "t.cpio"}, out: "a.txt\n"},
 		{args: []string{"-t", "-H", "crc", "-F", "t.cpio"}, out: "a.txt\n"},

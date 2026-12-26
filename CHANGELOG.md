@@ -12,6 +12,8 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`cpio -p`** copies a list of names into a directory, `find . | cpio -pdm ../copy`, and `-R`,
+  `-L`, `-O` and `-I` are taken. `-m` keeps a directory's time, which a file made in it changed.
 - **`whois` follows the referral** and shows the registry's own answer, or every one on the way with
   `-i`, as busybox's. `id USER`, `groups USER` and `~user` answer for root and this session's
   account, `tty` names the terminal `/dev/tty`, `find -fstype ntfs` and `-printf %F` tell a

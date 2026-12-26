@@ -34,9 +34,13 @@ func (r cpioRequest) extract(reader io.Reader, entry cpioEntry, collisions *arch
 		fmt.Fprintf(stderr, "cpio: skipping %v\n", err)
 		return r.skipBody(reader, entry)
 	}
-	native, err := resolveHostPath(r.view, safe)
+	destination := safe
+	if r.into != "" {
+		destination = joinOperand(r.into, safe)
+	}
+	native, err := resolveHostPath(r.view, destination)
 	if err != nil {
-		return operandFailure(safe, err)
+		return operandFailure(destination, err)
 	}
 	if entry.isDir() {
 		if err := os.MkdirAll(native, createMode(r.view, 0o755)); err != nil {
@@ -154,6 +158,11 @@ func (r cpioRequest) setTime(entry cpioEntry, native string) error {
 		return nil
 	}
 	when := time.Unix(entry.mtime, 0)
+	if entry.isDir() {
+		// A file made in it afterwards would change it.
+		*r.directoryTimes = append(*r.directoryTimes, cpioDirectoryTime{native, when})
+		return nil
+	}
 	return os.Chtimes(native, when, when)
 }
 
@@ -201,7 +210,11 @@ func (r cpioRequest) addOne(writer io.Writer, name string, serial int64, stderr 
 	if err != nil {
 		return operandFailure(name, err)
 	}
-	info, err := os.Lstat(native)
+	look := os.Lstat
+	if r.dereference {
+		look = os.Stat
+	}
+	info, err := look(native)
 	if err != nil {
 		return operandFailure(name, err)
 	}
@@ -213,6 +226,9 @@ func (r cpioRequest) addOne(writer io.Writer, name string, serial int64, stderr 
 		nlink: 1,
 		mtime: info.ModTime().Unix(),
 		mode:  cpioModeOf(info),
+	}
+	if r.owner != nil {
+		entry.uid, entry.gid = r.owner.uid, r.owner.gid
 	}
 	if info.IsDir() {
 		if r.verbose {

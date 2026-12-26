@@ -164,12 +164,12 @@ func skipCpioPadding(reader io.Reader, length int64) error {
 // writeCpioEntry writes one header, name and body, with both paddings.
 func writeCpioEntry(writer io.Writer, entry cpioEntry, body io.Reader) error {
 	name := entry.name + "\x00"
-	// uid and gid are written as zero rather than invented. Windows has no
+	// uid and gid are -R's, and zero without it rather than invented. Windows has no
 	// numeric owner to report -- busybox-w32 writes 4095 for both, which is not a
 	// user either -- and zero is the one value that reads as "not recorded"
 	// wherever the archive is unpacked.
 	fields := [13]int64{
-		entry.ino, entry.mode, 0, 0, max(entry.nlink, 1), entry.mtime, entry.size,
+		entry.ino, entry.mode, entry.uid, entry.gid, max(entry.nlink, 1), entry.mtime, entry.size,
 		0, 0, 0, 0, int64(len(name)), 0,
 	}
 	header := cpioMagicNewc
