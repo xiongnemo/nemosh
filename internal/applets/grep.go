@@ -246,6 +246,9 @@ func grepScan(input io.Reader, expr *posixRegex, flags grepFlags, withNames bool
 	if err := scanner.Err(); err != nil {
 		return matched, err
 	}
+	if err := expr.gaveUp(); err != nil {
+		return matched, err
+	}
 	return matched, grepReportFile(printer, flags, name, matched, count, withNames)
 }
 

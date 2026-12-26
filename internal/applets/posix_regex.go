@@ -14,9 +14,12 @@ import (
 // RE2 has no back-references, and cannot say `\<` apart from `\>`, both being `\b` to it. A pattern
 // with one, or with an edge of a word that is not plainly at the side of the word it is, is
 // matched by an rxProgram instead; see posix_regex_match.go.
+// perl is a -P pattern's, which matches where re is nil and in a line that is not ASCII; see
+// perl_regex.go.
 type posixRegex struct {
 	re      *regexp.Regexp
 	program *rxProgram
+	perl    *perlRegex
 	// word is the group -w's words are in; see rxOptions.
 	word int
 }
@@ -175,29 +178,29 @@ func writeRune(out *strings.Builder, char rune) {
 }
 
 func (p *posixRegex) MatchString(text string) bool {
-	if p.program != nil {
-		return p.program.find(text, 0) != nil
+	if engine := p.engine(text); engine != nil {
+		return engine.find(text, 0) != nil
 	}
 	return p.re.MatchString(text)
 }
 
 func (p *posixRegex) Match(text []byte) bool {
-	if p.program != nil {
-		return p.program.find(string(text), 0) != nil
+	if p.program == nil && p.perl == nil || p.program == nil && p.re != nil && isASCII(text) {
+		return p.re.Match(text)
 	}
-	return p.re.Match(text)
+	return p.MatchString(string(text))
 }
 
 func (p *posixRegex) FindStringSubmatchIndex(text string) []int {
-	if p.program != nil {
-		return p.program.find(text, 0)
+	if engine := p.engine(text); engine != nil {
+		return engine.find(text, 0)
 	}
 	return p.re.FindStringSubmatchIndex(text)
 }
 
 func (p *posixRegex) FindStringIndex(text string) []int {
-	if p.program != nil {
-		if found := p.program.find(text, 0); found != nil {
+	if engine := p.engine(text); engine != nil {
+		if found := engine.find(text, 0); found != nil {
 			return found[:2]
 		}
 		return nil
@@ -206,17 +209,18 @@ func (p *posixRegex) FindStringIndex(text string) []int {
 }
 
 func (p *posixRegex) FindAllStringSubmatchIndex(text string, count int) [][]int {
-	if p.program != nil {
-		return p.program.findAll(text, count)
+	if engine := p.engine(text); engine != nil {
+		return engine.findAll(text, count)
 	}
 	return p.re.FindAllStringSubmatchIndex(text, count)
 }
 
 func (p *posixRegex) FindAllStringIndex(text string, count int) [][]int {
-	if p.program == nil {
+	engine := p.engine(text)
+	if engine == nil {
 		return p.re.FindAllStringIndex(text, count)
 	}
-	found := p.program.findAll(text, count)
+	found := engine.findAll(text, count)
 	for index := range found {
 		found[index] = found[index][:2]
 	}

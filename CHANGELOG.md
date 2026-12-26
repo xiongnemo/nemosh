@@ -12,6 +12,8 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`grep -P` looks round**: `(?<=id=)`, `(?!...)`, `\K`, back-references, atomic groups and possessive counts
+  were refused, and `\w` is a letter of any language in a line that is not ASCII.
 - **`less` goes on with a long line in the rows below**, as every less does, and `-S` cuts it. Every line was
   cut, and the end of a long one could not be seen. The arrows move the text sideways, and `-S`, `-N`, `-I`
   and `-~` typed in it turn round.

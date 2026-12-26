@@ -1,0 +1,168 @@
+export LC_ALL=C.UTF-8; printf 'id=42 name="foo bar" id=7\n中文 word 数字123\nabcabc aXbXc\nfoo(bar(baz)) price: $12.50\nAAA aaa bbb\n  key : value  # note\n2024-01-31 10:20:30 ERROR [main] x\n' >f
+--- grep -oP "(?<=id=)\d+" f
+42
+7
+[0]
+--- grep -oP "id=\K\d+" f
+42
+7
+[0]
+--- grep -oP "name=\"\K[^\"]+" f
+foo bar
+[0]
+--- grep -oP "\w+(?=\()" f
+foo
+bar
+[0]
+--- grep -P "^(?!.*id)" f
+中文 word 数字123
+abcabc aXbXc
+foo(bar(baz)) price: $12.50
+AAA aaa bbb
+  key : value  # note
+2024-01-31 10:20:30 ERROR [main] x
+[0]
+--- grep -oP "(\w+)\1" f
+oo
+abcabc
+oo
+AA
+aa
+bb
+RR
+[0]
+--- grep -oP "(?<!a)b" f | wc -l
+7
+[0]
+--- grep -cP "\p{Han}+" f; grep -oP "\p{Han}+" f; grep -oP "\p{Lu}+" f
+1
+中文
+数字
+X
+X
+AAA
+ERROR
+[0]
+--- grep -oP "(?i)a+" f
+a
+a
+a
+a
+a
+a
+a
+AAA
+aaa
+a
+a
+[0]
+--- grep -oP "(?<y>\d{4})-(?<m>\d\d)" f; grep -oP "(?<c>[A-Za-z])\k<c>+" f; grep -oP "(?P<c>[A-Z])(?P=c)" f; grep -oP "(b)\g1" f; grep -oP "(b)\g{-1}" f
+2024-01
+oo
+oo
+AAA
+aaa
+bbb
+RR
+AA
+RR
+bb
+bb
+[0]
+--- grep -oP "(?>a+)a" f; echo $?; grep -oP "a++b" f; echo $?; grep -oP "a+?" f | head -n 2
+1
+ab
+ab
+0
+a
+a
+[0]
+--- grep -oP "\((?:[^()]++|\([^()]*\))*\)" f
+(bar(baz))
+[0]
+--- grep -oP "\\$\K[\d.]+" f
+12.50
+[0]
+--- grep -oP "(?<=\[)[^]]+(?=\])" f
+main
+[0]
+--- grep -oP "^\s*\K\w+(?=\s*:)" f
+key
+[0]
+--- grep -oP "(?s)n.*?r" f
+name="foo bar
+[0]
+--- grep -owP "[a-c]+" f
+abcabc
+aaa
+bbb
+[0]
+--- grep -xP "AAA.*b" f
+AAA aaa bbb
+[0]
+--- grep -oiP "error|foo" f
+foo
+foo
+ERROR
+[0]
+--- grep -oP "(?:foo|(?<=\s)bar)" f
+foo
+bar
+foo
+[0]
+--- grep -oP "\Qbar(\E\w" f
+bar(b
+[0]
+--- grep -oP "\x41{2}|\x{4e2d}|\N{0}数" f
+中
+数
+AA
+[0]
+--- grep -oP "[\w.]+(?=\s\[)" f
+ERROR
+[0]
+--- grep -oP "\d+(?!\d|:)" f
+42
+7
+123
+12
+50
+2024
+01
+31
+30
+[0]
+--- grep -oP "(?<=\d{4}-)\d\d" f
+01
+[0]
+--- grep -P "(?<=a+)b" f 2>/dev/null; echo $?
+2
+[0]
+--- grep -P "(a" f 2>/dev/null; echo $?; grep -P "a)" f 2>/dev/null; echo $?; grep -P "\2(a)" f 2>/dev/null; echo $?; grep -P "[z-a]" f 2>/dev/null; echo $?; grep -P "*a" f 2>/dev/null; echo $?
+2
+2
+2
+2
+2
+[0]
+--- echo aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa | grep -cP "(a+)+\$"
+1
+[0]
+--- echo "a.b.c" | grep -oP "[^.]+\$"; echo "a	b" | grep -oP "\t\Kb"; echo "tel 555-1234" | grep -oP "\d{3}-\d{4}"
+c
+b
+555-1234
+[0]
+--- echo "x=1;y=2" | grep -oP "(?:^|;)\K\w(?==)"
+x
+y
+[0]
+--- printf "abc\n" | grep -oP ""; echo $?; printf "abc\n" | grep -cP "x*"
+0
+1
+[0]
+--- echo foobar | grep -oP "foo\Kbar|bar"; echo "aab" | grep -oP "(?=(a))\1"
+bar
+a
+a
+[0]

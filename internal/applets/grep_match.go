@@ -29,7 +29,7 @@ func grepEmitMatch(printer *grepPrinter, expr *posixRegex, flags grepFlags, at g
 		return nil
 	}
 	var spans [][2]int
-	if flags.wordMatch {
+	if flags.wordMatch && expr.word > 0 {
 		spans = grepWordSpans(expr, line)
 	} else {
 		for _, span := range expr.FindAllStringIndex(line, -1) {

@@ -35,7 +35,7 @@ func grepUsage(name, summary string) Usage {
 		"F":             "take the pattern as a literal string, not a regular expression",
 		"E":             "take the pattern as an extended regular expression",
 		"G":             "take the pattern as a basic regular expression",
-		"P":             "take the pattern as Perl's syntax, as RE2 reads it; lookaround and backreferences are refused",
+		"P":             "take the pattern as Perl's syntax, lookaround, \\K and back-references with it; recursion and verbs are refused",
 		"A":             "print this many lines after each that matches",
 		"B":             "print this many lines before each that matches",
 		"C":             "print this many lines on either side of each that matches",

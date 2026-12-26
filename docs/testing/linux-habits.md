@@ -36,7 +36,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `grep --ignore-case`, `--line-number`, `--count`, `--max-count=1`, `--regexp=x`, `--binary-files=text` | works | GNU's names for the letters, which busybox's lacks; until 2026-12-27 unknown options |
 | `grep '\(.\)\1'`, `grep -E '(\w+) \1'`, `grep -E '\<word\>'`, `sed -E 's/(.)\1/\1/g'`, `sed '$!N; /^\(.*\)\n\1$/!P; D'` | works | POSIX's expressions whole, the longest match too; until 2026-12-27 a back-reference was refused and `-E` read as Go's syntax |
 | `grep --line-buffered` | works | each line is written as it is found |
-| `grep -P` | works | RE2's reading; lookaround and backreferences refused by name |
+| `grep -P`, `grep -oP '(?<=id=)\d+'`, `grep -oP 'id=\K\d+'`, `grep -P '^(?!#)'`, `grep -oP '(\w)\1'` | works | PCRE's; until 2026-12-27 what looks round, `\K` and a back-reference were refused; recursion and `(*VERB)` still are |
 | `grep -z`, `grep -b` | works | GNU's --null-data and --byte-offset |
 | `zgrep`, `zegrep`, `zfgrep` | works | gzip, bzip2 and xz by their magic, plain files as they are |
 | `find -name -mtime +7 -delete`, `-type f -size +100M`, `-maxdepth -iname`, `-newer`, `-perm`, `-print0`, `-empty`, `-mmin`, `-regex` | works | |

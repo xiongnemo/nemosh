@@ -107,28 +107,7 @@ func (f grepFlags) compile() (*posixRegex, error) {
 		// Each is read alone first, so the one refused is the one named.
 		return compilePosixAll(f.patterns, rxSyntax{extended: f.extended}, options)
 	}
-	parts := make([]string, 0, len(f.patterns))
-	for _, pattern := range f.patterns {
-		if err := perlPatternRefusal(pattern); err != nil {
-			return nil, err
-		}
-		parts = append(parts, "(?:"+pattern+")")
-	}
-	joined := strings.Join(parts, "|")
-	switch {
-	case options.line:
-		joined = "^(?:" + joined + ")$"
-	case options.word:
-		joined = `(?:\A|\W)(?P<` + grepWord + `>` + joined + `)(?:\z|\W)`
-	}
-	if f.ignoreCase {
-		joined = "(?i)" + joined
-	}
-	re, err := regexp.Compile(joined)
-	if err != nil {
-		return nil, err
-	}
-	return &posixRegex{re: re, word: max(re.SubexpIndex(grepWord), 0)}, nil
+	return compileGrepPerl(f.patterns, options)
 }
 
 // parseGrepFlags reads the letters this file adds, leaving the long options and
