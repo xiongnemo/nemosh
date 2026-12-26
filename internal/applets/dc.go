@@ -41,6 +41,8 @@ type dcMachine struct {
 	quit      bool
 	// depth counts nested `x` executions so that `Q` can leave several at once.
 	depth int
+	// width is how many digits go on a line; see decimalLineWidth.
+	width int
 }
 
 func newDcApplet() Applet {
@@ -49,7 +51,9 @@ func newDcApplet() Applet {
 		if err != nil {
 			return err
 		}
-		return newDcMachine(stdout, stderr).run(ProcessViewFromContext(ctx), scripts, files, stdin)
+		machine := newDcMachine(stdout, stderr)
+		machine.width = decimalLineWidth(ProcessViewFromContext(ctx), "DC_LINE_LENGTH")
+		return machine.run(ProcessViewFromContext(ctx), scripts, files, stdin)
 	}}
 }
 
@@ -60,6 +64,7 @@ func newDcMachine(stdout, stderr io.Writer) *dcMachine {
 		outBase:   10,
 		out:       bufio.NewWriter(stdout),
 		errors:    stderr,
+		width:     69,
 	}
 }
 

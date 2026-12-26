@@ -21,9 +21,9 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 116  |
-| partial | 12   |
-| refused | 7    |
+| works   | 118  |
+| partial | 11   |
+| refused | 8    |
 | missing | 13   |
 
 ## Existing commands
@@ -104,7 +104,9 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `chmod +x`, `-R 755`; `stat -c '%a %n'` | works | on Windows only write has an effect |
 | `stat --printf='%s\n'`, `stat --format=%Y` | works | GNU's; until 2026-12-27 unknown options |
 | `touch -d` | works | `date -d`'s formats and relative items |
-| `dd ... status=progress` | partial | no progress shown |
+| `dd ... status=progress`, `conv=fdatasync`, `conv=noerror,sync`, `oflag=append conv=notrunc`, `iflag=fullblock`, `oflag=dsync`, `bs=4MiB` | works | GNU's and busybox's; until 2026-12-27 no progress shown, and the rest an invalid number or conversion |
+| `dd oflag=direct` | refused | with the reason, and `oflag=dsync` in its place |
+| `echo 'obase=2; 0.1' \| bc`, `BC_LINE_LENGTH=0 bc`, `bc <<< 'print 1, "\n"'`, `echo 'obase=100; 2^40' \| bc` | works | until 2026-12-27 a wrong fraction, a broken line, the two characters and an error |
 | `history`, `fc -l`, `env`, `printenv`, `export -p`, `type`, `command -v` | works | |
 | `xargs -d '\n'`, `xargs -L1`, `xargs --null`, `xargs --max-args=1` | works | GNU's, which busybox's lacks; until 2026-12-27 unknown options |
 | `read -e -p "Path: " -i "$HOME" dir` | works | bash's, which busybox's lacks: the prompt's own keys, and Tab for file names; until 2026-12-27 an illegal option |

@@ -224,8 +224,28 @@ func (p *exprParser) parsePrimary() (string, error) {
 		return inner, nil
 	case "length", "substr", "index", "match":
 		return p.parseFunction(token)
+	case "quote":
+		// busybox's: the word after it is a value, whatever it is to expr.
+		p.take()
+		if p.done() {
+			return "", fmt.Errorf("syntax error: expression ended early")
+		}
+	case "+":
+		// GNU's spelling of it. Before an operator it is a value itself, as busybox reads it.
+		if p.take(); p.done() || exprOperator(p.peek()) {
+			return token, nil
+		}
 	}
 	return p.take(), nil
+}
+
+// exprOperator is whether a word stands between two values.
+func exprOperator(word string) bool {
+	switch word {
+	case "|", "&", ":", "+", "-", "*", "/", "%":
+		return true
+	}
+	return comparisons(word)
 }
 
 // parseFunction covers GNU's named forms, which are not POSIX but are what people

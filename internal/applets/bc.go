@@ -18,11 +18,8 @@ import (
 // `-l` loads the maths library, `s`, `c`, `a`, `l`, `e` and `j`, which is upstream's own,
 // written in bc and run on these exact numbers; see bc_lib.go.
 //
-// What is **not** here, and is refused by name rather than approximated:
-//
-//   - **`read()`**, which would make bc's own input and the program's input the same stream.
-//   - **An output base above 16.** POSIX prints digits above that as space-separated decimal
-//     groups, which is a different output format rather than a longer alphabet.
+// `read()` takes the next line of standard input, which is the program's too when bc is run without
+// a file, as both references have it.
 //
 // A program may come from files, and standard input is read after them -- so
 // `bc prelude.bc` still takes a session at the keyboard, which is how bc is used.
@@ -33,6 +30,7 @@ func newBcApplet() Applet {
 			return err
 		}
 		interp := newBcInterp(stdout, stderr)
+		interp.width = decimalLineWidth(ProcessViewFromContext(ctx), "BC_LINE_LENGTH")
 		if mathlib {
 			if err := interp.loadMathLibrary(); err != nil {
 				return err
@@ -73,6 +71,14 @@ func parseBcArguments(args []string) ([]string, bool, error) {
 // run works through the files and then standard input.
 func (in *bcInterp) run(view ProcessView, files []string, stdin io.Reader) error {
 	defer in.out.Flush()
+	lines := bufio.NewScanner(decodeTextInput(stdin))
+	lines.Buffer(make([]byte, 0, 64*1024), maxTextLine)
+	in.readLine = func() (string, bool) {
+		// What was printed before it may be the question it answers.
+		in.out.Flush()
+		more := lines.Scan()
+		return lines.Text(), more
+	}
 	failed := false
 	for _, name := range files {
 		text, err := readAwkSource(view, name)
@@ -88,7 +94,7 @@ func (in *bcInterp) run(view ProcessView, files []string, stdin io.Reader) error
 	}
 	// Standard input is read even when files were given, which is what makes
 	// `bc prelude.bc` a session rather than a batch job.
-	bad, err := in.runSession(stdin)
+	bad, err := in.runSession(lines)
 	if bad {
 		failed = true
 	}
@@ -115,9 +121,7 @@ func (in *bcInterp) run(view ProcessView, files []string, stdin io.Reader) error
 // A line that cannot be parsed *yet* is held and the next one added to it, which is how
 // `define f(n) {` on its own line works. Which failures mean "not yet" is decided by the
 // parser and measured against the references -- see errBcIncomplete.
-func (in *bcInterp) runSession(stdin io.Reader) (bool, error) {
-	reader := bufio.NewScanner(decodeTextInput(stdin))
-	reader.Buffer(make([]byte, 0, 64*1024), maxTextLine)
+func (in *bcInterp) runSession(reader *bufio.Scanner) (bool, error) {
 	failed := false
 	var pending strings.Builder
 	for reader.Scan() {

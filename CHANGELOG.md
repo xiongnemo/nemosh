@@ -12,6 +12,15 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`dd` takes the flags people type**: `status=progress`, `conv=fdatasync`, `conv=noerror,sync`,
+  `oflag=append`, `oflag=dsync`, `iflag=fullblock`, `skip_bytes`, `count_bytes` and `seek_bytes`,
+  `conv=nocreat`, `excl` and `sparse`, `iseek=`, `bs=4MiB` and `count=4B`. `oflag=direct` is refused
+  with the reason.
+- **`bc` prints what the references print**: `print 1, "\n"` ends the line rather than writing `\n`,
+  `obase=2; 0.1` is `.0001` and not `.0`, an `obase` above 16 is POSIX's way, `read()` reads,
+  `BC_LINE_LENGTH` and `DC_LINE_LENGTH` say where a line breaks, 0 for nowhere, and `5 5` is an
+  error. `expr quote length` and `expr + length` make a value of a word that is a function, `ts %.S`
+  has the millionths, `ts -s FORMAT` reads its format, and `install -s` runs the strip on PATH.
 - **`sed` reads the scripts GNU's and busybox's read.** `#` comments, `/foo/s//bar/`, `\|re|p`, a
   block or a text over several `-e`, a text over several lines, blanks around a comma and among
   an `s`'s flags were errors, but the last, `s/a/b/ p`, which printed every line. GNU's are in as

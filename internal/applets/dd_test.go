@@ -128,7 +128,6 @@ func TestDdRefusals(t *testing.T) {
 		{"bs=0"},                 // a block of nothing
 		{"bs=x"},                 // not a number
 		{"conv=zzz"},             // an unknown conversion
-		{"conv=noerror"},         // refused on purpose rather than half-implemented
 		{"conv=ucase,lcase"},     // both at once
 		{"status=verbose"},       // not a level
 		{"if=/nonexistent/nope"}, // a file that is not there

@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"syscall"
+	"time"
 )
 
 // dd's copy loop.
@@ -36,11 +37,26 @@ func (r ddRequest) run(ctx context.Context, view ProcessView, stdin io.Reader, s
 	}
 	defer closeSink()
 
-	read, written, err := r.copyRecords(ctx, source, sink)
-	if !r.silent {
-		// On stderr, so the counts do not join the data in a pipeline.
-		fmt.Fprintf(stderr, "%s records in\n%s records out\n", read, written)
+	var progress *ddProgress
+	if r.progress {
+		now := time.Now()
+		progress = &ddProgress{stderr: stderr, started: now, drawn: now}
 	}
+	read, output, err := r.copyRecords(ctx, source, sink, progress, stderr)
+	if file, ok := sink.(interface{ Sync() error }); ok && r.flags.flush && err == nil {
+		if err = file.Sync(); err != nil {
+			err = operandFailure(r.output, err)
+		}
+	}
+	if !r.silent {
+		if progress != nil && progress.width > 0 {
+			fmt.Fprintln(stderr)
+			progress.width = 0
+		}
+		// On stderr, so the counts do not join the data in a pipeline.
+		fmt.Fprintf(stderr, "%s records in\n%s records out\n", read, output.written)
+	}
+	progress.finish(output.copied)
 	return err
 }
 
@@ -64,20 +80,16 @@ func (r ddRequest) openOutput(view ProcessView, stdout io.Writer) (io.Writer, fu
 		}
 		return stdout, func() {}, nil
 	}
-	// Truncated where the copy begins: at the start, or with seek= at the point it names, so
-	// the blocks it passes over are kept, as POSIX and busybox's ftruncate have it. notrunc
-	// shortens nothing.
-	flags := os.O_WRONLY | os.O_CREATE
-	if !r.notrunc && r.seek == 0 {
-		flags |= os.O_TRUNC
-	}
 	// 0666 through the umask, as busybox's xopen makes of=. A device too: of=/dev/null.
-	file, err := openProcessOutput(view, r.output, flags, createMode(view, 0o666))
+	file, err := openProcessOutput(view, r.output, r.outputFlags(), createMode(view, 0o666))
 	if err != nil {
 		return nil, nil, cannotCreate(r.output, err)
 	}
 	if !r.notrunc && r.seek > 0 {
-		err = truncateAt(file, r.seek*r.outputSize)
+		err = truncateAt(file, r.seeked())
+	}
+	if disk := stdoutFile(file); disk != nil && r.flags.sparse {
+		makeSparse(disk)
 	}
 	if err == nil {
 		err = r.seekOutput(file)
@@ -100,7 +112,7 @@ func (r ddRequest) seekOutput(output any) error {
 	if !ok {
 		return syscall.ESPIPE
 	}
-	_, err := seeker.Seek(r.seek*r.outputSize, io.SeekCurrent)
+	_, err := seeker.Seek(r.seeked(), io.SeekCurrent)
 	return err
 }
 
@@ -136,87 +148,46 @@ func truncateAt(output io.Writer, size int64) error {
 }
 
 // copyRecords is the loop, and it answers what to report even when it fails.
-func (r ddRequest) copyRecords(ctx context.Context, source io.Reader, sink io.Writer) (ddCounts, ddCounts, error) {
+func (r ddRequest) copyRecords(ctx context.Context, source io.Reader, sink io.Writer, progress *ddProgress, stderr io.Writer) (ddCounts, *ddOutput, error) {
 	var read ddCounts
-	output := ddOutput{sink: sink, size: r.outputSize, gathers: r.inputSize != r.outputSize}
+	output := &ddOutput{sink: sink, size: r.outputSize, gathers: r.inputSize != r.outputSize, sparse: r.flags.sparse}
 	if err := r.skipInput(source); err != nil {
-		return read, output.written, err
+		return read, output, err
 	}
 	block := make([]byte, r.inputSize)
-	for !r.hasCount || read.full+read.partial < r.count {
+	taken := int64(0)
+	for !r.done(read, taken) {
 		if err := ctx.Err(); err != nil {
-			return read, output.written, err
+			return read, output, err
 		}
-		length, err := source.Read(block)
+		length, err := r.fill(source, block, taken)
 		if length > 0 {
+			taken += int64(length)
 			if int64(length) == r.inputSize {
 				read.full++
 			} else {
 				read.partial++
 			}
 			if writeErr := output.write(r.convert(block[:length])); writeErr != nil {
-				return read, output.written, writeErr
+				return read, output, writeErr
 			}
+			progress.note(output.copied)
 		}
 		if err == io.EOF {
 			break
 		}
 		if err != nil {
-			return read, output.written, err
-		}
-	}
-	err := output.finish()
-	return read, output.written, err
-}
-
-// ddOutput is the writing half. With one block size a record goes out as it came in. With ibs
-// and obs two sizes the records are gathered into blocks of obs, each written when it is full
-// and the rest at the end, as busybox's dd does with its second buffer: `dd ibs=4 obs=8
-// count=2` is "1+0 records out". Each record went out as it came, "0+2".
-type ddOutput struct {
-	sink    io.Writer
-	size    int64
-	gathers bool
-	pending []byte
-	written ddCounts
-}
-
-func (o *ddOutput) write(record []byte) error {
-	if !o.gathers {
-		return o.put(record)
-	}
-	for len(record) > 0 {
-		taken := min(len(record), int(o.size)-len(o.pending))
-		o.pending, record = append(o.pending, record[:taken]...), record[taken:]
-		if int64(len(o.pending)) == o.size {
-			if err := o.put(o.pending); err != nil {
-				return err
+			if !r.flags.skipErrors {
+				return read, output, err
 			}
-			o.pending = o.pending[:0]
+			fmt.Fprintf(stderr, "dd: %v\n", operandFailure(r.input, err))
+			if !r.passError(source, output, r.skipped()+taken) {
+				return read, output, ExitStatus(1)
+			}
+			taken += r.inputSize
 		}
 	}
-	return nil
-}
-
-// finish writes what was gathered short of a block, as a partial record.
-func (o *ddOutput) finish() error {
-	if len(o.pending) == 0 {
-		return nil
-	}
-	return o.put(o.pending)
-}
-
-// put writes one record and counts it, whole when it is a block of obs.
-func (o *ddOutput) put(record []byte) error {
-	if _, err := o.sink.Write(record); err != nil {
-		return err
-	}
-	if int64(len(record)) == o.size {
-		o.written.full++
-	} else {
-		o.written.partial++
-	}
-	return nil
+	return read, output, output.finish()
 }
 
 // skipInput moves past the first `skip` input blocks.
@@ -227,7 +198,7 @@ func (r ddRequest) skipInput(source io.Reader) error {
 	if r.skip <= 0 {
 		return nil
 	}
-	offset := r.skip * r.inputSize
+	offset := r.skipped()
 	if seeker, ok := source.(io.Seeker); ok {
 		_, err := seeker.Seek(offset, io.SeekStart)
 		return err

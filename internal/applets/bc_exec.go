@@ -1,6 +1,9 @@
 package applets
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // Running bc's statements.
 //
@@ -65,7 +68,7 @@ func (in *bcInterp) execExpression(node bcExprStmt) error {
 }
 
 func (in *bcInterp) writeNumber(value bigDecimal) error {
-	text, err := formatDecimal(value, in.obase())
+	text, err := formatDecimal(value, in.obase(), in.width)
 	if err != nil {
 		return err
 	}
@@ -73,12 +76,31 @@ func (in *bcInterp) writeNumber(value bigDecimal) error {
 	return err
 }
 
+// bcPrintText is a string as print writes it, with busybox's and GNU's escapes, \q a quote among
+// them, which a string cannot hold otherwise. Any other backslash is itself, and a string that is a
+// statement of its own has none. `print x, "\n"` printed the backslash and the n.
+func bcPrintText(text string) string {
+	const names, characters = `\abefnqrt`, "\\\a\b\x1b\f\n\"\r\t"
+	var out strings.Builder
+	for index := 0; index < len(text); index++ {
+		if text[index] == '\\' && index+1 < len(text) {
+			if at := strings.IndexByte(names, text[index+1]); at >= 0 {
+				out.WriteByte(characters[at])
+				index++
+				continue
+			}
+		}
+		out.WriteByte(text[index])
+	}
+	return out.String()
+}
+
 // execPrint writes its items with **no separator and no trailing newline**, which is what
 // makes `print x, "\n"` the way a program controls its own layout.
 func (in *bcInterp) execPrint(node bcPrintStmt) error {
 	for _, item := range node.items {
 		if text, ok := item.(bcStringExpr); ok {
-			if _, err := in.out.WriteString(text.text); err != nil {
+			if _, err := in.out.WriteString(bcPrintText(text.text)); err != nil {
 				return err
 			}
 			continue
@@ -87,7 +109,7 @@ func (in *bcInterp) execPrint(node bcPrintStmt) error {
 		if err != nil {
 			return err
 		}
-		rendered, err := formatDecimal(value, in.obase())
+		rendered, err := formatDecimal(value, in.obase(), in.width)
 		if err != nil {
 			return err
 		}

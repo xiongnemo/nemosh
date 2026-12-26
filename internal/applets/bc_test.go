@@ -156,7 +156,7 @@ func TestBcRefusals(t *testing.T) {
 		{program: "scale=0;1%0", says: "divide by zero"},
 		{program: "sqrt(-1)", says: "square root of a negative"},
 		{program: "ibase=1", says: "between 2 and 16"},
-		{program: "obase=99", says: "between 2 and 16"},
+		{program: "obase=1000", says: "between 2 and 999"},
 		{program: "scale=-1", says: "must not be negative"},
 		{program: "f(1)", says: "is not defined"},
 		{program: "define f(a){return(a)};f(1,2)", says: "takes 1 arguments"},
@@ -165,7 +165,7 @@ func TestBcRefusals(t *testing.T) {
 		// answer with no diagnostic, which is the worst kind for a calculator to give.
 		{program: "2^0.5", says: "not an integer"},
 		{program: "2^2.9", says: "not an integer"},
-		{program: "read()", says: "read() is not supported"},
+		{program: "read()", says: "read() has no input"},
 		{program: "1+", says: "unexpected"},
 		{program: `"unterminated`, says: "unterminated string"},
 		{program: "define f(){return(f())};f()", says: "recursed more than"},

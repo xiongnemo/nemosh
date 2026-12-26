@@ -100,7 +100,7 @@ func TestDcRefusals(t *testing.T) {
 		{script: "2 0.5 ^ p", says: "not an integer"},
 		{script: "1 ! p", says: "shell escape"},
 		{script: "? p", says: "reading a line"},
-		{script: "99 o 5 p", says: "between 2 and 16"},
+		{script: "1000 o 5 p", says: "between 2 and 999"},
 		{script: "_1 k 5 p", says: "must not be negative"},
 		{script: "[unterminated", says: "unterminated string"},
 	} {
@@ -174,7 +174,7 @@ func TestDecimalScaleRules(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			text, err := formatDecimal(got, 10)
+			text, err := formatDecimal(got, 10, 68)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -198,15 +198,15 @@ func TestDecimalText(t *testing.T) {
 	}
 	// The leading zero is dropped on output.
 	half, _ := parseDecimalDigits("0.5", 10)
-	if text, _ := formatDecimal(half, 10); text != ".5" {
+	if text, _ := formatDecimal(half, 10, 68); text != ".5" {
 		t.Fatalf("0.5 formatted as %q, want .5", text)
 	}
-	if _, err := formatDecimal(half, 17); err == nil {
-		t.Fatal("an output base of 17 was accepted")
+	if _, err := formatDecimal(half, 1000, 68); err == nil {
+		t.Fatal("an output base of 1000 was accepted")
 	}
 	// Long output is broken with a backslash after 68 digits, as the reference breaks it.
 	big, _ := parseDecimalDigits(strings.Repeat("9", 100), 10)
-	text, _ := formatDecimal(big, 10)
+	text, _ := formatDecimal(big, 10, 68)
 	lines := strings.Split(text, "\n")
 	if len(lines) != 2 || len(lines[0]) != 69 || !strings.HasSuffix(lines[0], "\\") {
 		t.Fatalf("a hundred digits wrapped as %q", text)

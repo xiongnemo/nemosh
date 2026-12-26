@@ -183,10 +183,8 @@ func (l *bcLexer) scanName() bcToken {
 	return bcToken{kind: bcTokenName, text: text, line: l.line}
 }
 
-// scanString reads `"..."`, which has **no escapes at all** in bc.
-//
-// A backslash is a backslash, so `print "a\nb"` prints the four characters. Both references
-// agree, and it catches everybody who has used printf.
+// scanString reads `"..."`, in which a backslash is a backslash: `"a\nb"` as a statement writes
+// the four characters. print reads its strings again; see bcPrintText.
 func (l *bcLexer) scanString() (bcToken, error) {
 	line := l.line
 	l.offset++

@@ -19,8 +19,7 @@ import (
 //   - -t DIR names the directory the SOURCEs go into;
 //   - -p keeps each SOURCE's times, and -v names each copy and directory made;
 //   - -o and -g set the owner and the group, a name or a number, where the platform has them;
-//   - -s strips the copy with strip, which is a program rather than an applet, so it is not
-//     found, as busybox says when it has none;
+//   - -s strips the copy with the strip on PATH, a program rather than an applet;
 //   - -c and -b are taken and do nothing, as in busybox.
 //
 // Each copy is cp's, libbb's copy_file: it follows a SOURCE that is a link, replaces a DEST
@@ -46,7 +45,7 @@ func newInstallApplet() Applet {
 		}
 		run := &cpRun{applet: "install", flags: cpFlags{dereference: true, keep: cpKeep{mode: options.has('p'), owner: options.has('p'), times: options.has('p')}, verbose: options.has('v')},
 			view: view, stdin: stdin, stdout: stdout, stderr: stderr, umask: processFileModeMask(view)}
-		install := installRun{cpRun: run, view: view, options: options, mode: mode, owner: owner}
+		install := installRun{cpRun: run, ctx: ctx, view: view, options: options, mode: mode, owner: owner}
 		if options.has('d') {
 			if len(operands) == 0 {
 				return missingOperand()
@@ -87,6 +86,7 @@ const installLongOptions = "verbose=v directory=d preserve-timestamps=p strip=s 
 // each copy or directory is given once it is made.
 type installRun struct {
 	*cpRun
+	ctx     context.Context
 	view    ProcessView
 	options appletOptions
 	mode    os.FileMode
@@ -132,9 +132,21 @@ func (r installRun) file(source, dest string, into bool) {
 		return
 	}
 	if r.options.has('s') {
-		r.fail(fmt.Errorf("strip: %s", causeText(os.ErrNotExist)))
+		r.strip(dest)
 	}
 	r.finishInstall(dest, false)
+}
+
+// strip runs strip on a copy. One that cannot be stripped is there all the same, and install fails.
+func (r installRun) strip(path string) {
+	program, ok := programFor(r.ctx, "strip")
+	if !ok {
+		r.fail(fmt.Errorf("strip: %s", causeText(os.ErrNotExist)))
+		return
+	}
+	if err := program.Run(r.ctx, []string{path}, r.stdin, r.stdout, r.stderr); err != nil {
+		r.fail(errors.New("strip"))
+	}
 }
 
 // makeDirectories is mkdir -p's, and -v names each directory made.

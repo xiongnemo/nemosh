@@ -29,7 +29,8 @@ type ddRequest struct {
 	hasCount           bool
 	notrunc, syncPad   bool
 	upper, lower, swab bool
-	silent             bool
+	silent, progress   bool
+	flags              ddFlags
 }
 
 func newDdApplet() Applet {
@@ -66,13 +67,16 @@ func (r *ddRequest) apply(argument, name, value string) error {
 		return nil
 	case "conv":
 		return r.applyConv(value)
+	case "iflag", "oflag":
+		return r.flags.set(name, value, name == "iflag")
 	case "status":
 		switch value {
 		case "none":
 			r.silent = true
-		case "noxfer", "progress":
-			// noxfer drops a line this never prints; progress is a running report, and
-			// pretending to honour it would be worse than taking it as the default.
+		case "noxfer":
+			// It drops a line this prints only for progress, as busybox-w32's does.
+		case "progress":
+			r.progress = true
 		default:
 			return fmt.Errorf("invalid status '%s'", value)
 		}
@@ -82,6 +86,8 @@ func (r *ddRequest) apply(argument, name, value string) error {
 	if err != nil {
 		return err
 	}
+	// GNU's B after a count of blocks makes it one of bytes.
+	inBytes := strings.HasSuffix(value, "B") && !strings.HasSuffix(value, "iB") && isDecimalDigit(value[max(len(value)-2, 0)])
 	switch name {
 	case "bs", "ibs", "obs":
 		// busybox-w32's xatoul_range_sfx(val, 1, ULONG_MAX/2): its unsigned long is 32 bits.
@@ -96,10 +102,13 @@ func (r *ddRequest) apply(argument, name, value string) error {
 		}
 	case "count":
 		r.count, r.hasCount = number, true
-	case "skip":
+		r.flags.countBytes = r.flags.countBytes || inBytes
+	case "skip", "iseek":
 		r.skip = number
-	case "seek":
+		r.flags.skipBytes = r.flags.skipBytes || inBytes
+	case "seek", "oseek":
 		r.seek = number
+		r.flags.seekBytes = r.flags.seekBytes || inBytes
 	default:
 		return fmt.Errorf("unrecognized operand '%s'", argument)
 	}
@@ -122,19 +131,25 @@ func (r *ddRequest) applyConv(list string) error {
 			r.lower = true
 		case "swab":
 			r.swab = true
-		case "fsync", "noerror":
-			// fsync is a flush this already does by closing; noerror would continue past
-			// a read failure, which is a data-recovery mode this does not implement and
-			// will not pretend to.
-			if conversion == "noerror" {
-				return fmt.Errorf("conv=noerror is not supported: a read failure is reported rather than skipped")
-			}
+		case "fsync", "fdatasync":
+			r.flags.flush = true
+		case "nocreat":
+			r.flags.mustExist = true
+		case "excl":
+			r.flags.mustNot = true
+		case "sparse":
+			r.flags.sparse = true
+		case "noerror":
+			r.flags.skipErrors = true
 		default:
 			return fmt.Errorf("invalid conversion '%s'", conversion)
 		}
 	}
 	if r.upper && r.lower {
 		return fmt.Errorf("conv=ucase and conv=lcase cannot both be given")
+	}
+	if r.flags.mustExist && r.flags.mustNot {
+		return fmt.Errorf("conv=excl and conv=nocreat cannot both be given")
 	}
 	return nil
 }
@@ -159,19 +174,20 @@ func ddNumber(text string) (int64, error) {
 }
 
 func ddOneNumber(text string) (int64, error) {
-	multipliers := []struct {
+	multipliers := [...]struct {
 		suffix string
 		factor int64
 	}{
-		{"KB", 1000}, {"MB", 1000 * 1000}, {"GB", 1000 * 1000 * 1000},
-		{"K", 1024}, {"M", 1024 * 1024}, {"G", 1024 * 1024 * 1024},
-		{"b", 512}, {"w", 2}, {"c", 1},
+		{"KIB", 1 << 10}, {"MIB", 1 << 20}, {"GIB", 1 << 30}, {"TIB", 1 << 40},
+		{"KB", 1000}, {"MB", 1000 * 1000}, {"GB", 1000 * 1000 * 1000}, {"TB", 1000 * 1000 * 1000 * 1000},
+		{"K", 1 << 10}, {"M", 1 << 20}, {"G", 1 << 30}, {"T", 1 << 40},
+		{"b", 512}, {"w", 2}, {"c", 1}, {"B", 1},
 	}
 	digits, factor := text, int64(1)
 	for _, multiplier := range multipliers {
 		// Case-sensitive for `b`, `w` and `c`, which are lower case in every dd, and
 		// insensitive for the byte units, which are not.
-		if multiplier.factor >= 1000 || multiplier.suffix == "K" || multiplier.suffix == "M" || multiplier.suffix == "G" {
+		if multiplier.factor >= 1000 {
 			if strings.HasSuffix(strings.ToUpper(text), multiplier.suffix) {
 				digits, factor = text[:len(text)-len(multiplier.suffix)], multiplier.factor
 				break

@@ -1,6 +1,9 @@
 package applets
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+)
 
 // Assignment in bc, and the three variables that are also settings.
 //
@@ -57,8 +60,12 @@ func bcCheckSetting(name string, value bigDecimal) error {
 	number := value.rescale(0).integer()
 	switch name {
 	case "ibase", "obase":
-		if !number.IsInt64() || number.Int64() < 2 || number.Int64() > 16 {
-			return fmt.Errorf("%s must be between 2 and 16", name)
+		most := int64(16)
+		if name == "obase" {
+			most = maxOutputBase
+		}
+		if !number.IsInt64() || number.Int64() < 2 || number.Int64() > most {
+			return fmt.Errorf("%s must be between 2 and %d", name, most)
 		}
 	case "scale":
 		if value.sign() < 0 {
@@ -90,11 +97,27 @@ func (in *bcInterp) evalIncDec(node bcIncDecExpr) (bigDecimal, error) {
 	return current, nil
 }
 
+// evalRead is read(): the next line of standard input, which is an expression.
+func (in *bcInterp) evalRead() (bigDecimal, error) {
+	if in.readLine == nil {
+		return bigDecimal{}, errors.New("read() has no input")
+	}
+	line, ok := in.readLine()
+	if !ok {
+		return bigDecimal{}, errors.New("read() has no input")
+	}
+	program, err := parseBcProgram(line)
+	if err == nil && len(program) == 1 {
+		if statement, ok := program[0].(bcExprStmt); ok {
+			return in.eval(statement.expr)
+		}
+	}
+	return bigDecimal{}, errors.New("bad read() expression")
+}
+
 func (in *bcInterp) evalBuiltin(node bcBuiltinExpr) (bigDecimal, error) {
 	if node.name == "read" {
-		// Reading a line would make bc's own input and the program's input the same
-		// stream, which is a source of surprises rather than a feature here.
-		return bigDecimal{}, fmt.Errorf("read() is not supported")
+		return in.evalRead()
 	}
 	if len(node.args) != 1 {
 		return bigDecimal{}, fmt.Errorf("%s takes one argument", node.name)

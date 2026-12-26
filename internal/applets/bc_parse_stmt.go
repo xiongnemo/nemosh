@@ -1,5 +1,7 @@
 package applets
 
+import "fmt"
+
 // bc's statements, and the `define` that holds them.
 //
 // A statement ends at a newline or a `;`, and **a newline inside brackets is not a
@@ -21,6 +23,9 @@ func parseBcProgram(source string) ([]bcStmt, error) {
 		}
 		statement, err := parser.parseStatement()
 		if err != nil {
+			return nil, err
+		}
+		if err := parser.endStatement(); err != nil {
 			return nil, err
 		}
 		if statement != nil {
@@ -110,8 +115,24 @@ func (p *bcParser) parseBlock() (bcStmt, error) {
 		if err != nil {
 			return nil, err
 		}
+		if err := p.endStatement(); err != nil {
+			return nil, err
+		}
 		body = append(body, statement)
 	}
+}
+
+// endStatement is that a statement is followed by its end, or a block closes before or after it.
+// `5 5` was two statements, and is one that is wrong, in both references.
+func (p *bcParser) endStatement() error {
+	next := p.peek()
+	if next.kind == bcTokenNewline || next.kind == bcTokenEOF || p.atOperator(";") || p.atOperator("}") {
+		return nil
+	}
+	if before := p.tokens[max(p.offset-1, 0)]; before.kind == bcTokenOperator && before.text == "}" {
+		return nil
+	}
+	return fmt.Errorf("line %d: bad expression at '%s'", next.line, next.text)
 }
 
 func (p *bcParser) parseIf() (bcStmt, error) {

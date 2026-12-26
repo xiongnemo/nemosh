@@ -3,6 +3,7 @@ package applets
 import (
 	"fmt"
 	"math/big"
+	"strconv"
 	"strings"
 )
 
@@ -20,10 +21,6 @@ import (
 //
 // Long output is broken with a backslash, as the references break it, because bc's output
 // really is meant to be read by a person.
-
-// decimalLineWidth is how many digits go on a line before the backslash. Measured: the
-// references' first line of `2^300` is 69 characters, of which the last is the backslash.
-const decimalLineWidth = 68
 
 // parseDecimalDigits reads a number written in `base`, with an optional fractional part.
 func parseDecimalDigits(text string, base int) (bigDecimal, error) {
@@ -78,95 +75,120 @@ func decimalDigitValue(digit rune, base int) (int, bool) {
 	return value, true
 }
 
-// formatDecimal writes a number in `base`, wrapped the way bc wraps it.
-func formatDecimal(value bigDecimal, base int) (string, error) {
-	if base < 2 || base > 16 {
-		// Above sixteen POSIX prints each digit as a space-separated decimal group, which
-		// is a different output format rather than a different alphabet. Refused by name
-		// instead of approximated.
-		return "", fmt.Errorf("obase must be between 2 and 16")
+// maxOutputBase is busybox's largest obase; GNU's has none.
+const maxOutputBase = 999
+
+// formatDecimal writes a number in `base`, width digits to a line, as bc and dc wrap one.
+func formatDecimal(value bigDecimal, base, width int) (string, error) {
+	if base < 2 || base > maxOutputBase {
+		return "", fmt.Errorf("obase must be between 2 and %d", maxOutputBase)
 	}
-	text, err := decimalDigits(value, base)
-	if err != nil {
-		return "", err
-	}
-	return wrapDecimalOutput(text), nil
+	return wrapDecimalOutput(decimalDigits(value, base), width), nil
 }
 
-func decimalDigits(value bigDecimal, base int) (string, error) {
-	sign := ""
-	if value.sign() < 0 {
-		sign = "-"
-		value = negateDecimal(value)
-	}
+// decimalDigits is a number's digits. Above base sixteen each digit is a decimal number of its own,
+// as wide as the largest one, a blank before each but the first of the fraction: `01 23 45.67 80`,
+// POSIX's form. An obase above sixteen was refused.
+func decimalDigits(value bigDecimal, base int) string {
 	if value.isZero() {
 		// A zero is `0` whatever its scale: `1.50 - 1.5` prints 0, not .00. Measured three
 		// ways in both references, and it is the one place the scale does not show.
-		return "0", nil
+		return "0"
 	}
-	whole := new(big.Int).Quo(value.integer(), powerOfTen(value.scale))
-	out := sign + whole.Text(base)
-	if value.scale == 0 {
-		return strings.ToUpper(out), nil
+	var out strings.Builder
+	if value.sign() < 0 {
+		out.WriteByte('-')
+		value = negateDecimal(value)
 	}
-	fraction := new(big.Int).Rem(value.integer(), powerOfTen(value.scale))
-	digits, err := fractionDigits(fraction, value.scale, base)
-	if err != nil {
-		return "", err
+	// The leading zero goes: bc prints `.5`, not `0.5`.
+	if whole := new(big.Int).Quo(value.integer(), powerOfTen(value.scale)); whole.Sign() != 0 {
+		if base <= 16 {
+			out.WriteString(strings.ToUpper(whole.Text(base)))
+		} else {
+			writeWideDigits(&out, whole, base)
+		}
 	}
-	if digits == "" {
-		return strings.ToUpper(out), nil
+	if value.scale > 0 {
+		out.WriteByte('.')
+		writeFraction(&out, new(big.Int).Rem(value.integer(), powerOfTen(value.scale)), value.scale, base)
 	}
-	if whole.Sign() == 0 {
-		// The leading zero goes: bc prints `.5`, not `0.5`.
-		return strings.ToUpper(sign + "." + digits), nil
-	}
-	return strings.ToUpper(out + "." + digits), nil
+	return out.String()
 }
 
-// fractionDigits converts the fractional part by repeated multiplication, which is how a
+func writeWideDigits(out *strings.Builder, whole *big.Int, base int) {
+	var digits []int64
+	radix, digit := big.NewInt(int64(base)), new(big.Int)
+	for rest := new(big.Int).Set(whole); rest.Sign() > 0; {
+		rest.QuoRem(rest, radix, digit)
+		digits = append(digits, digit.Int64())
+	}
+	for index := len(digits) - 1; index >= 0; index-- {
+		fmt.Fprintf(out, " %0*d", len(strconv.Itoa(base-1)), digits[index])
+	}
+}
+
+// writeFraction converts the fractional part by repeated multiplication, which is how a
 // decimal fraction becomes a base-N one.
 //
-// As many digits as the decimal scale asked for, which keeps `obase=16; scale=4` from
-// running forever on a fraction that has no finite representation in the new base.
-func fractionDigits(fraction *big.Int, scale, base int) (string, error) {
-	if fraction.Sign() == 0 {
-		return strings.Repeat("0", scale), nil
+// As many digits as the scale is worth in the base: until the base to that power has more decimal
+// digits than the scale, as both references count them, so .1 is .0001 in binary and .06 in octal.
+// It was as many digits as the scale, whatever the base, and .1 in binary came out as .0. The count
+// is what keeps `obase=16; scale=4` from running forever on a fraction with no end in the new base.
+func writeFraction(out *strings.Builder, fraction *big.Int, scale, base int) {
+	divisor, radix, digit := powerOfTen(scale), big.NewInt(int64(base)), new(big.Int)
+	for worth, first := big.NewInt(1), true; worth.Cmp(divisor) < 0; first = false {
+		fraction.Mul(fraction, radix)
+		fraction.QuoRem(fraction, divisor, digit)
+		// QuoRem leaves the quotient in its receiver.
+		fraction, digit = digit, fraction
+		switch {
+		case base <= 16:
+			out.WriteString(strings.ToUpper(digit.Text(base)))
+		case first:
+			fmt.Fprintf(out, "%0*d", len(strconv.Itoa(base-1)), digit.Int64())
+		default:
+			fmt.Fprintf(out, " %0*d", len(strconv.Itoa(base-1)), digit.Int64())
+		}
+		worth.Mul(worth, radix)
 	}
-	var digits strings.Builder
-	remainder := new(big.Int).Set(fraction)
-	divisor := powerOfTen(scale)
-	radix := big.NewInt(int64(base))
-	for index := 0; index < scale && remainder.Sign() != 0; index++ {
-		remainder.Mul(remainder, radix)
-		digit := new(big.Int).Quo(remainder, divisor)
-		remainder.Rem(remainder, divisor)
-		digits.WriteString(digit.Text(base))
-	}
-	// Padded to the full scale rather than stopped when the remainder runs out: a scale of
-	// 4 means four digits, so `2^-2` is `.2500` and not `.25`. Dropping them would make the
-	// scale invisible in exactly the case a reader set it to see.
-	text := digits.String()
-	if len(text) < scale {
-		text += strings.Repeat("0", scale-len(text))
-	}
-	return text, nil
 }
 
-// wrapDecimalOutput breaks a long number with a trailing backslash, as the references do.
+// wrapDecimalOutput breaks a long number with a trailing backslash, as the references do, after
+// width characters; 0 breaks none.
 //
 // Not cosmetic: `2^300` is 91 digits, and a terminal that soft-wraps it makes the reader
 // count characters to find out whether two runs agree.
-func wrapDecimalOutput(text string) string {
-	if len(text) <= decimalLineWidth {
+func wrapDecimalOutput(text string, width int) string {
+	if width == 0 {
 		return text
 	}
 	var out strings.Builder
-	for len(text) > decimalLineWidth {
-		out.WriteString(text[:decimalLineWidth])
+	for len(text) > width {
+		out.WriteString(text[:width])
 		out.WriteString("\\\n")
-		text = text[decimalLineWidth:]
+		text = text[width:]
 	}
 	out.WriteString(text)
 	return out.String()
+}
+
+// decimalLineWidth is how many digits bc puts on a line before the backslash, and dc one more, as
+// busybox's and GNU's do. variable, BC_LINE_LENGTH or DC_LINE_LENGTH, is the line's length with its
+// newline instead: 0 breaks no line, and one too short for a digit is as though unset.
+func decimalLineWidth(view ProcessView, variable string) int {
+	width, taken := 68, 2
+	if variable == "DC_LINE_LENGTH" {
+		width, taken = 69, 1
+	}
+	text, _ := view.LookupEnv(variable)
+	length, err := strconv.Atoi(text)
+	switch {
+	case err != nil || length < 0:
+		return width
+	case length == 0:
+		return 0
+	case length <= taken:
+		return width
+	}
+	return length - taken
 }

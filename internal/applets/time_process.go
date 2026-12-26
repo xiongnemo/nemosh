@@ -57,9 +57,11 @@ func newUsleepApplet() Applet {
 // is too slow gets diagnosed without changing the program that is running in it.
 //
 // The default format is the one both references use, `Mmm DD HH:MM:SS`. An operand replaces
-// it with a strftime format. `-i` reports the gap since the *previous* line and `-s` the
+// it with a strftime format, in which busybox's and moreutils' `%.S` and `%.s` are the seconds with
+// their millionths. `-i` reports the gap since the *previous* line and `-s` the
 // time since the first, and both of those are elapsed times rather than clock times -- so
-// they are formatted as such, starting at `00:00:00`.
+// they start at `00:00:00`, a format reading them as the time past 1970 in UTC. A FORMAT with either
+// was passed over.
 func newTsApplet() Applet {
 	return simpleApplet{name: "ts", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, _ io.Writer) error {
 		options, operands, err := parseAppletOptions(ctx, args, "is", "")
@@ -70,6 +72,9 @@ func newTsApplet() Applet {
 			return fmt.Errorf("extra operand '%s'", operands[1])
 		}
 		format := "%b %e %H:%M:%S"
+		if options.has('i') || options.has('s') {
+			format = "%H:%M:%S"
+		}
 		if len(operands) == 1 {
 			format = operands[0]
 		}
@@ -92,9 +97,9 @@ func stampLines(ctx context.Context, stdin io.Reader, stdout io.Writer, format s
 		stamp := ""
 		switch {
 		case incremental:
-			stamp = elapsedStamp(now.Sub(previous))
+			stamp = strftimeLike(elapsedTime(now.Sub(previous)), format)
 		case sinceStart:
-			stamp = elapsedStamp(now.Sub(start))
+			stamp = strftimeLike(elapsedTime(now.Sub(start)), format)
 		default:
 			stamp = strftimeLike(now, format)
 		}
@@ -111,19 +116,19 @@ func stampLines(ctx context.Context, stdin io.Reader, stdout io.Writer, format s
 	return reader.Err()
 }
 
-// elapsedStamp renders a duration the way `-i` and `-s` report one.
-func elapsedStamp(elapsed time.Duration) string {
-	if elapsed < 0 {
-		elapsed = 0
-	}
-	total := int(elapsed.Seconds())
-	return fmt.Sprintf("%02d:%02d:%02d", total/3600, (total/60)%60, total%60)
+// elapsedTime is a duration as the time it would be that long after 1970 began.
+func elapsedTime(elapsed time.Duration) time.Time {
+	return time.Unix(0, 0).UTC().Add(max(elapsed, 0))
 }
 
 // strftimeLike renders the strftime conversions `ts` is given, through the one strftime
 // (strftime.go). An unknown one is left as it was written rather than swallowed, so a format
 // with a typo shows the typo.
 func strftimeLike(when time.Time, format string) string {
+	if strings.Contains(format, "%.") {
+		millionths := fmt.Sprintf(".%06d", when.Nanosecond()/1000)
+		format = strings.NewReplacer("%%", "%%", "%.S", "%S"+millionths, "%.s", "%s"+millionths, "%.T", "%T"+millionths).Replace(format)
+	}
 	stamp, _ := strftime(when, format, false)
 	return stamp
 }

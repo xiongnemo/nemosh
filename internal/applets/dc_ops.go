@@ -130,7 +130,7 @@ func (m *dcMachine) print(newline bool) error {
 	value := m.stack[len(m.stack)-1]
 	text := value.text
 	if !value.isText {
-		rendered, err := formatDecimal(value.number, m.outBase)
+		rendered, err := formatDecimal(value.number, m.outBase, m.width)
 		if err != nil {
 			return err
 		}
@@ -152,7 +152,7 @@ func (m *dcMachine) printStack() error {
 			fmt.Fprintf(m.out, "%s\n", value.text)
 			continue
 		}
-		text, err := formatDecimal(value.number, m.outBase)
+		text, err := formatDecimal(value.number, m.outBase, m.width)
 		if err != nil {
 			return err
 		}
@@ -200,8 +200,8 @@ func (m *dcMachine) setParameter(which byte) error {
 		}
 		m.inputBase = setting
 	case 'o':
-		if setting < 2 || setting > 16 {
-			return fmt.Errorf("output base must be between 2 and 16")
+		if setting < 2 || setting > maxOutputBase {
+			return fmt.Errorf("output base must be between 2 and %d", maxOutputBase)
 		}
 		m.outBase = setting
 	}

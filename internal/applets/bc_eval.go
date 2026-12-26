@@ -30,6 +30,10 @@ type bcInterp struct {
 	errors   io.Writer
 	halted   bool
 	depth    int
+	// width is how many digits go on a line; see decimalLineWidth.
+	width int
+	// readLine is the next line of standard input, for read(), which bc reads its program from too.
+	readLine func() (string, bool)
 }
 
 // bcFlow is what a statement asks the enclosing construct to do next.
@@ -50,6 +54,7 @@ func newBcInterp(stdout, stderr io.Writer) *bcInterp {
 		functions: map[string]*bcFunction{},
 		out:       bufio.NewWriter(stdout),
 		errors:    stderr,
+		width:     68,
 	}
 	// ibase and obase start at ten; scale at zero, which is why `10/3` is 3 until a
 	// program says otherwise.
