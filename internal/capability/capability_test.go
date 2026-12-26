@@ -81,6 +81,9 @@ func TestDeclaredOptionsAreAccepted(t *testing.T) {
 			})
 		}
 		for _, long := range command.Long {
+			if runsUntilStopped[name+" --"+long] {
+				continue
+			}
 			t.Run(name+" --"+long, func(t *testing.T) {
 				if reported := runWithOption(t, name, "--"+long); refusedTheOption(reported) {
 					t.Fatalf("%s claims --%s and refused it: %s", name, long, reported)
@@ -90,12 +93,13 @@ func TestDeclaredOptionsAreAccepted(t *testing.T) {
 	}
 }
 
-// Options this test must not run, because they do not return by themselves. `xargs -p` asks
-// at the console, which no test can answer, and opened it and waited there;
+// Options this test must not run, because they do not return by themselves. `xargs -p`, and
+// GNU's --interactive for it, asks at the console, which no test can answer, and opened it and
+// waited there;
 // TestXargs_asksAtTheConsole in internal/applets holds the claim instead, against a console of
 // its own. `tail -F` follows a FILE until it is stopped, one it cannot open too, and a
 // directory is such a FILE; TestTail_followsAsBusyboxDoes holds it, and stops it.
-var runsUntilStopped = map[string]bool{"xargs -p": true, "tail -F": true}
+var runsUntilStopped = map[string]bool{"xargs -p": true, "xargs --interactive": true, "tail -F": true}
 
 // Applets this test must not run, because running them starts a process.
 //

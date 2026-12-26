@@ -20,18 +20,25 @@ type xargsReader struct {
 	pending []byte
 	// eof is -E's word, which ends the input.
 	eof *string
+	// delimiter is what ends an item under -0 or -d, and lines -L's N, or 0.
+	delimiter byte
+	lines     int
 }
 
 // words is process_stdin: no more than most words, in no more than room bytes, a blank ending
 // one, and quotes and a backslash keeping blanks and each other in one. An empty quoted word
-// is none, as busybox's is.
+// is none, as busybox's is. Under -L it is no more than that many lines with a word in them, a
+// line whose last character is a blank going on into the next, as GNU's has it.
 func (r *xargsReader) words(room, most int) ([]string, error) {
 	var words []string
 	word, fill := r.pending, len(r.pending)
 	r.pending = nil
+	// lines is the lines this command line has, content whether the one being read has a word,
+	// and blank whether its last character was a blank.
+	lines, content, blank := 0, len(word) > 0, false
 	for fill < room {
 		c, err := r.input.ReadByte()
-		ended := false
+		ended, lineEnd, wordByte := false, false, true
 		switch {
 		case err != nil:
 			if !errors.Is(err, io.EOF) {
@@ -51,7 +58,11 @@ func (r *xargsReader) words(room, most int) ([]string, error) {
 				r.quote = 0
 			}
 		case isCSpace(c):
-			ended = len(word) > 0
+			ended, wordByte = len(word) > 0, false
+			if c == '\n' && !blank {
+				lineEnd, content = r.lines > 0 && content, false
+			}
+			blank = c == ' ' || c == '\t'
 		case c == '\\':
 			r.escaped = true
 		case c == '\'' || c == '"':
@@ -59,7 +70,16 @@ func (r *xargsReader) words(room, most int) ([]string, error) {
 		default:
 			word, fill = append(word, c), fill+1
 		}
+		if wordByte {
+			content, blank = true, false
+		}
+		if lineEnd {
+			lines++
+		}
 		if !ended {
+			if lineEnd && lines == r.lines {
+				return words, nil
+			}
 			continue
 		}
 		if r.quote != 0 {
@@ -70,7 +90,7 @@ func (r *xargsReader) words(room, most int) ([]string, error) {
 			return words, err
 		}
 		words, word, fill = append(words, string(word)), nil, fill+1
-		if len(words) == most {
+		if len(words) == most || lineEnd && lines == r.lines {
 			return words, nil
 		}
 	}
@@ -78,8 +98,9 @@ func (r *xargsReader) words(room, most int) ([]string, error) {
 	return words, nil
 }
 
-// nulWords is process0_stdin: each NUL ends a word, an empty one too, and nothing else does.
-func (r *xargsReader) nulWords(room, most int) ([]string, error) {
+// delimitedWords is process0_stdin: each NUL ends a word, an empty one too, and nothing else
+// does; or under -d, each DELIM.
+func (r *xargsReader) delimitedWords(room, most int) ([]string, error) {
 	var words []string
 	word, fill := r.pending, len(r.pending)
 	r.pending = nil
@@ -89,9 +110,9 @@ func (r *xargsReader) nulWords(room, most int) ([]string, error) {
 			if !errors.Is(err, io.EOF) || len(word) == 0 {
 				return words, ignoreEOF(err)
 			}
-			c = 0
+			c = r.delimiter
 		}
-		if fill++; c != 0 {
+		if fill++; c != r.delimiter {
 			word = append(word, c)
 			continue
 		}

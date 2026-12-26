@@ -23,6 +23,7 @@ import (
 // FILE rather than stdin; -P N runs up to N PROGs at once. -x is taken, and does nothing, as
 // in busybox. A PROG that ends 1 to 254 makes xargs end 123 when the input is done, one that
 // ends 255 stops it, 124, and one that names neither an applet nor a program stops it, 127.
+// GNU's -d, -L and -l and its long names are xargs_gnu.go's.
 //
 // PROG is an applet if there is one of that name, and otherwise a program the shell finds on
 // PATH and launches; see commandFor. This starts no process itself, as no applet does.
@@ -41,25 +42,34 @@ type xargsRun struct {
 	reader         *xargsReader
 	command        []string
 	room, most     int
-	nul            bool
-	placeholder    string
-	replacing      bool
-	noEmpty        bool
-	verbose        bool
-	confirm        bool
-	pool           *xargsPool
+	// delimited is -0 or -d, and delimiter the byte that ends an item, a NUL for -0.
+	delimited   bool
+	delimiter   byte
+	placeholder string
+	replacing   bool
+	noEmpty     bool
+	verbose     bool
+	confirm     bool
+	pool        *xargsPool
 	// failed is whether a PROG ended with a status of 1 to 254.
 	failed bool
 	mutex  sync.Mutex
 }
 
 func (xargsApplet) Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
-	options, command, err := parseAppletOptionsInOrder(xargsWords(args), "trpx0", "nsEIPa")
+	words := xargsWords(args)
+	options, command, err := parseAppletOptionsInOrder(words, "trpx0", xargsValued)
 	if err != nil {
 		return err
 	}
 	run := &xargsRun{ctx: ctx, stdout: stdout, stderr: stderr, command: command, room: 32*1024 - 2048,
-		nul: options.has('0'), noEmpty: options.has('r'), verbose: options.has('t'), confirm: options.has('p')}
+		delimited: options.has('0'), noEmpty: options.has('r'), verbose: options.has('t'), confirm: options.has('p')}
+	if options.has('d') {
+		if run.delimiter, err = xargsDelimiter(options.value('d')); err != nil {
+			return err
+		}
+		run.delimited = true
+	}
 	if len(run.command) == 0 {
 		run.command = []string{"echo"}
 	}
@@ -82,7 +92,12 @@ func (xargsApplet) Run(ctx context.Context, args []string, stdin io.Reader, stdo
 		defer file.Close()
 		input = file
 	}
-	run.reader = &xargsReader{input: bufio.NewReader(input)}
+	run.reader = &xargsReader{input: bufio.NewReader(input), delimiter: run.delimiter}
+	if options.has('L') && (!options.has('n') || laterOption(words[:len(words)-len(command)])) {
+		if run.reader.lines, err = xargsLines(options.value('L')); err != nil {
+			return err
+		}
+	}
 	if eof := options.value('E'); options.has('E') && eof != "" {
 		run.reader.eof = &eof
 	}
@@ -98,7 +113,7 @@ func (xargsApplet) Run(ctx context.Context, args []string, stdin io.Reader, stdo
 		return errors.New("cannot fit single argument within argument list size limit")
 	}
 	run.most = run.room
-	if options.has('n') {
+	if options.has('n') && run.reader.lines == 0 {
 		if run.most, err = xargsCount(options.value('n')); err != nil {
 			return err
 		}
@@ -114,13 +129,21 @@ func (xargsApplet) Run(ctx context.Context, args []string, stdin io.Reader, stdo
 	return run.loop()
 }
 
-// xargsWords reads -e[STR] and -i[STR] as -E STR and -I STR, getopt's optional arguments
-// being in their own word or not at all, and --no-run-if-empty as -r. The options end at the
-// first word that is not one: PROG's own are its.
+// xargsValued is the letters whose value may be the next word.
+const xargsValued = "nsEIPadL"
+
+// xargsWords reads -e[STR], -i[STR] and -l[N] as -E STR, -I STR and -L N, getopt's optional
+// arguments being in their own word or not at all, --no-run-if-empty as -r, and GNU's long
+// names as their letters (xargsLongOption). The options end at the first word that is not one:
+// PROG's own are its.
 func xargsWords(args []string) []string {
 	words := make([]string, 0, len(args))
 	for index := 0; index < len(args); index++ {
 		arg := args[index]
+		if letters, took := xargsLongOption(args[index:]); strings.HasPrefix(arg, "--") && took > 0 {
+			words, index = append(words, letters...), index+took-1
+			continue
+		}
 		switch {
 		case arg == "--no-run-if-empty":
 			words = append(words, "-r")
@@ -130,13 +153,15 @@ func xargsWords(args []string) []string {
 		}
 		for at := 1; at < len(arg); at++ {
 			switch letter := arg[at]; {
-			case letter == 'e' || letter == 'i':
+			case letter == 'e' || letter == 'i' || letter == 'l':
 				value := arg[at+1:]
 				if letter == 'i' && value == "" {
 					value = "{}"
+				} else if letter == 'l' && value == "" {
+					value = "1"
 				}
 				words, at = append(words, "-"+strings.ToUpper(string(letter)), value), len(arg)
-			case strings.IndexByte("nsEIPa", letter) >= 0:
+			case strings.IndexByte(xargsValued, letter) >= 0:
 				words = append(words, "-"+arg[at:])
 				if at == len(arg)-1 && index+1 < len(args) {
 					index++
@@ -207,7 +232,10 @@ func (x *xargsRun) feed() error {
 // next is the next command line, and false when there is none to run.
 func (x *xargsRun) next() ([]string, bool, error) {
 	if x.replacing {
-		end := map[bool]byte{true: 0, false: '\n'}[x.nul]
+		end := byte('\n')
+		if x.delimited {
+			end = x.delimiter
+		}
 		line, fitted, err := x.reader.line(x.room, end)
 		switch {
 		case err != nil:
@@ -218,8 +246,8 @@ func (x *xargsRun) next() ([]string, bool, error) {
 		return replaced(x.command, x.placeholder, line), line != "", nil
 	}
 	read := x.reader.words
-	if x.nul {
-		read = x.reader.nulWords
+	if x.delimited {
+		read = x.reader.delimitedWords
 	}
 	words, err := read(x.room, x.most)
 	if err != nil {

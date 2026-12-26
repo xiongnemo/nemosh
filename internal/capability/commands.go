@@ -202,7 +202,7 @@ var commands = []Command{
 	{Name: "wc", Short: "clwmL", Operand: AnyPath},
 	{Name: "whoami", Operand: AnyPath},
 	{Name: "winpath", Operand: AnyPath},
-	{Name: "xargs", Short: "0rtpxnsEeIiPa", ValueShort: "nsEIPa", FileShort: "a", Long: []string{"no-run-if-empty"}, Operand: AnyPath},
+	{Name: "xargs", Short: "0rtpxnsEeIiPadLl", ValueShort: "nsEIPadL", FileShort: "a", Long: []string{"no-run-if-empty", "delimiter", "max-lines", "max-args", "max-chars", "max-procs", "arg-file", "null", "verbose", "interactive", "exit"}, ValueLong: []string{"delimiter", "max-args", "max-chars", "max-procs", "arg-file"}, Operand: AnyPath},
 	{Name: "xxd", Short: "apirlsgco", ValueShort: "lsgco", Operand: AnyPath},
 	{Name: "yes", Operand: AnyPath},
 
