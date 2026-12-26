@@ -118,7 +118,7 @@ func TestVi_refusesWhatBusyboxRefuses(t *testing.T) {
 		{name: "a read-only buffer", file: "f.txt", readOnly: true, keys: ":w\r", want: "'f.txt' is read only"},
 		{name: "no name", keys: ":w\r", want: "No current filename"},
 		{name: "a key not yet here", file: "f.txt", keys: "K", want: "'K' is not implemented"},
-		{name: "a control key", file: "f.txt", keys: "\x16", want: "'^V' is not implemented"},
+		{name: "a control key", file: "f.txt", keys: "\x01", want: "'^A' is not implemented"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			dir := viFixture(t, "one\ntwo\nthree\n")

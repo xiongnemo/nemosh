@@ -50,7 +50,7 @@ func TestVi_exCommandsAsBusyboxAndVimRunThem(t *testing.T) {
 		{name: ":.=", text: "a\nb\nc\n", keys: "j:.=\r", want: "a\nb\nc", row: 1, message: "2"},
 		{name: ":p one line", text: "a\nb\n", keys: "j:p\r", want: "a\nb", row: 1, message: "b"},
 		{name: ":2yank says what it took", text: "a\nb\n", keys: ":2yank\r", want: "a\nb", message: "Yank 1 lines (2 chars) into [D]"},
-		{name: "a command not here", text: "a\n", keys: ":g/a/d\r", want: "a", message: "'g' is not implemented"},
+		{name: "a command not here", text: "a\n", keys: ":zz/a/d\r", want: "a", message: "'zz' is not implemented"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			dir := t.TempDir()

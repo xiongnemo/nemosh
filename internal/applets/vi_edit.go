@@ -18,6 +18,7 @@ func (e *viEditor) replaceLines(from, to int, with [][]rune) {
 		e.marks[index] = e.adjustMark(e.marks[index], from, to, delta, len(with))
 	}
 	e.context = e.adjustMark(e.context, from, to, delta, len(with))
+	e.global.followRows(from, to, len(with))
 }
 
 // adjustMark is where a mark goes when lines [from, to) become count lines: on with the lines

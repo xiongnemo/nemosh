@@ -12,6 +12,10 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`vi` has vim's macros, blocks, `:g` and mappings**: `qa ... q` and `@a`, `^V` (or `^Q`, where the
+  terminal pastes on `^V`) with `I`, `A` and `c` on every line, `:g/pat/d` and `:v`, `:map` and `:ab`,
+  read from `~/.exrc` too, `:m`, `:t`, `:j`, `:normal`, `&`, `p` over a selection and `|` between two
+  commands.
 - **`crond` and `crontab`** run jobs at their times: `crontab -e`, `*/5 9-17 * * mon-fri CMD`, `@daily`,
   `NAME=VALUE`, and `nohup crond &` to leave it running. `crontab` says so when none is.
 - **`inotifyd PROG DIR[:MASK]`** runs a program for each change in a directory, busybox-w32's, or
@@ -132,6 +136,7 @@ patch number is the commits since that tag.
 
 ### Fixed
 
+- **`dw` on a file's last word takes all of it.** `vi` left its last letter.
 - **A server left running with its output redirected lets the caller go.** `x=$(start.sh)`, a CI step or
   `ssh host 'server >log 2>&1 &'` waited until the server ended, its job still holding the pipe it did
   not write to; bash and busybox return at once.

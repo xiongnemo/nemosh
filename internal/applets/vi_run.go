@@ -58,7 +58,11 @@ func (e *viEditor) handle(event tcell.Event) {
 		e.screen.Sync()
 	case *tcell.EventKey:
 		for _, key := range viKeysOf(event) {
-			e.key(key)
+			e.typeKey(key)
+		}
+	case *tcell.EventInterrupt:
+		if wait, ok := event.Data().(viMapWait); ok && int(wait) == e.queue.waits {
+			e.runQueue(true)
 		}
 	}
 }
@@ -94,6 +98,7 @@ func (e *viEditor) key(key rune) {
 // status_line_bold.
 func (e *viEditor) say(bold bool, format string, args ...any) {
 	e.message, e.bold = fmt.Sprintf(format, args...), bold
+	e.failed = e.failed || bold
 }
 
 // beep is busybox's indicate_error, for a key that does nothing where it is typed; a command it

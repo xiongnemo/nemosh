@@ -13,13 +13,18 @@ const viFeatures = `vi: busybox-w32's vi, with vim's ways where the two differ; 
 	the screen    ^F ^B ^D ^U ^E ^Y, Page Up and Down, z. z- z<Enter>, ^G ^L
 	operators     d c y < > over a motion, doubled for lines: dd cc yy << >>, with counts
 	changing      x X s S D C Y, r R ~ J, p P, o O
-	visual        v V, o, and d x y c s > < ~ J r on the selection, X D Y C S R on its lines, :
+	visual        v V, ^V or ^Q for a block, o O gv, and d x y c s > < ~ u U J r p on the selection,
+	              X D Y C S R on its lines, I and A, which a block puts on each of its lines, :
 	registers     "a to "z, "A to "Z to append; marks m, ', the backtick, two quotes back
+	macros        qa to q records, @a runs, @@ the last again, @: the last ex command, with counts
 	undoing       u ^R as often as there were changes, U for a line, and . to repeat one
 	inserting     i a I A, the Insert key; Escape or ^C to leave; Enter, Backspace, the arrows,
 	              ^V ^D ^W ^U, Tab; autoindent, expandtab and showmatch; R, Backspace putting back
 	addresses     . $ N 'a /pat/ ?pat?, +N -N, % , ;
-	ex commands   :N :d :y :s (g i I) :p :l := :set (ai bin et ff ffs fl ic nu sm ts)
+	ex commands   :N :d :y :s (g i I c) :& :&& & :p :l :m :t :co :j :> :< :u :redo := | between two,
+	              :g/PAT/CMD :g! :v :normal, :set (ai bin et ff ffs fl ic nu sm ts)
+	mappings      :map :nmap :vmap :omap :imap :cmap, nore in each, :unmap, :mapclear, <CR> <Esc>
+	              <C-x> <F5>; :ab and :una
 	writing       :w :w! :w FILE :wq :x ZZ
 	quitting      :q :q! ZQ
 	files         :e[!] [FILE | #] :f [NAME] :r FILE :0r :n :N :prev :rew :wn, :ve

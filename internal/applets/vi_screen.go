@@ -84,9 +84,15 @@ func (e *viEditor) draw() {
 
 func (e *viEditor) drawLine(y, row, gutter int) {
 	column, previous := 0, -1
+	from, to := 0, 0
+	if e.visual == viBlockMode {
+		if block := e.blockSelection(); row >= block.top && row <= block.bottom {
+			from, to, _ = e.within(block, row)
+		}
+	}
 	for index, r := range e.lines[row] {
 		style := tcell.StyleDefault
-		if e.selected(row, index) {
+		if index >= from && index < to || e.visual != viBlockMode && e.selected(row, index) {
 			style = style.Reverse(true)
 		}
 		shown, width := viGlyph(r, column, e.tabstop)
@@ -125,6 +131,8 @@ func (e *viEditor) drawStatus() {
 		text = "-- VISUAL --"
 	case e.visual == 'V' && e.message == "":
 		text = "-- VISUAL LINE --"
+	case e.visual == viBlockMode && e.message == "":
+		text = "-- VISUAL BLOCK --"
 	case e.mode == viCommandLine:
 		text = string(e.command)
 	case e.message != "":
@@ -170,5 +178,10 @@ func (e *viEditor) status() string {
 		flags += " [Modified]"
 	}
 	current, total := e.row+1, len(e.lines)
-	return fmt.Sprintf("%c %s%s %d/%d %d%%", mode, name, flags, current, total, 100*current/total)
+	recording := ""
+	if e.queue.recording >= 0 {
+		// vim's word for it.
+		recording = " recording @" + string(registerName(e.queue.recording))
+	}
+	return fmt.Sprintf("%c %s%s %d/%d %d%%%s", mode, name, flags, current, total, 100*current/total, recording)
 }

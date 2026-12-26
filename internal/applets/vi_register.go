@@ -11,6 +11,9 @@ import "strings"
 type viRegister struct {
 	text     []rune
 	linewise bool
+	// block is a ^V block's text, a line to a row, and width its widest; see vi_block.go.
+	block bool
+	width int
 }
 
 // viMark is a place a mark or the last jump keeps.

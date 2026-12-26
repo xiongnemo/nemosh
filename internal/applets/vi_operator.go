@@ -134,7 +134,11 @@ func (e *viEditor) runMotion(motion, arg rune) bool {
 			return false
 		}
 	}
-	e.clampColumn()
+	// w off the last word is on the newline after it, which dw takes the word up to; kept off it, the
+	// word's last letter was left.
+	if motion != 'w' && motion != 'W' {
+		e.clampColumn()
+	}
 	return true
 }
 

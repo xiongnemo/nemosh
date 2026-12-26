@@ -104,11 +104,11 @@ type viEditor struct {
 	shown []string
 	// confirming is a :s with the c flag asking about a match; see vi_confirm.go.
 	confirming *viConfirm
-	// visual is v or V while a selection is made, from visualStart to the cursor, and
+	// visual is v, V or ^V while a selection is made, from visualStart to the cursor, and
 	// visualMarks '< and '>, where the last began and ended. See vi_visual.go.
-	visual      rune
-	visualStart viPos
-	visualMarks [2]viMark
+	visual, lastVisual rune
+	visualStart        viPos
+	visualMarks        [2]viMark
 	// insertStart is where the insert began, which ^U and ^W stop at; replaceStart and replaced
 	// are where R began and what each character it typed took the place of, -1 for none;
 	// literalNext is a ^V waiting for its key; indentRow and indentLen the line autoindent gave
@@ -131,6 +131,18 @@ type viEditor struct {
 	// lineRow and lineBefore are the line U puts back and what it was.
 	lineRow    int
 	lineBefore []rune
+	// queue is the keys waiting, the macro being recorded and the mappings (vi_queue.go); holding says what
+	// runs is part of one change to undo, and lastEx is what @: runs again. global is :g's, and block a
+	// block's insert.
+	queue   viKeyQueue
+	holding bool
+	lastEx  string
+	// lastTo and lastFlags are the last :s's replacement and flags, which & and :& do again, substituted
+	// saying there was one.
+	lastTo, lastFlags string
+	substituted       bool
+	global            viGlobal
+	block             *viBlockInsert
 	// recording is the keys of a command that changes the buffer, kept as lastChange for the
 	// dot with the count it had. See vi_dot.go.
 	recording, lastChange  []rune
@@ -185,7 +197,7 @@ func viStartup(operands []string) ([]string, []string) {
 func openVi(ctx context.Context, operands []string, readOnly bool) *viEditor {
 	editor := &viEditor{ctx: ctx, view: ProcessViewFromContext(ctx), tabstop: 8, register: viDefaultRegister,
 		fileFormats: "unix,dos", files: operands, readOnlyMode: readOnly, indentRow: -1,
-		matchPause: 400 * time.Millisecond}
+		matchPause: 400 * time.Millisecond, queue: viKeyQueue{recording: -1, last: -1}}
 	name := ""
 	if len(operands) > 0 {
 		name = operands[0]
@@ -241,7 +253,14 @@ func (e *viEditor) initCommands() []string {
 	if err != nil {
 		return nil
 	}
-	return strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
+	lines := strings.Split(string(data), "\n")
+	for index, line := range lines {
+		// A carriage return is the file's line ending, but after a ^V it is a mapping's Enter.
+		if !strings.HasSuffix(line, "\x16\r") {
+			lines[index] = strings.TrimSuffix(line, "\r")
+		}
+	}
+	return lines
 }
 
 // goToStartLine puts the cursor on the line it opens on, at its first character that is not a

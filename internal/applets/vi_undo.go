@@ -46,12 +46,13 @@ func (e *viEditor) record(from int, before, after [][]rune) {
 	e.noteLineChange(from, before, after)
 }
 
-// closeChange ends the change being made; the next edit begins another.
-func (e *viEditor) closeChange() { e.changeOpen = false }
+// closeChange ends the change being made; the next edit begins another. What a macro, a mapping or :g runs is
+// one change with the rest of it.
+func (e *viEditor) closeChange() { e.changeOpen = e.changeOpen && e.holding }
 
 // undoChange is u.
 func (e *viEditor) undoChange() {
-	e.closeChange()
+	e.changeOpen = false
 	if len(e.undo) == 0 {
 		e.say(false, "Already at oldest change")
 		return
@@ -70,7 +71,7 @@ func (e *viEditor) undoChange() {
 
 // redoChange is ^R.
 func (e *viEditor) redoChange() {
-	e.closeChange()
+	e.changeOpen = false
 	if len(e.redo) == 0 {
 		e.say(false, "Already at newest change")
 		return
@@ -120,7 +121,7 @@ func (e *viEditor) isModified() bool {
 
 // markSaved records that the buffer is what the file now holds.
 func (e *viEditor) markSaved() {
-	e.closeChange()
+	e.changeOpen = false
 	e.savedSeq, e.savedCRLF = 0, e.file.crlf
 	if len(e.undo) > 0 {
 		e.savedSeq = e.undo[len(e.undo)-1].seq

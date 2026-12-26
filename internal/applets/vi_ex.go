@@ -1,12 +1,8 @@
 package applets
 
 import (
-	"fmt"
-	"strconv"
 	"strings"
 	"unicode"
-
-	"github.com/xiongnemo/nemosh/internal/version"
 )
 
 // The line typed after :, busybox's colon(). Enter runs it; Escape abandons it, as in vim --
@@ -15,11 +11,21 @@ import (
 
 func (e *viEditor) commandLineKey(key rune) {
 	switch {
+	case e.literalNext:
+		// ^V puts the next key in as it is, as in an insert: ^V and Enter in a mapping.
+		if e.literalNext = false; key > 0 {
+			e.command = append(e.command, key)
+		}
+	case key == 22 || key == 17:
+		e.literalNext = true
 	case key == viEnter || key == '\n':
 		prompt, line, before := e.command[0], string(e.command[1:]), e.cursor()
 		e.mode, e.command = viNormal, nil
 		switch {
 		case prompt == ':':
+			if strings.TrimSpace(line) != "" {
+				e.lastEx = line
+			}
 			e.exCommand(line)
 		case e.op != 0:
 			e.searchInput = line
@@ -49,20 +55,36 @@ var viExCommands = [...]struct {
 	name  string
 	least int
 }{
-	{"delete", 1}, {"edit", 1}, {"file", 1}, {"list", 1}, {"next", 1}, {"Next", 1}, {"print", 1},
-	{"previous", 4}, {"quit", 1}, {"read", 1}, {"rewind", 3}, {"substitute", 1}, {"set", 2},
+	{"delete", 1}, {"edit", 1}, {"file", 1}, {"global", 1}, {"join", 1}, {"list", 1}, {"move", 1}, {"next", 1}, {"Next", 1}, {"print", 1},
+	{"previous", 4}, {"quit", 1}, {"read", 1}, {"rewind", 3}, {"substitute", 1}, {"set", 2}, {"t", 1}, {"undo", 1}, {"vglobal", 1},
 	{"version", 2}, {"write", 1}, {"wq", 2}, {"wnext", 2}, {"xit", 1}, {"yank", 1},
+	{"abbreviate", 2}, {"copy", 2}, {"iabbrev", 2}, {"nohlsearch", 3}, {"normal", 4}, {"redo", 3}, {"unabbreviate", 3},
+	{"map", 3}, {"nmap", 2}, {"vmap", 2}, {"xmap", 2}, {"omap", 2}, {"imap", 2}, {"cmap", 2},
+	{"noremap", 2}, {"nnoremap", 2}, {"vnoremap", 2}, {"xnoremap", 2}, {"onoremap", 3}, {"inoremap", 3}, {"cnoremap", 3},
+	{"unmap", 3}, {"nunmap", 3}, {"vunmap", 2}, {"xunmap", 2}, {"ounmap", 2}, {"iunmap", 2}, {"cunmap", 2},
+	{"mapclear", 4}, {"nmapclear", 5}, {"vmapclear", 5}, {"xmapclear", 5}, {"omapclear", 5}, {"imapclear", 5}, {"cmapclear", 5},
 }
 
-// exCommand runs one ex command: its addresses, a name, a ! after it, and an argument.
+// exCommand runs ex commands, with | between them, up to one that fails.
 func (e *viEditor) exCommand(line string) {
-	line = strings.TrimLeft(line, ": \t")
+	for line != "" && !e.quit {
+		e.failed = false
+		if line = e.runExCommand(line); e.failed {
+			return
+		}
+	}
+}
+
+// runExCommand runs the first of them -- its addresses, a name, a ! after it, and an argument -- and answers
+// with what is after its |.
+func (e *viEditor) runExCommand(line string) (after string) {
+	line = strings.TrimLeft(line, ": \t|")
 	if line == "" || line[0] == '"' {
-		return
+		return ""
 	}
 	first, last, given, rest, ok := e.exAddresses(line)
 	if !ok {
-		return
+		return ""
 	}
 	rest = strings.TrimLeft(rest, " \t")
 	end := strings.IndexFunc(rest, func(r rune) bool { return !unicode.IsLetter(r) })
@@ -78,22 +100,19 @@ func (e *viEditor) exCommand(line string) {
 		argument = argument[1:]
 	}
 	argument = strings.TrimLeft(argument, " \t")
-	if name == "" {
+	if name == "" || name == "|" {
 		// :N goes to line N, the last when there are fewer, vim's; busybox's refused.
 		if given > 0 {
 			e.context = viMark{pos: e.cursor(), set: true}
 			e.row = max(1, min(last, len(e.lines))) - 1
 			e.col = e.firstNonBlank(e.row)
 		}
-		return
+		return argument
 	}
 	if given > 0 && (last < 0 || last > len(e.lines) || first < 0 || first > last) {
 		e.say(true, "Invalid range")
-		return
+		return ""
 	}
-	// Line 0 is before the first, which only :0r reads into; to the rest it is the first.
-	after := last
-	first, last = max(first, 1), max(last, 1)
 	full := name
 	for _, command := range viExCommands {
 		if len(name) >= command.least && strings.HasPrefix(command.name, name) {
@@ -101,94 +120,13 @@ func (e *viEditor) exCommand(line string) {
 			break
 		}
 	}
-	switch full {
-	case "=":
-		// :=, vim's, is the last line; :.= the one given.
-		if given == 0 {
-			last = len(e.lines)
-		}
-		e.say(false, "%d", last)
-	case "delete", "yank":
-		e.exLines(full, first, last, argument)
-	case "print", "list":
-		e.printLines(full == "list", first, last)
-	case "substitute":
-		e.substitute(first, last, argument)
-	case "set":
-		e.setOptions(argument)
-	case "!":
-		e.shellCommand(given, argument)
-	case "edit":
-		e.exEdit(name, force, argument)
-	case "file":
-		e.exFile(given, argument)
-	case "read":
-		if given == 0 {
-			after = e.row + 1
-		}
-		e.exRead(after, argument)
-	case "next", "Next", "previous", "rewind":
-		e.exSwitch(full, name, force)
-	case "version":
-		e.say(false, "nemosh vi, busybox-w32's with vim's ways, %s", version.Describe())
-	case "quit":
-		e.exQuit(name, force)
-	case "wq", "xit", "wnext":
-		// :x writes only a buffer that changed, :wq and :wn always; then each goes on if that
-		// went well, :wn to the next file.
-		if (full != "xit" || e.isModified()) && !e.exWrite(argument, force) {
-			return
-		}
-		if full == "wnext" {
-			e.exSwitch(full, name, false)
-			return
-		}
-		e.exQuit(name, force)
-	case "write":
-		e.exWrite(argument, force)
-	default:
-		e.say(true, "'%s' is not implemented", name)
+	argument, after = splitBar(full, argument)
+	// Line 0 is before the first, which only :0r reads into; to the rest it is the first.
+	target := viExTarget{given: given, first: max(first, 1), last: max(last, 1), after: last}
+	if modes, action, ok := viMapCommand(full, force); ok {
+		e.exMap(modes, action, argument)
+	} else {
+		e.runNamed(full, name, force, target, argument)
 	}
-}
-
-// exLines is :d and :y over lines first to last, or as many lines as a count after them says,
-// from the last, vim's.
-func (e *viEditor) exLines(command string, first, last int, argument string) {
-	if count, err := strconv.Atoi(argument); err == nil && count > 0 {
-		first, last = last, min(last+count-1, len(e.lines))
-	}
-	text := e.linesText(first-1, last-1)
-	if command == "yank" {
-		e.store("", text, true)
-		e.say(false, "Yank %d lines (%d chars) into [%c]", last-first+1, len(text), registerName(e.register))
-		return
-	}
-	e.store("", text, true)
-	e.replaceLines(first-1, last, nil)
-	e.row = min(first-1, len(e.lines)-1)
-	e.col = e.firstNonBlank(e.row)
-}
-
-// printLines is :p and :l, the cursor going to the last: one line on the status line, more
-// above it until Enter. :l shows a tab as ^I, any control character as ^X, and the end as $.
-func (e *viEditor) printLines(list bool, first, last int) {
-	var shown []string
-	for _, line := range e.lines[first-1 : last] {
-		text := string(line)
-		if list {
-			var out strings.Builder
-			for _, r := range line {
-				if r < ' ' || r == 0x7f {
-					fmt.Fprintf(&out, "^%c", r^0x40)
-					continue
-				}
-				out.WriteRune(r)
-			}
-			text = out.String() + "$"
-		}
-		shown = append(shown, text)
-	}
-	e.row = last - 1
-	e.col = e.firstNonBlank(e.row)
-	e.showLines(shown)
+	return after
 }

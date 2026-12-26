@@ -22,7 +22,13 @@ const (
 	viKeyPageDown
 	viKeyDelete
 	viKeyInsert
+	// F1 to F12 follow, for mappings.
+	viKeyF1
 )
+
+// viKeyNames are those keys' names, in their order.
+var viKeyNames = [...]string{"Up", "Down", "Left", "Right", "Home", "End", "PageUp", "PageDown", "Del", "Insert",
+	"F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"}
 
 // isViBackspace is busybox's isbackspace: ^H and DEL, both, whichever the terminal sends.
 func isViBackspace(key rune) bool { return key == 8 || key == viBackspace }
@@ -53,6 +59,9 @@ func viKeysOf(event *tcell.EventKey) []rune {
 }
 
 func viSpecialKey(key tcell.Key) (rune, bool) {
+	if key >= tcell.KeyF1 && key <= tcell.KeyF12 {
+		return viKeyF1 - rune(key-tcell.KeyF1), true
+	}
 	switch key {
 	case tcell.KeyUp:
 		return viKeyUp, true
@@ -83,8 +92,7 @@ func viSpecialKey(key tcell.Key) (rune, bool) {
 func viKeyName(key rune) string {
 	switch {
 	case key < 0:
-		return [...]string{"<Up>", "<Down>", "<Left>", "<Right>", "<Home>", "<End>", "<PageUp>",
-			"<PageDown>", "<Del>", "<Insert>"}[-key-1]
+		return "<" + viKeyNames[-key-1] + ">"
 	case key < ' ':
 		return "^" + string(key|'@')
 	case key == viBackspace:

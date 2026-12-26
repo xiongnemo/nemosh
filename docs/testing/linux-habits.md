@@ -171,7 +171,7 @@ A name in this table that Windows has runs Windows' program today, with Windows'
 | `w`, `who`, `last` | missing | |
 | `lscpu`, `lsblk`, `mount`, `vmstat`, `iostat` | missing | `nproc`, `df`, `free`, `top` |
 | `envsubst`, `numfmt`, `fmt`, `pr`, `csplit`, `whereis` | missing | |
-| `vi`, `vim` | works | `vi` and `view` are busybox-w32's with vim's ways where they differ, measured against both: moving with counts, `dd dw cw yy p x J` and the rest of the operators, registers and marks, `u ^R .`, `/ ? n N * #`, `:%s/a/b/g`, `:d`, `:set nu`, `:e`, `:r`, `:n`, `:!`, `~/.exrc`, inserting with `^W ^U`, `:set ai`, `v` and `V`, `:w`, `:q`, `ZZ`; `vim` is PATH's, Git's |
+| `vi`, `vim` | works | `vi` and `view` are busybox-w32's with vim's ways where they differ, measured against both: moving with counts, `dd dw cw yy p x J` and the rest of the operators, registers and marks, `u ^R .`, `/ ? n N * #`, `:%s/a/b/g`, `:d`, `:set nu`, `:e`, `:r`, `:n`, `:!`, `~/.exrc`, inserting with `^W ^U`, `:set ai`, `v`, `V` and `^V`, macros with `q` and `@`, `:g/pat/d`, `:map` and `:ab`, `:w`, `:q`, `ZZ`; `vim` is PATH's, Git's |
 | `sudo` | missing | decided against: see the support matrix's Elevation |
 | `systemctl`, `journalctl`, `apt`, `jq`, `rsync`, `tmux`, `screen` | missing | not planned |
 

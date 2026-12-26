@@ -16,8 +16,12 @@ func (e *viEditor) insertKey(key rune) {
 		}
 		return
 	}
+	e.abbreviate(key)
 	switch {
 	case key == viEscape || key == 3:
+		if e.block != nil {
+			e.endBlockInsert()
+		}
 		e.dropAutoIndent()
 		e.mode = viNormal
 		e.closeChange()
@@ -40,7 +44,7 @@ func (e *viEditor) insertKey(key rune) {
 		e.normalKey(key)
 		e.col = min(e.col, len(e.line()))
 		e.insertStart, e.replaceStart, e.replaced = e.cursor(), e.col, nil
-	case key == 22:
+	case key == 22 || key == 17:
 		e.literalNext = true
 	case key == 4:
 		e.outdent()

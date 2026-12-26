@@ -122,7 +122,9 @@ func (e *viEditor) put(key rune) {
 	}
 	times := e.times()
 	text := []rune(strings.Repeat(string(register.text), times))
-	if register.linewise {
+	if register.block {
+		e.putBlock(key, register, times)
+	} else if register.linewise {
 		row := e.row
 		if key == 'p' {
 			row++

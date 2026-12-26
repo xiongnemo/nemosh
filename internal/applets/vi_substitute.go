@@ -21,6 +21,29 @@ func (e *viEditor) substitute(first, last int, argument string) {
 	}
 	pattern, rest := splitSearch(argument[size:], delimiter)
 	replacement, flags := splitSearch(rest, delimiter)
+	if pattern != "" {
+		e.lastPattern, e.searchCompiled = pattern, nil
+	}
+	e.lastTo, e.lastFlags, e.substituted = replacement, flags, true
+	e.replaceIn(first, last, replacement, flags)
+}
+
+// substituteAgain is & and :&, the last :s over again with the flags given, and with its own too when they
+// begin with another &, :&&.
+func (e *viEditor) substituteAgain(first, last int, flags string) {
+	if !e.substituted {
+		e.say(true, "No previous substitute")
+		return
+	}
+	if rest, own := strings.CutPrefix(flags, "&"); own {
+		flags = e.lastFlags + rest
+	}
+	e.lastFlags = flags
+	e.replaceIn(first, last, e.lastTo, flags)
+}
+
+// replaceIn replaces what the last pattern matches in lines first to last.
+func (e *viEditor) replaceIn(first, last int, replacement, flags string) {
 	global, ignoreCase, confirm := false, e.ignoreCase, false
 	for _, flag := range flags {
 		switch flag {
@@ -37,9 +60,6 @@ func (e *viEditor) substitute(first, last int, argument string) {
 			return
 		}
 	}
-	if pattern != "" {
-		e.lastPattern, e.searchCompiled = pattern, nil
-	}
 	if e.lastPattern == "" {
 		e.say(true, "No previous search")
 		return
@@ -47,6 +67,10 @@ func (e *viEditor) substitute(first, last int, argument string) {
 	re, err := compileSedPattern(e.lastPattern, false, rxOptions{fold: ignoreCase})
 	if err != nil {
 		e.say(true, ":s bad search pattern")
+		return
+	}
+	if confirm && e.global.running {
+		e.say(true, "the c flag is not implemented in :g")
 		return
 	}
 	if confirm {
@@ -69,6 +93,12 @@ func (e *viEditor) substitute(first, last int, argument string) {
 		row += len(lines) - 1
 		count, changed = count+found, changed+1
 		e.row = index
+	}
+	if e.global.running {
+		// :g says what all of them came to.
+		e.global.made, e.global.lines = e.global.made+count, e.global.lines+changed
+		e.col = e.firstNonBlank(e.row)
+		return
 	}
 	if count == 0 {
 		e.say(true, "No match")

@@ -68,13 +68,22 @@ func (e *viEditor) commandKey(key rune) {
 		e.enterInsert(viInsert)
 	case ':', '/', '?':
 		e.mode, e.command = viCommandLine, []rune{key}
-	case 'Z', 'g', 'z', 'f', 'F', 't', 'T', '"', 'm', '\'', '`', 'r':
+	case 'q':
+		if e.queue.recording >= 0 {
+			e.endMacro()
+			return
+		}
+		e.pending = key
+	case 'Z', 'g', 'z', 'f', 'F', 't', 'T', '"', 'm', '\'', '`', 'r', '@':
 		e.pending = key
 	case 'd', 'c', 'y', '<', '>', 'x', 'X', 's', 'S', 'D', 'C', 'Y':
 		e.startOperator(key)
 	case 'p', 'P':
 		e.put(key)
-	case 'v', 'V':
+	case 'v', 'V', viBlockMode, 17:
+		if key == 17 {
+			key = viBlockMode
+		}
 		e.visual, e.visualStart = key, e.cursor()
 	case 'J':
 		e.join()
@@ -88,6 +97,8 @@ func (e *viEditor) commandKey(key rune) {
 		}
 	case 'U':
 		e.restoreLine()
+	case '&':
+		e.substituteAgain(e.row+1, e.row+1, "")
 	case 'R':
 		e.enterInsert(viReplace)
 	case '~':
@@ -133,6 +144,12 @@ func (e *viEditor) secondKey(first, key rune) {
 		e.replaceSelection(key)
 	case first == 'r':
 		e.replaceChars(key)
+	case first == 'q':
+		e.recordMacro(key)
+	case first == '@':
+		e.runMacro(key)
+	case first == 'g' && key == 'v':
+		e.selectAgain()
 	case first == 'Z' && key == 'Z':
 		e.exCommand("x")
 	case first == 'Z' && key == 'Q':
