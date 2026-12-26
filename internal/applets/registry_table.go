@@ -71,6 +71,7 @@ var defaultApplets = [...]appletEntry{
 	{"iconv", newIconvApplet},
 	{"id", newIDApplet},
 	{"info", func() Applet { return newManApplet("info") }},
+	{"inotifyd", newInotifydApplet},
 	{"install", newInstallApplet},
 	{"ip", newIpApplet},
 	{"ipcalc", newIpcalcApplet},

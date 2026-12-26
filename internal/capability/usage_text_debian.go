@@ -76,6 +76,12 @@ func appletUsageTextDebian() map[string]Usage {
 				"iproute2's ss, from Windows' socket tables, which say who owns each socket without an administrator: ss -tulpn.",
 				"Recv-Q and Send-Q are -: Windows says them of no socket without an administrator's tracing. A filter expression is refused; the lines are there to grep.",
 			}},
+		"inotifyd": {Summary: "Run a program for each change in a directory.", Operands: "PROG DIR[:MASK]...",
+			Notes: []string{
+				"PROG is run with the event, DIR and the name in it, and waited for; with - for PROG the three are printed, tabs between them.",
+				"The events are c, a file changed; n and d, one made and removed; m and y, one renamed from and to; and x, DIR itself is gone. MASK is those wanted. It ends when every DIR is gone.",
+				"What is in the directories of DIR is not watched, nor is a file by itself, as busybox-w32 has it.",
+			}},
 		"jn": {Summary: "Make a junction, a directory that leads to another.", Operands: "DIR JUNC",
 			Notes: []string{"busybox-w32's jn. A junction needs neither an administrator nor Developer Mode, as a symbolic link does, and leads to a directory of this machine by its whole path. readlink says where, rm takes the junction alone, and cp -a, tar and find -type l have it as a link."}},
 		"lsof": {Summary: "Say which process has a port or a file.", Operands: "[FILE]...",

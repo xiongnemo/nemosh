@@ -12,6 +12,8 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`inotifyd PROG DIR[:MASK]`** runs a program for each change in a directory, busybox-w32's, or
+  prints each with `-` for PROG.
 - **`jn DIR JUNC`** makes a junction, busybox-w32's: a link to a directory that needs no privilege.
 - **`lsof`** says who has a port or a file: `lsof -i :3000`, `kill $(lsof -t -i:3000)`,
   `lsof -nP -iTCP -sTCP:LISTEN`, and `lsof FILE`, which names the program that keeps Windows from

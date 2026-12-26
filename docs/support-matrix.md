@@ -1123,7 +1123,7 @@ loops record the whole command now, as the edited one always did.
 
 ## Applets
 
-All 187 registered applets ship. **Name presence is not option parity**, and the
+All 188 registered applets ship. **Name presence is not option parity**, and the
 column that matters is the third one.
 
 Every applet answers `NAME --help` with its options and `NAME --version` with a line,
@@ -1248,6 +1248,7 @@ first operand when `POSIXLY_CORRECT` is set. The applets busybox reads in order 
 | `ipcalc` | `-b -n -m -p -h -s`, and busybox's long options; a non-contiguous netmask is used as given; with neither -b, -n nor -p, an -m or -h is wanted and no NETMASK, asked before the address as busybox asks it | refused by name |
 | `groups` | none; one name, the one `id -gn` gives, for oneself or a USER `id` knows | refused by name |
 | `killall` | `-l -q`, and a leading `-SIGNAL`; the name is matched whole, not as a pattern | refused by name |
+| `inotifyd` | busybox-w32's: `inotifyd PROG DIR[:MASK]...`, the events c, x, y, m, n and d, each `PROG EVENT DIR NAME`, waited for, or printed with `-` for PROG; it ends when every DIR is gone. From ReadDirectoryChangesW, so of a directory and not of what is under it, nor of a file, as there. A colon after one letter is a drive's and no MASK, as there; a MASK letter that is no event is refused, where busybox passes it over, a PROG that is not found ends it, where busybox says nothing, and more changes at once than Windows keeps end it, some being lost | refused by name |
 | `jn` | busybox-w32's: `jn DIR JUNC` makes a junction, which needs no privilege; DIR is followed and kept whole, and JUNC must not be there. A share is refused, a junction leading to this machine alone. See **Junctions** | refused by name |
 | `link` | none; an existing LINK is refused rather than replaced | refused by name |
 | `logname` | none; the login account, which under elevation differs from `whoami` | refused by name |
