@@ -11,7 +11,7 @@ import (
 // is said as -a is, since `the same as -a` beside --all in a list of them says nothing.
 func TestAboutOption_saysWhatAnOptionDoes(t *testing.T) {
 	for _, test := range []struct{ name, option, same string }{
-		{"ls", "--all", "-a"}, {"gzip", "--keep", "-k"}, {"tar", "--extract", "-x"}, {"grep", "--ignore-case", "-i"},
+		{"ls", "--all", "-a"}, {"gzip", "--keep", "-k"}, {"tar", "--extract", "-x"}, {"grep", "--ignore-case", "-i"}, {"rm", "--force", "-f"},
 	} {
 		long, short := capability.AboutOption(test.name, test.option), capability.AboutOption(test.name, test.same)
 		if long == "" || long != short {
@@ -25,6 +25,9 @@ func TestAboutOption_saysWhatAnOptionDoes(t *testing.T) {
 		for _, option := range capability.Options(name) {
 			about := capability.AboutOption(name, option)
 			other, same := strings.CutPrefix(strings.TrimPrefix(about, "the same "), "as ")
+			if row, _ := capability.Lookup(name); about == "" && !row.Builtin {
+				t.Errorf("nothing is said of %s %s", name, option)
+			}
 			if same && capability.AboutOption(name, other) != "" {
 				t.Errorf("%s %s says only %q", name, option, about)
 			}

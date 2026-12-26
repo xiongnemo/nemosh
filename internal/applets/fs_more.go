@@ -15,6 +15,9 @@ func newLsApplet() Applet {
 		if err != nil {
 			return err
 		}
+		if options.zero {
+			stdout, options.color, options.showControl = zeroLinesWriter{stdout}, colorNever, true
+		}
 		// `auto` is resolved against the stream actually being written to, not
 		// at parse time: that is what makes `alias ls='ls --color=auto'` safe to
 		// pipe, colouring a terminal and staying plain into grep.
@@ -23,7 +26,7 @@ func newLsApplet() Applet {
 			stdout = options.readLsColors(ProcessViewFromContext(ctx), stdout, stderr)
 		}
 		// A terminal shows a `?` for what it cannot, as busybox's ls turns -q on for one.
-		options.printable = options.printable || stdoutIsTerminal(stdout)
+		options.printable = options.printable || !options.showControl && stdoutIsTerminal(stdout)
 		options.umask = processFileModeMask(ProcessViewFromContext(ctx))
 		options.zone = zoneOf(ProcessViewFromContext(ctx))
 		if len(paths) == 0 {
@@ -56,7 +59,7 @@ func listDirectory(stdout io.Writer, target, display string, options lsOptions, 
 	}
 	for _, entry := range entries {
 		name := entry.Name()
-		if !options.lsShowsHidden() && strings.HasPrefix(name, ".") {
+		if !options.lsShowsHidden() && strings.HasPrefix(name, ".") || options.lsIgnores(name) {
 			continue
 		}
 		info, err := entry.Info()

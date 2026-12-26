@@ -77,6 +77,14 @@ type lsOptions struct {
 	// classify is -F, appending one character that says what an entry is, and slash -p,
 	// which appends a directory's `/` and nothing else.
 	classify, slash bool
+	// fileType is GNU's --file-type, -F without its star.
+	fileType bool
+	// commas is -m, noGroup -o and -G, escaped -b, noBackups -B, ignored each -I's PATTERN and hidden
+	// each --hide's, unit --block-size's and --si's, and zero --zero, lines that end in NUL: GNU's, in
+	// ls_gnu.go.
+	commas, noGroup, escaped, noBackups, zero, showControl bool
+	ignored, hidden                                        []string
+	unit                                                   lsUnit
 	// groupOnly is -g, the long form without the owner, and numeric -n, ids for names.
 	groupOnly, numeric bool
 	// inode and blocks are -i and -s, each a column before the name.
@@ -136,54 +144,22 @@ func lsArgs(args []string, permute bool) (lsOptions, []string, error) {
 	return options, append(operands, args[index:]...), nil
 }
 
-// word reads one word of options, answering how many words it took: two when -w or -T takes
-// the next.
-//
-// A long option is one word, so it is matched whole rather than letter by letter -- `--color`
-// used to be read as `-`, `-c`, `-o` and refused as the bare `-` it started with.
+// word reads one word of options, answering how many words it took: two when -w, -T or -I takes
+// the next. `--color` used to be read as `-`, `-c`, `-o` and refused as the bare `-` it started with.
 func (o *lsOptions) word(args []string, index int) (int, error) {
 	arg := args[index]
 	if strings.HasPrefix(arg, "--") {
-		name, value, present := strings.Cut(arg[2:], "=")
-		switch {
-		case name == "color":
-			when, err := parseColorWhen(value, present)
-			o.color = when
-			return 1, err
-		case name == "full-time" && !present:
-			o.fullTime = true
-			o.setLayout('l')
-			return 1, nil
-		case name == "group-directories-first" && !present:
-			o.dirsFirst = true
-			return 1, nil
-		case name == "time-style":
-			used := 1
-			if !present {
-				if index+1 >= len(args) {
-					return 0, missingOptionArgument(name)
-				}
-				value, used = args[index+1], 2
-			}
-			style, err := lsTimeStyle(value)
-			o.timeStyle = style
-			return used, err
-		}
-		if used, known, err := o.gnuLongOption(args, index, name, value, present); known {
-			return used, err
-		}
-		return 0, unknownLongOption(arg)
+		return o.longWord(args, index)
 	}
 	for position := 1; position < len(arg); position++ {
 		letter := arg[position]
-		if letter != 'w' && letter != 'T' {
+		if !containsByte("wTI", letter) {
 			if err := o.letter(letter); err != nil {
 				return 0, err
 			}
 			continue
 		}
-		// -w and -T take the rest of the word or the next one. -T is a tab size, taken and
-		// ignored as busybox takes it.
+		// -w, -T and GNU's -I take the rest of the word or the next one.
 		value, used := arg[position+1:], 1
 		if value == "" {
 			if index+1 >= len(args) {
@@ -191,20 +167,17 @@ func (o *lsOptions) word(args []string, index int) (int, error) {
 			}
 			value, used = args[index+1], 2
 		}
-		width, err := positiveNumber(value)
-		if err != nil {
-			return 0, err
-		}
-		if letter == 'w' {
-			// -w 0 is no limit, as busybox's is.
-			o.width = width
-			if width == 0 {
-				o.width = math.MaxInt32
-			}
-		}
-		return used, nil
+		return used, o.valued(letter, value)
 	}
 	return 1, nil
+}
+
+// setWidth is -w, 0 no limit, as busybox's is.
+func (o *lsOptions) setWidth(width int) {
+	o.width = width
+	if width == 0 {
+		o.width = math.MaxInt32
+	}
 }
 
 func (o *lsOptions) letter(letter byte) error {
@@ -213,14 +186,20 @@ func (o *lsOptions) letter(letter byte) error {
 		o.all, o.allTimes = true, o.allTimes+1
 	case 'A':
 		o.almostAll, o.almostTimes = true, o.almostTimes+1
-	case 'l', 'C', 'x', '1':
+	case 'l', 'C', 'x', '1', 'm':
 		o.setLayout(letter)
 	case 'g', 'n':
 		// Each is the long form, as busybox's getopt makes them imply -l.
 		o.groupOnly, o.numeric = o.groupOnly || letter == 'g', o.numeric || letter == 'n'
 		o.setLayout('l')
+	case 'o', 'G':
+		// GNU's: -o is the long form, and -G what it leaves out alone.
+		o.noGroup = true
+		if letter == 'o' {
+			o.setLayout('l')
+		}
 	case 'h':
-		o.human = true
+		o.human, o.unit = true, lsUnit{}
 	case 't':
 		o.sortKey = lsSortByTime
 	case 'S':
@@ -228,6 +207,16 @@ func (o *lsOptions) letter(letter byte) error {
 	case 'U':
 		// GNU's, --sort=none, which busybox's has not.
 		o.sortKey, o.version, o.extension = lsSortNone, false, false
+	case 'f':
+		// GNU's, for a directory too large to sort: all of it, as it comes.
+		o.all, o.allTimes = true, max(o.allTimes, 1)
+		o.sortKey, o.version, o.extension = lsSortNone, false, false
+	case 'B':
+		o.noBackups = true
+	case 'b':
+		o.escaped, o.quote = true, false
+	case 'N':
+		o.escaped, o.quote, o.printable = false, false, false
 	case 'v':
 		o.version = true
 	case 'X':
@@ -243,7 +232,7 @@ func (o *lsOptions) letter(letter byte) error {
 	case 'd':
 		o.directoryItself = true
 	case 'F':
-		o.classify = true
+		o.classify, o.fileType = true, false
 	case 'p':
 		o.slash = true
 	case 'i':
@@ -251,7 +240,7 @@ func (o *lsOptions) letter(letter byte) error {
 	case 's':
 		o.blocks = true
 	case 'Q':
-		o.quote = true
+		o.quote, o.escaped = true, false
 	case 'q':
 		o.printable = true
 	case 'L':
@@ -261,18 +250,20 @@ func (o *lsOptions) letter(letter byte) error {
 	case 'k':
 		// -k is the size in kilobytes, which -s already is; busybox takes it and ignores it.
 	default:
-		// Still refused by name: -Z is an SELinux context no Windows file has, and -m and
-		// -o are options busybox does not have either.
+		// Still refused by name: -Z is an SELinux context no Windows file has, and -D is for Emacs.
 		return invalidOption(letter)
 	}
 	return nil
 }
 
-// setLayout is busybox's getopt pairs for the layout: -C, -x and -l each undo the other two,
+// setLayout is busybox's getopt pairs for the layout, with GNU's -m: -C, -x, -m and -l each undo the others,
 // and -1 undoes -C and -x as they undo it, so of each pair the last given wins -- `ls -l -C`
 // is columns. -l beats -1 in either order, which is what busybox does too.
 func (o *lsOptions) setLayout(letter byte) {
+	o.commas = letter == 'm'
 	switch letter {
+	case 'm':
+		o.forceColumns, o.across, o.long, o.onePerLine = false, false, false, false
 	case 'l':
 		o.long, o.forceColumns, o.across = true, false, false
 	case 'C':

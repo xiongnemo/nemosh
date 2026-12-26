@@ -19,6 +19,11 @@ func AboutOption(name, option string) string {
 		usage = builtinUsage()[name]
 	}
 	about := usage.Options[strings.TrimLeft(option, "-")]
+	if row, _ := Lookup(name); about == "" {
+		if letter := row.letterNamed(strings.TrimPrefix(option, "--")); letter != 0 {
+			about = usage.Options[string(rune(letter))]
+		}
+	}
 	// -R is `the same as -r` in its turn; what says more than that, `as -L, -lN`, is left as it is.
 	for range 3 {
 		other, same := strings.CutPrefix(strings.TrimPrefix(about, "the same "), "as -")

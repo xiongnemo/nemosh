@@ -212,11 +212,12 @@ func TestOptionsAreOfferedWithTheirDashes(t *testing.T) {
 
 	// Then
 	want := []string{"-a", "-A", "-l", "-h", "-C", "-1", "-x", "-t", "-S", "-U", "-r", "-R", "-d", "-F", "-p", "-g",
-		"-n", "-i", "-s", "-Q", "-q", "-c", "-u", "-X", "-v", "-L", "-H", "-k", "-w", "-T",
-		"--color", "--full-time", "--group-directories-first", "--time-style", "--sort", "--time", "--all",
+		"-n", "-i", "-s", "-Q", "-q", "-c", "-u", "-X", "-v", "-L", "-H", "-k", "-w", "-T", "-m", "-b", "-I", "-B", "-o", "-G", "-f", "-N",
+		"--color", "--full-time", "--group-directories-first", "--time-style", "--sort", "--time", "--hide", "--format",
+		"--indicator-style", "--file-type", "--block-size", "--si", "--zero", "--show-control-chars", "--all",
 		"--almost-all", "--reverse", "--human-readable", "--recursive", "--directory", "--classify", "--inode",
 		"--size", "--numeric-uid-gid", "--dereference", "--dereference-command-line", "--quote-name",
-		"--hide-control-chars"}
+		"--hide-control-chars", "--escape", "--ignore", "--ignore-backups", "--no-group", "--literal", "--kibibytes", "--width", "--tabsize"}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("Options(ls) = %v, want %v", got, want)
 	}

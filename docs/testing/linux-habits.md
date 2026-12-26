@@ -57,7 +57,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `df -i` | partial | GNU's columns, `-` for each count: Windows keeps none to read |
 | `ls -lah`, `-ltr`, `-lS`, `--color=auto`, `-d */`, `-i`, `-n` | works | |
 | `ls --time-style=long-iso` | works | GNU's styles and +FORMAT |
-| `ls --sort=size`, `ls --time=ctime -lt`, `ls -U`, `ls --all --reverse` | works | GNU's; until 2026-12-27 unknown options |
+| `ls --sort=size`, `ls --time=ctime -lt`, `ls -U`, `ls --all --reverse`, `ls -l --block-size=M`, `ls -m`, `ls -I '*.o'`, `ls -B`, `ls -lG` | works | GNU's; until 2026-12-27 unknown options |
 | `tail -f`, `-F`, `-n +2`, `-f a b`; `head -n -5`, `head -c 100` | works | |
 | `tail -f --pid=N`; `--lines=N`, `--follow=name` and GNU's other long options | works | stops once N has ended, as GNU's does |
 | `free -h`, `free -m` | works | |

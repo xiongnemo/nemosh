@@ -72,15 +72,18 @@ func formatLongEntry(entry lsEntry, options lsOptions) string {
 	var line strings.Builder
 	fmt.Fprintf(&line, "%-10s %4d ", mode, entry.links())
 	owner := entry.owner()
-	switch uid, gid := entry.ids(); {
-	case options.numeric && options.groupOnly:
-		fmt.Fprintf(&line, "%-8d ", gid)
-	case options.numeric:
-		fmt.Fprintf(&line, "%-8d %-8d ", uid, gid)
-	case options.groupOnly:
-		fmt.Fprintf(&line, "%-8s ", owner)
-	default:
-		fmt.Fprintf(&line, "%-8s %-8s ", owner, owner)
+	uid, gid := entry.ids()
+	for _, column := range []struct {
+		left bool
+		id   uint32
+	}{{options.groupOnly, uid}, {options.noGroup, gid}} {
+		switch {
+		case column.left:
+		case options.numeric:
+			fmt.Fprintf(&line, "%-8d ", column.id)
+		default:
+			fmt.Fprintf(&line, "%-8s ", owner)
+		}
 	}
 	switch {
 	case entry.info.Mode()&os.ModeDevice != 0:

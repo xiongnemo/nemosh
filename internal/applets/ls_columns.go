@@ -35,6 +35,9 @@ const lsDefaultWidth = 80
 // occupy no cells. That is what textgrid.Item carries, and it is the same care the completion
 // listing takes -- getting it wrong shifts every column after the first coloured name.
 func writeLsNames(stdout io.Writer, entries []lsEntry, options lsOptions, columns bool) error {
+	if options.commas {
+		return writeLsCommas(stdout, entries, options)
+	}
 	if !columns {
 		for _, entry := range entries {
 			if _, err := fmt.Fprintln(stdout, lsEntryPrefix(entry, options)+lsDisplayName(entry, options)); err != nil {

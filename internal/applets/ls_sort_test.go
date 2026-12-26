@@ -316,10 +316,10 @@ func TestLs_recursiveSkipsHiddenEntriesUnlessAsked(t *testing.T) {
 }
 
 // The options busybox-w32's ls does not have stay refused by name, so a script
-// asking for one fails rather than quietly getting something else. GNU's --sort is
-// taken since 2026-12-27, and a WORD it does not know still refused.
+// asking for one fails rather than quietly getting something else, but for GNU's, which are
+// taken since 2026-12-27, a WORD one does not know still refused.
 func TestLs_stillRefusesWhatItCannotDo(t *testing.T) {
-	for _, option := range []string{"-Z", "-m", "-o", "--sort=width"} {
+	for _, option := range []string{"-Z", "-D", "--context", "--sort=width"} {
 		if _, _, err := runAppletWithInput(t, "", "ls", option, "."); err == nil {
 			t.Fatalf("ls %s was accepted, want a refusal", option)
 		}

@@ -51,6 +51,8 @@ func lsNameText(name string, options lsOptions) string {
 		}
 		quoted.WriteByte('"')
 		return quoted.String()
+	case options.escaped:
+		return escapedLsName(name)
 	case options.printable:
 		return strings.Map(func(char rune) rune {
 			if char == utf8.RuneError || !unicode.IsPrint(char) {
@@ -84,7 +86,7 @@ func classifyLsSuffix(info os.FileInfo, options lsOptions) string {
 		return "|"
 	case info.Mode()&os.ModeSocket != 0:
 		return "="
-	case isExecutableEntry(info):
+	case !options.fileType && isExecutableEntry(info):
 		// The same suffix list the shell uses for lookup, since Windows has no
 		// execute bit to read. See isExecutableEntry in ls_color.go.
 		return "*"

@@ -113,7 +113,9 @@ func lsEntryPrefix(entry lsEntry, options lsOptions) string {
 		prefix += fmt.Sprintf("%19d ", entry.record.inode)
 	}
 	if options.blocks {
-		if options.human {
+		if options.unit.given() {
+			prefix += fmt.Sprintf("%6s ", options.unit.text(entry.blocks()*512))
+		} else if options.human {
 			prefix += fmt.Sprintf("%7s ", lsHumanSize(entry.blocks()*512, true))
 		} else {
 			prefix += fmt.Sprintf("%6d ", entry.blocks()/2)
@@ -131,6 +133,9 @@ func lsTotal(items []lsEntry, options lsOptions) string {
 		blocks += item.blocks()
 	}
 	kilobytes := blocks / 2
+	if options.unit.given() {
+		return "total " + options.unit.text((blocks-1)*512)
+	}
 	if options.human {
 		return fmt.Sprintf("total %-7s", lsHumanSize(kilobytes*1024, false))
 	}
@@ -139,6 +144,9 @@ func lsTotal(items []lsEntry, options lsOptions) string {
 
 // lsSizeText is the size column's text: the bytes, or -h's size of them.
 func lsSizeText(size int64, options lsOptions) string {
+	if options.unit.given() {
+		return options.unit.text(size)
+	}
 	if options.human {
 		return lsHumanSize(size, true)
 	}
