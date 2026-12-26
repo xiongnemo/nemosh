@@ -38,6 +38,8 @@ func (r Runtime) runAlias(ctx context.Context, command simpleCommand, savedStatu
 	if !ok {
 		return lineResult{}, false
 	}
+	// The text may be several commands, of which the first's redirections are its own.
+	r.jobTable = nil
 	r.enterLine(command.line)
 	script, err := r.parseHere(text)
 	if err != nil {

@@ -132,6 +132,9 @@ patch number is the commits since that tag.
 
 ### Fixed
 
+- **A server left running with its output redirected lets the caller go.** `x=$(start.sh)`, a CI step or
+  `ssh host 'server >log 2>&1 &'` waited until the server ended, its job still holding the pipe it did
+  not write to; bash and busybox return at once.
 - **A tree with a junction in it, pnpm's `node_modules`, is archived and copied whole.** `tar`, `cpio`
   and `zip -r` ended the archive at the first one, `cp -a` left it out, and `find -type l`, `test -L`
   and `ls -F` did not know it for a link.

@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 134  |
+| works   | 135  |
 | partial | 11   |
 | refused | 8    |
 | missing | 10   |
@@ -156,6 +156,7 @@ A name in this table that Windows has runs Windows' program today, with Windows'
 | `ip a`, `ip r`, `ip -br a`, `ip link`, `ip -4 -o a` | works | to read with; a change refused with the PowerShell for it |
 | `traceroute`, `dig`, `host` | missing | Windows has `tracert` and `nslookup` |
 | `tar czf a.tgz .`, `cp -a node_modules x`, `find . -type l`, over a tree with junctions in it, pnpm's | works | a junction is a link; until 2026-12-27 tar and zip ended the archive at the first, and `cp -a` left it out |
+| `out=$(sh -c 'server >log 2>&1 &')`, `ssh host 'server >log 2>&1 &'` | works | returns at once; until 2026-12-27 when the server ended |
 | `crontab -e`, `crontab -l`, `(crontab -l; echo '@daily cmd') \| crontab -`, `nohup crond &` | works | missing until 2026-12-27; Windows starts no crond, and crontab says when none is running |
 | `lsof -i :80`, `kill $(lsof -t -i:3000)`, `lsof -nP -iTCP -sTCP:LISTEN`, `lsof FILE` | works | who has a FILE by the Restart Manager, no administrator needed; until 2026-12-27 missing. `lsof -p PID` and `lsof` alone refused: every file of a process is told to an administrator only |
 | `column -t`, `-s,`, `-x`, `-N` | works | util-linux's |

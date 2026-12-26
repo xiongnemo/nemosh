@@ -242,6 +242,9 @@ func (r *Runtime) RunJob(ctx context.Context, data []byte) int {
 	defer r.signals.listen(endedBy(end))()
 	job := *r
 	job.jobTop = true
+	if job.ownStandardStreams(); redirectedWhole(program) {
+		job.jobTable = job.fds
+	}
 	status, _ := job.executePrepared(ctx, program)
 	status = r.CloseBatch(status)
 	if signal, ok := errors.AsType[jobSignal](context.Cause(ctx)); ok {

@@ -104,6 +104,7 @@ func (r Runtime) withAppliedRedirectsFor(special bool, operations []redirectOper
 		}
 		return lineResult{status: 1}
 	}
+	r.takeJobRedirects(table)
 	result := run(r.withFDTable(table))
 	if err := table.closeAll(); err != nil && result.status == 0 {
 		fmt.Fprintf(r.streams.Stderr, "%s%v\n", r.diagnosticPrefix(), err)

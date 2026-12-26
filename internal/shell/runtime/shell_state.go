@@ -42,6 +42,9 @@ type shellState struct {
 	// children are the shell's children too, and `times` in the parent has to
 	// see what they used.
 	childCPU *childCPUTime
+	// jobTable is the descriptor table of a job that is one command with redirections, until they
+	// are made; see job_streams_windows.go.
+	jobTable *fdTable
 	// history is shared by pointer across snapshots, so a command recorded in a
 	// pipeline stage is still there when the parent's `history` asks.
 	history *shellHistory

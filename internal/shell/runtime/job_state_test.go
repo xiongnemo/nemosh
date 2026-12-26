@@ -56,6 +56,7 @@ var jobStateCoverage = map[string]string{
 	"noFieldSplit":      "not inherited: per word",
 	"errExitSuppressed": "encoded: ErrExitSuppressed",
 	"jobTop":            "not inherited: the job process sets it for its own commands, in RunJob",
+	"jobTable":          "not inherited: the job process sets it for its own command, in RunJob",
 	"plainAssignment":   "not inherited: per assignment statement",
 	"arithmeticCommand": "not inherited: per command",
 	"arrayOperands":     "not inherited: per command",
