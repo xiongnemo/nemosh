@@ -111,6 +111,11 @@ patch number is the commits since that tag.
 - **The prompt drew options that work as mistakes**: `cut -f1`, `head -5`, `sed -i.bak`, `set -e`,
   `kill -9`, `test -f`, `find -name` and `ls --help` among them. What follows a letter with a value
   is the value now, and nothing is said of a command whose options are not listed.
+- **`tar`, `cpio` and `unzip` make the links an archive holds.** tar passed over every one, hard links
+  too, and exited 0 without the files; cpio and unzip wrote a file holding where a symbolic link
+  led. Symbolic links are made last, so nothing is extracted through one. Windows allows them under
+  Developer Mode or to an administrator: where it does not, that is said, the rest is extracted, and
+  the status is 1, where busybox-w32's tar stops at the first.
 - **`grep --ignore-case` and GNU's other long names were unknown options.** Each is its letter, by
   any beginning no other shares, and `--binary-files=TYPE` is taken too.
 - **`grep --help` left out `-A`, `-B`, `-C`, `-L`, `-e`, `-f` and `-G`, and `sed --help` every

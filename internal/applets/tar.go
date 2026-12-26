@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -159,10 +160,14 @@ func (r tarRequest) extract(ctx context.Context, stdin io.Reader, stdout, stderr
 	}
 	r.view = ProcessViewFromContext(ctx)
 	collisions := newArchiveCollisions()
+	links := newArchiveLinks("tar", stderr)
 	reader := tar.NewReader(stream)
 	for {
 		header, err := reader.Next()
 		if err == io.EOF {
+			if !links.finish() {
+				return ExitStatus(1)
+			}
 			return nil
 		}
 		if err != nil {
@@ -171,7 +176,7 @@ func (r tarRequest) extract(ctx context.Context, stdin io.Reader, stdout, stderr
 		if !r.selection.takes(header.Name) {
 			continue
 		}
-		if err := r.extractEntry(reader, header, root, collisions, stdout, stderr); err != nil {
+		if err := r.extractEntry(reader, header, root, collisions, links, stdout, stderr); err != nil {
 			return err
 		}
 	}
@@ -205,7 +210,7 @@ func (r tarRequest) extractionRoot(ctx context.Context) (string, error) {
 // extractEntry writes one entry, having checked where it may land. -v says the name the archive
 // holds, even of an entry --strip-components leaves nothing of, as busybox lists it.
 func (r tarRequest) extractEntry(reader *tar.Reader, header *tar.Header, root string,
-	collisions *archiveCollisions, stdout, stderr io.Writer) error {
+	collisions *archiveCollisions, links *archiveLinks, stdout, stderr io.Writer) error {
 	listed := header.Name
 	if r.verbose > 1 {
 		listed = tarListing(header)
@@ -222,11 +227,17 @@ func (r tarRequest) extractEntry(reader *tar.Reader, header *tar.Header, root st
 		fmt.Fprintf(stderr, "tar: skipping %v\n", err)
 		return nil
 	}
-	if header.Linkname != "" {
-		if err := safeLinkTarget(safe, header.Linkname); err != nil {
-			fmt.Fprintf(stderr, "tar: skipping %v\n", err)
-			return nil
-		}
+	original := ""
+	switch header.Typeflag {
+	case tar.TypeLink:
+		// A hard link names an entry of the archive, from its top, and not a way from the link.
+		original, err = safeArchivePath(header.Linkname)
+	case tar.TypeSymlink:
+		err = safeLinkTarget(safe, header.Linkname)
+	}
+	if err != nil {
+		fmt.Fprintf(stderr, "tar: skipping %v\n", err)
+		return nil
 	}
 	if err := collisions.check(safe); err != nil {
 		fmt.Fprintf(stderr, "tar: skipping %v\n", err)
@@ -248,11 +259,21 @@ func (r tarRequest) extractEntry(reader *tar.Reader, header *tar.Header, root st
 		if err := os.MkdirAll(filepath.Dir(destination), createMode(r.view, 0o755)); err != nil {
 			return err
 		}
+		links.replaced(destination)
 		return r.extractFile(reader, header, safe, destination)
+	case tar.TypeLink, tar.TypeSymlink:
+		if _, err := os.Lstat(destination); err == nil && r.keepOld {
+			return cannotOpen(safe, fs.ErrExist)
+		}
+		if header.Typeflag == tar.TypeSymlink {
+			links.symbolic(safe, header.Linkname, destination)
+		} else {
+			links.hard(safe, header.Linkname, filepath.Join(root, filepath.FromSlash(original)), destination)
+		}
+		return nil
 	}
-	// A symlink, device, fifo or socket entry. Windows has no honest equivalent
-	// for most of these and a symlink needs a privilege this may not have, so
-	// they are skipped with a reason rather than approximated with a copy.
+	// A device, fifo or socket entry, which Windows has no honest equivalent for: skipped with a
+	// reason rather than approximated.
 	fmt.Fprintf(stderr, "tar: skipping %s: unsupported entry type\n", safe)
 	return nil
 }

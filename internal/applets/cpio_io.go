@@ -47,9 +47,7 @@ func (r cpioRequest) extract(reader io.Reader, entry cpioEntry, collisions *arch
 	if entry.isSymlink() {
 		// The target is the entry's *data*, so it has to be read either way, and
 		// it gets the same check a name does: a link is the second way out of the
-		// root. Windows needs a privilege to create one, so the link is written as
-		// a file holding the target -- refusing outright would drop content the
-		// archive carries, and following it silently would be worse.
+		// root. It was written as a file holding the target.
 		target, err := r.readSymlinkTarget(reader, entry)
 		if err != nil {
 			return err
@@ -58,11 +56,18 @@ func (r cpioRequest) extract(reader io.Reader, entry cpioEntry, collisions *arch
 			fmt.Fprintf(stderr, "cpio: skipping %v\n", err)
 			return nil
 		}
-		fmt.Fprintf(stderr, "cpio: %s is a symlink; writing its target as a regular file\n", safe)
-		if err := r.writeFile(native, safe, strings.NewReader(target), int64(len(target))); err != nil {
-			return err
+		if _, err := os.Lstat(native); err == nil && !r.overwrite {
+			fmt.Fprintf(stderr, "cpio: %s exists; use -u to overwrite\n", safe)
+			return nil
 		}
-		return r.setTime(entry, native)
+		if _, err := os.Stat(filepath.Dir(native)); err != nil && !r.directories {
+			return operandFailure(safe, err)
+		}
+		if r.verbose {
+			fmt.Fprintln(stderr, safe)
+		}
+		r.links.symbolic(safe, target, native)
+		return nil
 	}
 	if !entry.isRegular() {
 		// A device or a socket node cannot be created here at all, and inventing
@@ -76,6 +81,7 @@ func (r cpioRequest) extract(reader io.Reader, entry cpioEntry, collisions *arch
 			return r.skipBody(reader, entry)
 		}
 	}
+	r.links.replaced(native)
 	if err := r.writeFile(native, safe, io.LimitReader(reader, entry.size), entry.size); err != nil {
 		return err
 	}

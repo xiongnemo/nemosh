@@ -2153,6 +2153,18 @@ one that matters -- a refusal reported after the file was created is no refusal.
 hostile entry is skipped rather than aborting, so one bad name does not cost the
 honest ones.
 
+**The links an archive holds are made**, by tar, cpio and unzip through one helper
+(`archive_links.go`), since 2026-12-27; tar skipped each with status 0, and the others
+wrote a file holding where it led. A hard link is made as it is reached, to an entry
+extracted before it. Symbolic links wait until the rest is done: a target checked
+against the root is checked by its name, and `here -> .` with `up -> here/..` passes
+where `up/evil` written through them would not stay inside, so nothing is written
+through one at all; and Windows wants to know whether a symbolic link leads to a
+directory, which is only there to be asked at the end. Windows allows them to an
+administrator or under Developer Mode. Where it does not, each is named with the
+reason, the other files are extracted, and the status is 1; busybox-w32's tar stops at
+the first it cannot make.
+
 **Backslashes are normalised, not refused**, and that is an interoperability
 decision with a measurement behind it: PowerShell's `Compress-Archive` writes
 backslash-separated names -- `src\a.txt` -- against the zip specification, which

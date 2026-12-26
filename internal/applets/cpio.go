@@ -89,6 +89,7 @@ type cpioRequest struct {
 	file     string
 	wanted   []string
 	view     ProcessView
+	links    *archiveLinks
 }
 
 func (r cpioRequest) run(stdin io.Reader, stdout, stderr io.Writer) error {
@@ -125,12 +126,16 @@ func (r cpioRequest) run(stdin io.Reader, stdout, stderr io.Writer) error {
 // index, so listing and extracting are the same pass with a different body.
 func (r cpioRequest) readArchive(reader io.Reader, stdout, stderr io.Writer) error {
 	collisions := newArchiveCollisions()
+	r.links = newArchiveLinks("cpio", stderr)
 	for {
 		entry, err := readCpioHeader(reader)
 		if err != nil {
 			return err
 		}
 		if entry == nil {
+			if !r.links.finish() {
+				return ExitStatus(1)
+			}
 			return nil
 		}
 		if !r.selects(entry.name) {

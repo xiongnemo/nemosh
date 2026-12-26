@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
 )
 
 // oneEntry extracts an entry as busybox's unzip does, and says so on standard output unless
@@ -96,6 +97,10 @@ func (r unzipRequest) extractFile(entry *zip.File, destination, name string, std
 	if err := os.MkdirAll(filepath.Dir(destination), createMode(r.view, 0o755)); err != nil {
 		return cannotCreateDirectory(path.Dir(name), err)
 	}
+	if entry.Mode()&fs.ModeSymlink != 0 {
+		return r.takeLink(entry, destination, name, stdout, stderr)
+	}
+	r.links.replaced(destination)
 	file, err := createFile(r.view, destination)
 	if err != nil {
 		return cannotOpen(name, err)
@@ -108,6 +113,24 @@ func (r unzipRequest) extractFile(entry *zip.File, destination, name string, std
 		copyErr = closeErr
 	}
 	return copyErr
+}
+
+// takeLink reads an entry that is a symbolic link, whose data is where it leads. It was written as
+// a file holding that. -t and -p, which make nothing, have it as data still.
+func (r unzipRequest) takeLink(entry *zip.File, destination, name string, stdout, stderr io.Writer) error {
+	var target strings.Builder
+	if err := r.copyEntry(entry, &target); err != nil {
+		return err
+	}
+	if err := safeLinkTarget(name, target.String()); err != nil {
+		fmt.Fprintf(stderr, "unzip: skipping %v\n", err)
+		return nil
+	}
+	if r.quiet == 0 {
+		fmt.Fprintf(stdout, "    linking: %s -> %s\n", name, target.String())
+	}
+	r.links.symbolic(name, target.String(), destination)
+	return nil
 }
 
 // copyEntry writes an entry's data to out, or under -t reads it to nothing, which is what

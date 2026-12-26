@@ -72,7 +72,8 @@ type unzipRequest struct {
 	wanted    []string
 	exclude   []string
 	// view is the shell unzip runs in, whose umask what it extracts is made through.
-	view ProcessView
+	view  ProcessView
+	links *archiveLinks
 }
 
 // unzipArgs reads unzip's arguments as busybox's getopt string "-d:lnotpqxjvK" has them: an
@@ -205,10 +206,14 @@ func (r unzipRequest) run(archive *zip.Reader, root string, stdout, stderr io.Wr
 		return r.writeListing(selected, stdout)
 	}
 	collisions := newArchiveCollisions()
+	r.links = newArchiveLinks("unzip", stderr)
 	for _, entry := range selected {
 		if err := r.oneEntry(entry, root, collisions, stdout, stderr); err != nil {
 			return err
 		}
+	}
+	if !r.links.finish() {
+		return ExitStatus(1)
 	}
 	return nil
 }
