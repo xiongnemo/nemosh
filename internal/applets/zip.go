@@ -31,6 +31,7 @@ type zipRun struct {
 	level                        int
 	exclude                      []string
 	stdout, stderr               io.Writer
+	view                         ProcessView
 }
 
 // zipEntry is a file or directory to add, and the name it has in the archive.
@@ -41,7 +42,7 @@ type zipEntry struct {
 
 func newZipApplet() Applet {
 	return simpleApplet{name: "zip", runContext: func(ctx context.Context, args []string, _ io.Reader, stdout, stderr io.Writer) error {
-		run := &zipRun{level: flate.DefaultCompression, stdout: stdout, stderr: stderr}
+		run := &zipRun{level: flate.DefaultCompression, stdout: stdout, stderr: stderr, view: ProcessViewFromContext(ctx)}
 		archive, names, err := run.arguments(args)
 		if err != nil {
 			return err
@@ -221,6 +222,7 @@ func (r *zipRun) add(writer *zip.Writer, entry zipEntry, verb string) error {
 		return err
 	}
 	header.Name, header.Method = entry.name, zip.Store
+	header.SetMode(entry.info.Mode().Type() | fs.FileMode(storedMode(r.view, entry.host, entry.info)))
 	var data, packed []byte
 	if !entry.info.IsDir() {
 		if data, err = os.ReadFile(entry.host); err != nil {

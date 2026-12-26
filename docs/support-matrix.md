@@ -2229,7 +2229,16 @@ the names the archive holds, and `tar -t` lists them whole. Creating leaves out
 what an exclusion matches at the start of any component. A file already there is
 removed and written anew, so a link there is replaced rather than written
 through; `--overwrite` writes into it, and `-k` stops the extraction at it.
-Modification times are restored but under `-m`.
+Modification times are restored but under `-m`, a directory's too, set at the end,
+where busybox-w32's are changed again by what is written into them.
+
+**A mode is stored as `stat` prints it**, by tar, cpio and zip, which is busybox-w32's: a
+script or a program 0755, another file 0644, or 0664 and 0775 under a umask of 002, a
+read-only one 0444. tar and zip stored Go's until 2026-12-27, 0666 and 0777, which root's tar
+on Linux gives the files it makes, and cpio had 0644 for a script. Extracting restores the
+one permission Windows keeps, as busybox-w32 does: a file stored without its owner's write
+bit is made read-only, by unzip only from an archive made on Unix, which alone has modes.
+Extracting over a read-only file replaces it, where busybox's `unzip -o` stops.
 
 A name `tar -c` cannot store -- one that is not there, a file or a directory
 that cannot be read -- is said and passed over, the rest stored, and the status
@@ -2319,9 +2328,8 @@ is only shared if every caller reaches it.
   the size, so the stream stays aligned across the skip.
 - Two fields are synthesised rather than invented: **uid and gid are written as
   zero**, because Windows has no numeric owner and busybox-w32's own answer of 4095
-  is not a user either; and the **mode is 0644, 0755 or 0444**, because Windows has
-  no execute bit and writing Go's `os.FileMode` bits into a Unix mode field would be
-  a misreport rather than a translation.
+  is not a user either; and the **mode** is what `stat` prints of the file, as **The
+  archivers** says, or in an `ar` archive 0644 or 0444, as GNU's deterministic ar has it.
 
 Interoperability verified in both directions against busybox-w32 v1.38.0: `cpio -t`
 and `-tv` match byte for byte including the `N blocks` line, each reads the other's

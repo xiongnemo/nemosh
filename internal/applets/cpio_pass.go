@@ -7,7 +7,6 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"time"
 )
 
 // cpio -p, and what -R and -m ask for.
@@ -70,21 +69,4 @@ func cpioOwnership(text string) (*cpioOwner, error) {
 		*half.into = int64(identity.uid)
 	}
 	return &owner, nil
-}
-
-// cpioDirectoryTime is a directory made and the time the archive gives it.
-type cpioDirectoryTime struct {
-	native string
-	when   time.Time
-}
-
-// setDirectoryTimes gives the directories their times, the last made first, so one inside another
-// has its own before the other's.
-func setDirectoryTimes(times []cpioDirectoryTime) error {
-	for index := len(times) - 1; index >= 0; index-- {
-		if err := os.Chtimes(times[index].native, times[index].when, times[index].when); err != nil {
-			return err
-		}
-	}
-	return nil
 }

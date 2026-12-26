@@ -86,6 +86,9 @@ func (r cpioRequest) extract(reader io.Reader, entry cpioEntry, collisions *arch
 		}
 	}
 	r.links.replaced(native)
+	if err := removeReadOnly(native); err != nil {
+		return cannotRemove(safe, err)
+	}
 	if err := r.writeFile(native, safe, io.LimitReader(reader, entry.size), entry.size); err != nil {
 		return err
 	}
@@ -100,6 +103,11 @@ func (r cpioRequest) finish(reader io.Reader, entry cpioEntry, native, safe stri
 	}
 	if err := r.setTime(entry, native); err != nil {
 		return err
+	}
+	if entry.isRegular() {
+		if err := restoreMode(native, uint32(entry.mode)); err != nil {
+			return operandFailure(safe, err)
+		}
 	}
 	if r.verbose {
 		fmt.Fprintln(stderr, safe)
@@ -160,7 +168,7 @@ func (r cpioRequest) setTime(entry cpioEntry, native string) error {
 	when := time.Unix(entry.mtime, 0)
 	if entry.isDir() {
 		// A file made in it afterwards would change it.
-		*r.directoryTimes = append(*r.directoryTimes, cpioDirectoryTime{native, when})
+		*r.directoryTimes = append(*r.directoryTimes, directoryTime{native, when})
 		return nil
 	}
 	return os.Chtimes(native, when, when)
@@ -225,7 +233,7 @@ func (r cpioRequest) addOne(writer io.Writer, name string, serial int64, stderr 
 		ino:   serial,
 		nlink: 1,
 		mtime: info.ModTime().Unix(),
-		mode:  cpioModeOf(info),
+		mode:  cpioModeOf(r.view, native, info),
 	}
 	if r.owner != nil {
 		entry.uid, entry.gid = r.owner.uid, r.owner.gid
@@ -257,25 +265,6 @@ func (r cpioRequest) addOne(writer io.Writer, name string, serial int64, stderr 
 		fmt.Fprintln(stderr, entry.name)
 	}
 	return writeCpioEntry(writer, entry, source)
-}
-
-// cpioModeOf builds the Unix mode a cpio header carries.
-//
-// Windows has no execute bit and no group or other permissions, so the mode is
-// synthesised from what it does have: 0644 for a file, 0755 for a directory, and
-// 0444 when the read-only attribute is set. Writing whatever os.FileMode reports
-// would put Go's own bit layout into an archive field that means something else.
-func cpioModeOf(info os.FileInfo) int64 {
-	switch {
-	case info.IsDir():
-		return 0o040000 | 0o755
-	case info.Mode()&os.ModeSymlink != 0:
-		return 0o120000 | 0o777
-	case info.Mode().Perm()&0o200 == 0:
-		return 0o100000 | 0o444
-	default:
-		return 0o100000 | 0o644
-	}
 }
 
 // splitArchiveNames reads the name list. Blank lines are dropped, and a trailing

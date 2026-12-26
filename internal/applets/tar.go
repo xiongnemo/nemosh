@@ -92,8 +92,10 @@ type tarRequest struct {
 	// selection is what is listed, extracted or left out of an archive (tar_select.go).
 	keepOld, keepTime, dereference, noRecursion, overwrite bool
 	selection                                              *tarSelection
-	// view is the shell tar runs in, whose umask what it extracts is made through.
+	// view is the shell tar runs in, whose umask an entry stored has its mode through.
 	view ProcessView
+	// directories are those extracted, whose times are set at the end.
+	directories *[]directoryTime
 }
 
 // openArchiveInput resolves -f, defaulting to stdin so `tar -tzf -` and a pipe
@@ -161,14 +163,16 @@ func (r tarRequest) extract(ctx context.Context, stdin io.Reader, stdout, stderr
 	if err != nil {
 		return err
 	}
-	r.view = ProcessViewFromContext(ctx)
+	r.view, r.directories = ProcessViewFromContext(ctx), new([]directoryTime)
 	collisions := newArchiveCollisions()
 	links := newArchiveLinks("tar", stderr)
 	reader := tar.NewReader(stream)
 	for {
 		header, err := reader.Next()
 		if err == io.EOF {
-			if !links.finish() {
+			made := links.finish()
+			_ = setDirectoryTimes(*r.directories)
+			if !made {
 				return ExitStatus(1)
 			}
 			return nil
@@ -257,6 +261,9 @@ func (r tarRequest) extractEntry(reader *tar.Reader, header *tar.Header, root st
 	destination := filepath.Join(root, filepath.FromSlash(safe))
 	switch header.Typeflag {
 	case tar.TypeDir:
+		if r.keepTime && !header.ModTime.IsZero() {
+			*r.directories = append(*r.directories, directoryTime{destination, header.ModTime})
+		}
 		return os.MkdirAll(destination, createMode(r.view, 0o755))
 	case tar.TypeReg:
 		if err := os.MkdirAll(filepath.Dir(destination), createMode(r.view, 0o755)); err != nil {

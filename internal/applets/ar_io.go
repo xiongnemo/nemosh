@@ -150,10 +150,9 @@ func (r arRequest) addMember(writer io.Writer, name string, stderr io.Writer) er
 	return writeArPadding(writer, member.size)
 }
 
-// arModeOf synthesises the Unix mode, the same way cpio does and for the same
-// reason: Windows has no execute bit and no group or other permissions, so writing
-// Go's own os.FileMode bits into a field that means something else would be a
-// misreport rather than a translation.
+// arModeOf synthesises the Unix mode: Windows has no execute bit and no group or other
+// permissions, and what a library holds is not run, so a member is 0644, as GNU's ar writes one
+// under its D, or 0444.
 func arModeOf(info os.FileInfo) int64 {
 	if info.Mode().Perm()&0o200 == 0 {
 		return 0o444

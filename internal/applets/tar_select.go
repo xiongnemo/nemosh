@@ -150,10 +150,13 @@ func (r tarRequest) extractFile(reader io.Reader, header *tar.Header, name, dest
 	if closeErr := file.Close(); copyErr == nil {
 		copyErr = closeErr
 	}
-	if copyErr == nil && r.keepTime && !header.ModTime.IsZero() {
+	if copyErr != nil {
+		return copyErr
+	}
+	if r.keepTime && !header.ModTime.IsZero() {
 		_ = os.Chtimes(destination, header.ModTime, header.ModTime)
 	}
-	return copyErr
+	return restoreMode(destination, uint32(header.Mode))
 }
 
 // excludedFromArchive is whether creating leaves a name out: an exclusion that matches it from

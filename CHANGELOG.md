@@ -115,6 +115,10 @@ patch number is the commits since that tag.
 
 ### Fixed
 
+- **Archives store a file's mode as `ls -l` shows it.** `tar` and `zip` stored 0666 for every file and
+  0777 for a directory, so a script did not run where it was unpacked on Linux, and root's `tar x`
+  there made everything writable to all; `cpio` lost the script's execute bit alone. Extracting makes
+  a file stored read-only read-only, and gives a directory its time.
 - **A loop over a pipeline or a heredoc that runs a program goes round for every line.** `ls | while
   read f; do git add "$f"; done` ran once: each program was given a copy of its stdin made to the
   end, whether or not it read any, and the rest was lost to the shell. `cmd | (program; cat)` lost

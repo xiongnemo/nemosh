@@ -117,7 +117,7 @@ type cpioRequest struct {
 	// into is the directory -p copies into, and "" for the one cpio is run in.
 	into string
 	// directoryTimes are -m's times for the directories made, set once nothing more is made in them.
-	directoryTimes *[]cpioDirectoryTime
+	directoryTimes *[]directoryTime
 }
 
 func (r cpioRequest) run(stdin io.Reader, stdout, stderr io.Writer) error {
@@ -155,7 +155,7 @@ func (r cpioRequest) run(stdin io.Reader, stdout, stderr io.Writer) error {
 func (r cpioRequest) readArchive(reader io.Reader, stdout, stderr io.Writer) error {
 	collisions := newArchiveCollisions()
 	r.links = newArchiveLinks("cpio", stderr)
-	r.directoryTimes = new([]cpioDirectoryTime)
+	r.directoryTimes = new([]directoryTime)
 	for {
 		entry, err := readCpioHeader(reader)
 		if err != nil {

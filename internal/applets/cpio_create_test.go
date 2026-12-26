@@ -54,9 +54,8 @@ func TestCpio_archivesADirectoryEntry(t *testing.T) {
 	}
 }
 
-// A read-only file gets 0444 rather than Go's own mode bits. Windows has no
-// execute bit and no group or other permissions, so the mode is synthesised, and
-// writing os.FileMode into a Unix mode field would be a misreport.
+// A read-only file gets 0444 rather than Go's own mode bits: writing os.FileMode into a
+// Unix mode field would be a misreport. The mode is stat's; see storedMode.
 func TestCpio_synthesisesTheModeItStores(t *testing.T) {
 	root := t.TempDir()
 	if err := os.WriteFile(filepath.Join(root, "rw.txt"), []byte("x"), 0o600); err != nil {

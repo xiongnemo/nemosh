@@ -101,6 +101,9 @@ func (r unzipRequest) extractFile(entry *zip.File, destination, name string, std
 		return r.takeLink(entry, destination, name, stdout, stderr)
 	}
 	r.links.replaced(destination)
+	if err := removeReadOnly(destination); err != nil {
+		return cannotRemove(name, err)
+	}
 	file, err := createFile(r.view, destination)
 	if err != nil {
 		return cannotOpen(name, err)
@@ -111,6 +114,10 @@ func (r unzipRequest) extractFile(entry *zip.File, destination, name string, std
 	copyErr := r.copyEntry(entry, file)
 	if closeErr := file.Close(); copyErr == nil {
 		copyErr = closeErr
+	}
+	// Only an archive made on Unix has a mode, as busybox reads one; 3 is Unix' number.
+	if copyErr == nil && entry.CreatorVersion>>8 == 3 {
+		copyErr = restoreMode(destination, uint32(entry.Mode().Perm()))
 	}
 	return copyErr
 }

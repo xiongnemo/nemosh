@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // Creating a tar archive. Split from tar.go for the size ceiling; extraction is
@@ -68,9 +69,9 @@ func (r tarRequest) create(ctx context.Context, stdout, stderr io.Writer) error 
 		stream, closer = writer, writer
 	}
 	creation.archive = tar.NewWriter(stream)
-	view := ProcessViewFromContext(ctx)
+	r.view = ProcessViewFromContext(ctx)
 	for _, operand := range r.operands {
-		native, err := createPath(view, base, operand)
+		native, err := createPath(r.view, base, operand)
 		if err != nil {
 			creation.passOver(operandFailure(operand, err))
 			continue
@@ -198,6 +199,8 @@ func (r tarRequest) addTarEntry(c *tarCreation, native, name string, above []os.
 	// writing the very drive-qualified names its own extractor refuses. A name
 	// that is all prefix, `/` itself, is not stored; what is under it is.
 	header.Name = member
+	header.Mode = int64(storedMode(r.view, native, info))
+	header.ModTime = info.ModTime().Truncate(time.Second)
 	if info.IsDir() {
 		header.Name += "/"
 	}
