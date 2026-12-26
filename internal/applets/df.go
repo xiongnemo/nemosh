@@ -67,9 +67,12 @@ func newDfApplet() Applet {
 		}
 		rows, err := collectFilesystems(view, operands, stderr)
 		rows = selectFilesystems(rows, layout)
-		writeErr := writeDiskFree(stdout, rows, layout)
+		// --output and -i are a table of their own, in place of this one; both were printed.
+		var writeErr error
 		if fields != nil {
 			writeErr = writeDiskFreeFields(stdout, rows, layout, fields)
+		} else {
+			writeErr = writeDiskFree(stdout, rows, layout)
 		}
 		if writeErr != nil {
 			return writeErr

@@ -53,6 +53,8 @@ patch number is the commits since that tag.
 - **`tar xf a.tar.gz` needed the z**, and said `invalid tar archive: unexpected EOF` without
   it. With no -z, -j or -J the data says how it is compressed, gzip, bzip2 or xz, as busybox's
   tar reads it, from a pipe as well as a file.
+- **`df --output=...` and `df -i` printed the default table first**, and their own under it.
+  They print theirs alone, as GNU's df does.
 
 ## v1.9.0 - 2026-12-01
 
