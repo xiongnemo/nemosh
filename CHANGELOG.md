@@ -47,6 +47,9 @@ patch number is the commits since that tag.
 - **`a=6; a[1]=2` lost the 6.** An element written into a scalar makes it an array whose
   element 0 is the scalar, as bash does; the scalar was dropped, so `${a[@]}` was `2` and `$a`
   empty.
+- **`*/` matched files**, so `for d in */` and `ls -d */` took `notes.txt/` with the
+  directories: Windows looks a file up with a slash after it as the file. A trailing slash
+  matches directories and links to them, as in busybox and bash.
 
 ## v1.9.0 - 2026-12-01
 

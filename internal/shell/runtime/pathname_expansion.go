@@ -66,9 +66,11 @@ func (r Runtime) expandPathSegment(bases []string, segment string) []string {
 	for _, base := range bases {
 		if !isGlobPattern(segment) {
 			// A fixed segment after a globbed one still has to exist, or the
-			// branch it sits on is not a match.
+			// branch it sits on is not a match. The empty one a trailing slash leaves
+			// asks for a directory, so `*/` is the directories, as in busybox and bash:
+			// Windows looks `t.csv/` up as the file, and `*/` took every file too.
 			candidate := joinGlobPath(base, unescapeGlob(segment))
-			if r.pathExists(candidate) {
+			if segment == "" && r.isGlobDirectory(base) || segment != "" && r.pathExists(candidate) {
 				matches = append(matches, candidate)
 			}
 			continue
@@ -141,6 +143,20 @@ func (r Runtime) pathExists(candidate string) bool {
 	}
 	_, statErr := os.Lstat(resolved.Native)
 	return statErr == nil
+}
+
+// isGlobDirectory reports a directory, or a link to one, which a trailing slash asks for.
+func (r Runtime) isGlobDirectory(candidate string) bool {
+	resolved, err := r.ResolveNemoshPath(candidate)
+	if err != nil {
+		return false
+	}
+	if resolved.Device {
+		_, ok := StatDeviceDir(string(resolved.Canonical))
+		return ok
+	}
+	info, statErr := os.Stat(resolved.Native)
+	return statErr == nil && info.IsDir()
 }
 
 // unescapeGlob is the text an escaped pattern stands for, each backslash dropped for the
