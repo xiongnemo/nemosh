@@ -5,7 +5,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -39,7 +38,8 @@ func TestExec_takesBusyboxAndBashOptions(t *testing.T) {
 		{name: "-c as nemosh", script: "exec -c true; echo after\n", stderr: "exec: illegal option -c", status: 2},
 		{name: "-a in bash mode", script: "exec -a foo " + helper + "\n", stdout: "foo\n", bash: true},
 		{name: "-l", script: "exec -l -a foo " + helper + "\n", stdout: "-foo\n", bash: true},
-		{name: "-c", script: "exec -c -a foo " + helper + "\n", stdout: "foo\n1\n", bash: true},
+		{name: "-c", script: "export NEMOSH_EXEC_MARK=1\nexec -c -a foo " + helper + "\n", stdout: "foo\nempty\n", bash: true},
+		{name: "without -c", script: "export NEMOSH_EXEC_MARK=1\nexec -a foo " + helper + "\n", stdout: "foo\ninherited\n", bash: true},
 		{name: "another letter in bash mode", script: "exec -x; echo \"after $?\"\n", stdout: "after 2\n",
 			stderr: "exec: -x: invalid option\nexec: usage: exec [-cl] [-a name] [command [argument ...]] [redirection ...]", bash: true},
 	} {
@@ -51,7 +51,7 @@ func TestExec_takesBusyboxAndBashOptions(t *testing.T) {
 			}
 			status := rt.RunScript(context.Background(), test.script)
 			got := stdout.String()
-			if test.name != "-c" && strings.Count(got, "\n") == 2 {
+			if strings.Count(test.stdout, "\n") == 1 && strings.Count(got, "\n") == 2 {
 				got = got[:strings.IndexByte(got, '\n')+1]
 			}
 			if got != test.stdout || status != test.status || !strings.Contains(stderr.String(), test.stderr) {
@@ -61,13 +61,23 @@ func TestExec_takesBusyboxAndBashOptions(t *testing.T) {
 	}
 }
 
-// TestExecHelperProcess is the program exec runs above: it says its argv[0] and how many
-// variables it was given. It answers to its arguments rather than to a variable, since -c
-// leaves it none.
+// TestExecHelperProcess is the program exec runs above: it says its argv[0], and whether what the
+// shell exported reached it, a variable of the test's and PATH. It answers to its arguments
+// rather than to a variable, since -c leaves it none.
+//
+// It counted the variables it was given, and wanted 1: SYSTEMROOT, which os/exec puts back on
+// Windows because a program cannot start without it. The windows-11-arm runner gave it 2, so -c
+// is asserted by what it promises, that the shell's variables are gone, and not by what Windows
+// adds.
 func TestExecHelperProcess(t *testing.T) {
 	for index, arg := range os.Args {
 		if arg == "--" && index+1 < len(os.Args) && os.Args[index+1] == "exec-argv0" {
-			os.Stdout.WriteString(os.Args[0] + "\n" + strconv.Itoa(len(os.Environ())) + "\n")
+			environment := "empty"
+			_, marked := os.LookupEnv("NEMOSH_EXEC_MARK")
+			if _, path := os.LookupEnv("PATH"); marked || path {
+				environment = "inherited"
+			}
+			os.Stdout.WriteString(os.Args[0] + "\n" + environment + "\n")
 			os.Exit(0)
 		}
 	}
