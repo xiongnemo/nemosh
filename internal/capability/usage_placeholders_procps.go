@@ -109,6 +109,18 @@ var valuePlaceholderTableProcps = [...]placeholderRow{
 	{"xargsarg-file", "FILE"},
 	{"mktempp", "DIR"},
 	{"mktempsuffix", "SUFFIX"},
+	// busybox's long names for wget's letters, and the POST ones.
+	{"wgetY", "on|off"},
+	{"wgett", "TRIES"},
+	{"wgetoutput-document", "FILE"},
+	{"wgetoutput-file", "LOGFILE"},
+	{"wgetdirectory-prefix", "DIR"},
+	{"wgetproxy", "on|off"},
+	{"wgetuser-agent", "AGENT"},
+	{"wgettimeout", "SECONDS"},
+	{"wgettries", "TRIES"},
+	{"wgetpost-data", "STRING"},
+	{"wgetpost-file", "FILE"},
 	// busybox's make, and the other name for it.
 	{"makej", "JOBS"},
 	{"makef", "FILE"},

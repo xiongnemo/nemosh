@@ -108,6 +108,12 @@ patch number is the commits since that tag.
   does too, `-K`, which quits on ^C with status 2, `-r` for `-R`, and `-i`, which ignores
   case unless the pattern has a capital. `less -F` with a text that fits writes it without
   taking the screen at all, where it entered and left the alternate screen first.
+- **`wget URL` wrote over a file that was there**, without a word. It is left as it is, and wget
+  fails with `File exists`, as busybox-w32's does; `-O` still writes over, unless `-nc` is given.
+- **`wget --post-data`, `--post-file`, `-t` and the long names were unknown options.** They are
+  busybox's. A download that breaks off is asked for again from where it stopped, twenty times or
+  `-t`'s; it failed at the first. Options may follow the URL, and `-qO FILE` reads FILE as `-O FILE`
+  does. `--no-check-certificate` says why it is not taken, and how to trust a server of your own.
 - **`sha256sum -c --quiet`, `--status` and `--ignore-missing` were unknown options**, in all
   the checksum family. They are GNU's, which busybox's has not: `--quiet` leaves out the OK
   lines, `--ignore-missing` passes over a file that is not there, and a list in which nothing

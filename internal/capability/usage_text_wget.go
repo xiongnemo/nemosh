@@ -1,0 +1,45 @@
+package capability
+
+// wgetUsage is the help of wget, whose options are busybox's letters and its long names for them.
+func wgetUsage() Usage {
+	return Usage{Summary: "Fetch a URL over HTTP or HTTPS.", Operands: "URL...",
+		Options: map[string]string{
+			"O":                   "write here, over what is there; - is stdout",
+			"P":                   "save into this directory",
+			"U":                   "the User-Agent to send",
+			"T":                   "give up after this many seconds without an answer, 900 unless this says",
+			"t":                   "ask again this many times for a download that breaks off, 20 unless this says and for ever for 0",
+			"q":                   "quieter",
+			"S":                   "print the server's status line and headers",
+			"c":                   "continue a file that is there, asking for the rest",
+			"o":                   "write the messages to this file",
+			"Y":                   "off is not to use the environment's proxy",
+			"n":                   "-nc is --no-clobber and -nv --no-verbose; -nH and -np are accepted",
+			"header":              "send this header; repeatable",
+			"post-data":           "send this with a POST",
+			"post-file":           "send this file with a POST; - is stdin",
+			"spider":              "ask whether the URL is there and download nothing",
+			"no-cache":            "ask a cache on the way to fetch it anew",
+			"no-verbose":          "draw no progress meter",
+			"no-clobber":          "leave a file that is there as it is, one -O names too",
+			"continue":            "the same as -c",
+			"quiet":               "the same as -q",
+			"server-response":     "the same as -S",
+			"output-document":     "the same as -O",
+			"output-file":         "the same as -o",
+			"directory-prefix":    "the same as -P",
+			"proxy":               "the same as -Y",
+			"user-agent":          "the same as -U",
+			"timeout":             "the same as -T",
+			"tries":               "the same as -t",
+			"passive-ftp":         "accepted: there is no ftp here but ftpget's",
+			"no-host-directories": "accepted: a site is never fetched whole",
+			"no-parent":           "accepted: a site is never fetched whole",
+		},
+		Notes: []string{
+			"TLS is native, so unlike busybox this needs no ssl_client helper. A certificate is always verified, and --no-check-certificate is refused: give Windows the CA's instead, certutil -user -addstore Root ca.crt.",
+			"Without -O the name comes from the URL, checked the way an archive entry's is, and a file that is there is not written over: File exists.",
+			"A 4xx or 5xx is a failed download rather than a file whose contents are the error page.",
+			"A POST is sent once, however -t is set, and becomes a GET where a 301, 302 or 303 sends it elsewhere.",
+		}}
+}

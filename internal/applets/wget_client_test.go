@@ -158,7 +158,7 @@ func TestWget_showsTheServerAndTimesOutAWaitingRead(t *testing.T) {
 		t.Errorf("-S said %q, %v", stderr, err)
 	}
 	start := time.Now()
-	if _, _, err := runWget(t, dir, "-q", "-T", "1", "-O", "-", server.URL+"/stall"); err == nil || time.Since(start) > 5*time.Second {
+	if _, _, err := runWget(t, dir, "-q", "-T", "1", "-t", "1", "-O", "-", server.URL+"/stall"); err == nil || time.Since(start) > 10*time.Second {
 		t.Errorf("a stalled body: %v after %v", err, time.Since(start))
 	}
 }

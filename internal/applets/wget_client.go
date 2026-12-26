@@ -55,6 +55,9 @@ func (r wgetRequest) get(ctx context.Context, address string, heads io.Writer) (
 		// --spider asks whether the URL is there, not for its contents, so it is a HEAD.
 		method = "HEAD"
 	}
+	if r.posting {
+		method = "POST"
+	}
 	authorization := ""
 	requested := location
 	for redirects := 0; ; redirects++ {
@@ -89,7 +92,9 @@ func (r wgetRequest) get(ctx context.Context, address string, heads io.Writer) (
 		if next.Host != location.Host {
 			authorization = ""
 		}
-		if fetched.status == 303 {
+		if fetched.status == 303 || method == "POST" && fetched.status < 303 {
+			// A POST answered with where to look is not sent there too, as GNU's wget and curl
+			// have it; busybox's sends it again.
 			method = "GET"
 		}
 		location = next
@@ -170,6 +175,12 @@ func (r wgetRequest) writeRequest(conn io.Writer, method, target, host string, e
 		// -c's, as busybox sends it; a Range the user gave replaces it, below.
 		fields = append(fields, fmt.Sprintf("Range: bytes=%d-", r.rangeFrom))
 	}
+	if r.noCache {
+		fields = append(fields, "Cache-Control: no-cache", "Pragma: no-cache")
+	}
+	if method == "POST" {
+		fields = append(fields, "Content-Type: application/x-www-form-urlencoded", fmt.Sprintf("Content-Length: %d", len(r.body)))
+	}
 	// After the User-Agent, so `--header 'User-Agent: x'` wins over -U rather than being
 	// silently dropped: the more specific spelling is the later one.
 	for _, header := range r.headers {
@@ -192,6 +203,9 @@ func (r wgetRequest) writeRequest(conn io.Writer, method, target, host string, e
 		request.WriteString(field + "\r\n")
 	}
 	request.WriteString("\r\n")
+	if method == "POST" {
+		request.Write(r.body)
+	}
 	_, err := io.WriteString(conn, request.String())
 	return err
 }

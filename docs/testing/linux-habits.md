@@ -21,9 +21,9 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 108  |
+| works   | 109  |
 | partial | 11   |
-| refused | 6    |
+| refused | 7    |
 | missing | 13   |
 
 ## Existing commands
@@ -109,6 +109,8 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `md5sum -c`, `sha256sum`, `base64 -d`, `xxd -r`, `od -c`, `strings -n 8` | works | |
 | `sha256sum -c --quiet`, `--status`, `--ignore-missing`, `sha256sum --check` | works | GNU's, which busybox's lacks; until 2026-12-27 unknown options |
 | `wget -qO- URL` | works | |
+| `wget --post-data=a=1 URL`, `--post-file`, `-t 3`, `-nc`, `--output-document=f`, `wget URL -O f` | works | busybox's; until 2026-12-27 unknown options |
+| `wget --no-check-certificate` | refused | with the reason, and how to trust the server's CA |
 | `wget -c`, `wget -o log` | works | the rest asked for with a `Range`, as busybox's; until 2026-12-27 accepted and ignored |
 | `nc -zv HOST PORT` | works | netcat-openbsd's |
 | `nc -l -p 8080` | partial | 127.0.0.1 only, one connection |

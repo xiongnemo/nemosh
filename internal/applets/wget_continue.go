@@ -50,6 +50,10 @@ func (r wgetRequest) downloadFlag(fetched *wgetFetched, stderr io.Writer) int {
 		}
 		fmt.Fprintln(stderr, "wget: restart failed")
 	}
+	if r.exclusive && !r.resume && !r.begun {
+		// A file that is there is left as it is, busybox's O_EXCL: `File exists`.
+		return os.O_WRONLY | os.O_CREATE | os.O_EXCL
+	}
 	return os.O_WRONLY | os.O_CREATE | os.O_TRUNC
 }
 

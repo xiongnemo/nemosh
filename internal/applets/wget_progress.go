@@ -102,9 +102,9 @@ func (p *wgetProgress) update() bool {
 }
 
 // withMeter is where a body goes: dest, with the meter beside it when stderr is a console and
-// -q was not given. finish ends the meter's line.
+// neither -q nor -nv was given. finish ends the meter's line.
 func (r wgetRequest) withMeter(dest, stderr io.Writer, name string, fetched *wgetFetched) (io.Writer, func()) {
-	if r.quiet || !stdoutIsTerminal(stderr) {
+	if r.quiet || r.terse || !stdoutIsTerminal(stderr) {
 		return dest, func() {}
 	}
 	// busybox's curfile is the last path element of the file it saves to.

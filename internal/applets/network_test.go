@@ -410,6 +410,7 @@ func TestWget_readsItsLongOptions(t *testing.T) {
 		rest    []string
 		headers []string
 		spider  bool
+		strict  bool
 	}{
 		{name: "detached", args: []string{"--header", "A: b", "URL"}, rest: []string{"URL"}, headers: []string{"A: b"}},
 		{name: "attached", args: []string{"--header=A: b", "URL"}, rest: []string{"URL"}, headers: []string{"A: b"}},
@@ -421,11 +422,21 @@ func TestWget_readsItsLongOptions(t *testing.T) {
 		// something shaped like a long option.
 		{name: "a value that looks like an option", args: []string{"-U", "--spider", "URL"},
 			rest: []string{"-U", "--spider", "URL"}},
-		{name: "after the operand", args: []string{"URL", "--spider"}, rest: []string{"URL", "--spider"}},
+		{name: "after the operand", args: []string{"URL", "--spider"}, rest: []string{"URL"}, spider: true},
+		{name: "after the operand, in order", args: []string{"URL", "--spider"}, rest: []string{"URL", "--spider"}, strict: true},
+		{name: "a value after letters", args: []string{"-qU", "--spider", "URL"}, rest: []string{"-qU", "--spider", "URL"}},
 		{name: "after a double dash", args: []string{"--", "--spider"}, rest: []string{"--", "--spider"}},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			rest, headers, spider, err := wgetLongOptions(test.args)
+			var headers []string
+			spider := false
+			rest, err := wgetLongOptions(test.args, !test.strict, func(name, value string) error {
+				if name == "header" {
+					headers = append(headers, value)
+				}
+				spider = spider || name == "spider"
+				return nil
+			})
 			if err != nil {
 				t.Fatalf("wgetLongOptions(%q): %v", test.args, err)
 			}
@@ -444,7 +455,7 @@ func TestWget_readsItsLongOptions(t *testing.T) {
 
 func TestWget_refusesALongOptionItDoesNotHave(t *testing.T) {
 	for _, args := range [][]string{{"--mirror", "URL"}, {"--header"}} {
-		if _, _, _, err := wgetLongOptions(args); err == nil {
+		if _, err := wgetLongOptions(args, true, func(string, string) error { return nil }); err == nil {
 			t.Errorf("wgetLongOptions(%q) was accepted", args)
 		}
 	}
