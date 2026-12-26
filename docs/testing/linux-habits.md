@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 98   |
+| works   | 99   |
 | partial | 10   |
 | refused | 6    |
 | missing | 13   |
@@ -38,6 +38,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `grep -z`, `grep -b` | works | GNU's --null-data and --byte-offset |
 | `zgrep`, `zegrep`, `zfgrep` | works | gzip, bzip2 and xz by their magic, plain files as they are |
 | `find -name -mtime +7 -delete`, `-type f -size +100M`, `-maxdepth -iname`, `-newer`, `-perm`, `-print0`, `-empty`, `-mmin`, `-regex` | works | |
+| `find -newermt '2024-01-01'`, `-newerXY FILE`, `-anewer`, `-cnewer`, `find -ls` | works | GNU's, which busybox's lacks; c and B the creation time; until 2026-12-27 `unrecognized` |
 | `find -user NAME`, `-group`, `-uid`, `-gid` | works | NAME as `ls -l` prints the owner |
 | `find -printf '%T@ %p\n'`, `'%s %P\n'` and GNU's other directives | works | `%F %S %Z` refused |
 | `pgrep -f`, `pkill -f` | works | a command line Windows will not show is matched by the name |

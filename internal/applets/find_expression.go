@@ -80,6 +80,8 @@ type findRun struct {
 	pruned bool
 	// volumes are the PATHs' volumes, which -xdev keeps the walk on.
 	volumes []uint64
+	// listWidths are -ls's columns as wide as they have needed to be; see findList.
+	listWidths *[6]int
 }
 
 // evaluate applies the expression to one entry, and reports whether the walk

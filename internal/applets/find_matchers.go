@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"time"
 )
 
 // The tests themselves: one type per predicate, each answering for one entry.
@@ -117,16 +116,6 @@ func (n findSize) eval(c findCandidate, _ *findRun) bool {
 	// N*unit instead; the divergence is recorded in docs/support-matrix.md.
 	units := (info.Size() + n.unit - 1) / n.unit
 	return compareFindCount(n.comparison, units, n.count)
-}
-
-type findNewer struct{ than time.Time }
-
-func (n findNewer) eval(c findCandidate, _ *findRun) bool {
-	info, err := c.info()
-	if err != nil {
-		return false
-	}
-	return info.ModTime().After(n.than)
 }
 
 // findEmpty is true for a zero-length file and for a directory with no entries,

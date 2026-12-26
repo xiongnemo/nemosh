@@ -2,7 +2,6 @@ package applets
 
 import (
 	"fmt"
-	"os"
 	"path"
 	"strconv"
 	"strings"
@@ -48,8 +47,11 @@ func (p *findParser) parsePredicate() (findNode, error) {
 		return p.sizePredicate(operand)
 	case "-mtime", "-atime", "-ctime", "-mmin", "-amin", "-cmin":
 		return p.timePredicate(operand)
-	case "-newer":
+	case "-newer", "-anewer", "-cnewer":
 		return p.newerPredicate(operand)
+	case "-ls":
+		p.hasAction = true
+		return findList{umask: processFileModeMask(p.view)}, nil
 	case "-perm":
 		return p.permPredicate(operand)
 	case "-inum":
@@ -93,6 +95,10 @@ func (p *findParser) parsePredicate() (findNode, error) {
 		// in it, so `find d -delete` empties it before removing it. See find_exec.go.
 		p.hasAction, p.expression.depthFirst = true, true
 		return findDelete{}, nil
+	}
+	if strings.HasPrefix(operand, "-newer") {
+		// GNU's -newerXY, which newerPredicate refuses when XY is not one.
+		return p.newerPredicate(operand)
 	}
 	return nil, fmt.Errorf("unrecognized: %s", operand)
 }
@@ -168,25 +174,6 @@ func (p *findParser) sizePredicate(operand string) (findNode, error) {
 		return nil, fmt.Errorf("invalid number '%s'", value)
 	}
 	return findSize{comparison: comparison, count: count, unit: unit}, nil
-}
-
-// -newer is resolved at parse time: the operand is a path, so a missing one is
-// an expression error rather than a per-entry failure repeated for every file.
-func (p *findParser) newerPredicate(operand string) (findNode, error) {
-	name, err := p.argument(operand)
-	if err != nil {
-		return nil, err
-	}
-	// busybox's xstat: `can't stat 'f'`, as nemosh says it. It was the name bare.
-	host, err := resolveHostPath(p.view, name)
-	if err != nil {
-		return nil, cannotStat(name, err)
-	}
-	info, err := os.Stat(host)
-	if err != nil {
-		return nil, cannotStat(name, err)
-	}
-	return findNewer{than: info.ModTime()}, nil
 }
 
 // -maxdepth and -mindepth are global options rather than tests: they bound the
