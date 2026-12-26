@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 148  |
+| works   | 150  |
 | partial | 11   |
 | refused | 8    |
 | missing | 10   |
@@ -143,6 +143,8 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `split -n 4 big`, `split -n l/4`, `split -n r/4`, `split -d -l 1000`, `split --additional-suffix=.csv` | works | GNU's, as coreutils 9.7 splits; until 2026-12-27 unknown options |
 | `mktemp --suffix=.json`, `mktemp tmp.XXXXXX.txt`, `mktemp --tmpdir`; `cat -s` | works | GNU's, which busybox's lacks; until 2026-12-27 an unknown option, a template refused, and `-s` unknown |
 | `realpath --relative-to=DIR` | works | GNU's options |
+| `chown -R "$USER" dir`, `chown nemo:nemo f`, `chgrp users f` | works | who owns a file is Windows' owner; giving one away takes an administrator's session, as root on Linux; until 2026-12-27 missing |
+| `getconf _NPROCESSORS_ONLN`, `getconf PAGESIZE`, `getconf LONG_BIT`, `locale`, `locale charmap` | works | until 2026-12-27 missing |
 | `stty -icanon -echo min 1 time 0; dd bs=1 count=1; stty sane`, `stty raw`, `stty -ixon` | works | a key at a time; until 2026-12-27 refused |
 | `getopt --options=ab: --long=file: -- "$@"` | works | util-linux's; until 2026-12-27 a value after `=` was an unknown option |
 | `diff -r -x node_modules a b`, `find . -type f,l`, `unzip a.zip` over what is there | works | the last asks; until 2026-12-27 the first two were refused and the file left alone |

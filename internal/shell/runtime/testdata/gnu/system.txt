@@ -1,0 +1,95 @@
+unset LC_ALL LANG LANGUAGE LC_CTYPE LC_TIME; touch f g; mkdir -p d/e; me=$(id -un)
+--- locale
+LANG=
+LANGUAGE=
+LC_CTYPE="POSIX"
+LC_NUMERIC="POSIX"
+LC_TIME="POSIX"
+LC_COLLATE="POSIX"
+LC_MONETARY="POSIX"
+LC_MESSAGES="POSIX"
+LC_PAPER="POSIX"
+LC_NAME="POSIX"
+LC_ADDRESS="POSIX"
+LC_TELEPHONE="POSIX"
+LC_MEASUREMENT="POSIX"
+LC_IDENTIFICATION="POSIX"
+LC_ALL=
+[0]
+--- LANG=C.UTF-8 LC_TIME=C locale | head -n 5
+LANG=C.UTF-8
+LANGUAGE=
+LC_CTYPE="C.UTF-8"
+LC_NUMERIC="C.UTF-8"
+LC_TIME=C
+[0]
+--- LANG=C.UTF-8 LC_ALL=C.UTF-8 locale | tail -n 3
+LC_MEASUREMENT="C.UTF-8"
+LC_IDENTIFICATION="C.UTF-8"
+LC_ALL=C.UTF-8
+[0]
+--- LC_ALL=C.UTF-8 locale charmap; LC_ALL=C.UTF-8 locale -ck charmap; locale decimal_point; locale -k d_fmt
+UTF-8
+LC_CTYPE
+charmap="UTF-8"
+.
+d_fmt="%m/%d/%y"
+[0]
+--- locale nosuch; echo $?
+locale: unknown name "nosuch"
+1
+[0]
+--- getconf PATH; getconf NAME_MAX /; getconf _POSIX_VERSION; getconf CHAR_BIT; getconf PAGESIZE; getconf CLK_TCK; getconf INT_MAX
+/bin:/usr/bin
+255
+200809
+8
+4096
+100
+2147483647
+[0]
+--- getconf FOO; echo $?
+getconf: Unrecognized variable `FOO'
+2
+[0]
+--- getconf -a | grep "^CHAR_BIT "
+CHAR_BIT                           8
+[0]
+--- [ "$(getconf _NPROCESSORS_ONLN)" = "$(nproc)" ]; echo $?
+0
+[0]
+--- chown $me f; echo $?
+0
+[0]
+--- chown -R $me: d; echo $?
+0
+[0]
+--- chown -v $me f | sed "s/$me/ME/g"; chown -vR "$me" d | sed "s/$me/ME/g"; chown -c $me f
+ownership of 'f' retained as ME
+ownership of 'd/e' retained as ME
+ownership of 'd' retained as ME
+[0]
+--- chown nosuchuser f; echo $?
+chown: invalid user: 'nosuchuser'
+1
+[0]
+--- chown $me:nosuchgroup f 2>&1 | sed "s/$me/ME/g"
+chown: invalid group: 'ME:nosuchgroup'
+[0]
+--- chgrp nosuchgroup f; echo $?
+chgrp: invalid group: 'nosuchgroup'
+1
+[0]
+--- chown $me nofile; echo $?; chown -f $me nofile; echo $?
+chown: cannot access 'nofile': No such file or directory
+1
+1
+[0]
+--- chown --reference=f g; echo $?; chgrp --reference=f -v g | sed "s/ as .*//"
+0
+group of 'g' retained
+[0]
+--- chown "" f; echo $?; chown : f; echo $?
+0
+0
+[0]

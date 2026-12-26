@@ -107,6 +107,14 @@ func appletUsageTextDebian() map[string]Usage {
 				"kill $(lsof -t -i:3000) ends what has port 3000, and lsof FILE says why Windows will not delete it.",
 				"FD and DEVICE are -: Windows names no descriptor. Every file a process has open is told only to an administrator's tools, so lsof -p PID by itself is refused. The status is 1 when something asked for is not found.",
 			}},
+		"chown": {Summary: "Give files to another owner, and group.", Operands: "[OWNER][:[GROUP]] FILE...", Options: ownershipOptions(), Notes: ownershipNotes},
+		"chgrp": {Summary: "Give files to another group.", Operands: "GROUP FILE...", Options: ownershipOptions(), Notes: ownershipNotes},
+		"getconf": {Summary: "Print a value of the system's, by its name.", Operands: "NAME [PATH]",
+			Options: map[string]string{"a": "print every name there is a value for", "v": "accepted, and its specification ignored"},
+			Notes:   []string{"_NPROCESSORS_ONLN, PAGESIZE, LONG_BIT, _PHYS_PAGES, ARG_MAX, NAME_MAX, PATH_MAX and the like. Another name is `Unrecognized variable`, status 2, GNU_LIBC_VERSION among them, which is how a script learns this is no glibc."}},
+		"locale": {Summary: "Print the locale the variables come to, or what a name of it is.", Operands: "[NAME]...",
+			Options: map[string]string{"a": "print the locales there are", "m": "print the character maps there are", "k": "print each NAME before its value", "c": "print each NAME's category first"},
+			Notes:   []string{"Characters here are UTF-8 and names are in the order of their bytes whatever LANG and LC_ALL say, which is C.UTF-8: locale charmap is UTF-8."}},
 		"ip": {Summary: "Show the network adapters, their addresses, the routes and the neighbours.", Operands: "[-4|-6] [-br] [-o] [-s] {address|link|route|neigh} [show] [[dev] NAME] | route get ADDRESS",
 			Options: map[string]string{"4": "IPv4 only", "6": "IPv6 only; with route, the IPv6 routes",
 				"o": "each record on one line, its lines joined by \\", "brief": "one line an adapter, as -br is", "s": "what each adapter has counted, in and out"},
@@ -149,3 +157,13 @@ func appletUsageTextDebian() map[string]Usage {
 				"Threads are {name}, folded even under -p, Windows' having no tid to show here; a USER is refused, ps -u lists what a user runs.",
 			}}}
 }
+
+func ownershipOptions() map[string]string {
+	return map[string]string{"R": "go through directories", "h": "change a link itself, and not what it names", "v": "say of each file what was done",
+		"c": "say only what was changed", "f": "say nothing of what cannot be changed", "H": "accepted", "L": "accepted: links met on the way are not followed", "P": "accepted",
+		"reference": "=FILE: as this file is, in place of a name", "dereference": "change what a link names, which is done anyway",
+		"preserve-root": "refuse all of a drive with -R, which is done anyway", "no-preserve-root": "do not"}
+}
+
+var ownershipNotes = []string{"root, and 0, is the Administrators group, whose files ls -l shows as root's; this session's account is itself; and any other name is one Windows knows, DOMAIN\\USER too.",
+	"Windows lets an ordinary session keep a file or take one it may, and only an administrator's give one away; the rest is Operation not permitted."}

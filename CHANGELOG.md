@@ -12,6 +12,8 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`chown`, `chgrp`, `getconf` and `locale`**, Debian's: a file's owner on Windows is set and shown, and a
+  script's `getconf _NPROCESSORS_ONLN` and `locale charmap` are answered.
 - **`exec prog >log 2>&1` writes to log.** The redirections of an `exec` with a command were passed over.
   One whose command is not there runs the EXIT trap, and leaves a session open.
 - **`set -v`** writes a script's lines as they run, in the order both references read them.
