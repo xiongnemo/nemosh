@@ -4,16 +4,15 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"strings"
 	"time"
 
 	"github.com/xiongnemo/nemosh/internal/netio"
 )
 
-// nc, whois and ssl_client: the three that speak a socket directly.
+// nc and ssl_client, which speak a socket directly, as whois does; see whois.go.
 //
-// nc connects or listens and pipes bytes; whois is one query on port 43;
-// ssl_client is a TLS pipe. All three speak through internal/netio, so none needs
+// nc connects or listens and pipes bytes;
+// ssl_client is a TLS pipe. Both speak through internal/netio, so neither needs
 // a helper binary -- which is why nemosh's own wget does not use ssl_client the
 // way busybox's must.
 
@@ -136,66 +135,6 @@ func pipeConnection(ctx context.Context, connection netio.Conn, stdin io.Reader,
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-}
-
-func newWhoisApplet() Applet {
-	return simpleApplet{name: "whois", runContext: func(ctx context.Context, args []string, _ io.Reader, stdout, _ io.Writer) error {
-		options, operands, err := parseAppletOptions(ctx, args, "i", "hp")
-		if err != nil {
-			return err
-		}
-		if len(operands) == 0 {
-			return fmt.Errorf("a name to look up is required")
-		}
-		server, port := options.value('h'), options.value('p')
-		if port == "" {
-			port = "43"
-		}
-		for _, name := range operands {
-			if err := queryWhois(ctx, name, server, port, stdout); err != nil {
-				return err
-			}
-		}
-		return nil
-	}}
-}
-
-// queryWhois asks one server. The protocol is one line in, everything back, close.
-//
-// The server defaults by top-level domain rather than to one registry, because
-// there is no single server that answers for every name and IANA's own referral
-// is the only general starting point.
-func queryWhois(ctx context.Context, name, server, port string, stdout io.Writer) error {
-	if server == "" {
-		server = whoisServerFor(name)
-	}
-	connection, err := netio.Dial(ctx, server, port, netcatDialTimeout)
-	if err != nil {
-		return fmt.Errorf("cannot reach %s: %v", netio.JoinHostPort(server, port), err)
-	}
-	defer connection.Close()
-	if _, err := fmt.Fprintf(connection, "%s\r\n", name); err != nil {
-		return err
-	}
-	_, err = io.Copy(stdout, connection)
-	return err
-}
-
-// whoisServerFor picks a server from the name's last label. IANA answers for
-// anything unrecognised, and its answer includes the referral for that registry.
-func whoisServerFor(name string) string {
-	known := map[string]string{
-		"com": "whois.verisign-grs.com", "net": "whois.verisign-grs.com",
-		"org": "whois.pir.org", "io": "whois.nic.io", "dev": "whois.nic.google",
-		"uk": "whois.nic.uk", "cn": "whois.cnnic.cn", "jp": "whois.jprs.jp",
-		"de": "whois.denic.de", "info": "whois.afilias.net",
-	}
-	if index := strings.LastIndex(name, "."); index >= 0 {
-		if server, found := known[strings.ToLower(name[index+1:])]; found {
-			return server
-		}
-	}
-	return "whois.iana.org"
 }
 
 // newSslClientApplet is a TLS pipe: connect, negotiate, then copy both ways.

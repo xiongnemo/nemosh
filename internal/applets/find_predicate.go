@@ -60,6 +60,8 @@ func (p *findParser) parsePredicate() (findNode, error) {
 		return p.samefilePredicate(operand)
 	case "-links":
 		return p.linksPredicate(operand)
+	case "-fstype":
+		return p.filesystemPredicate(operand)
 	case "-user", "-group", "-uid", "-gid":
 		return p.ownerPredicate(operand)
 	case "-executable":

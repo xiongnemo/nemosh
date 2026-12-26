@@ -9,9 +9,8 @@ import (
 // expression is: its escapes, \a \b \c \f \n \r \t \v \\ and \NNN, become what they stand for,
 // and each directive, %p and the rest with a width and a precision, a part to fill in for each
 // entry; see find_printf_eval.go. An escape or a directive GNU does not know is written as it
-// is, with GNU's warning, as GNU's is. Three it knows are refused, before the walk: %F, the file
-// system's type, %S, how sparse a file is, and %Z, its SELinux context, none of which this find
-// can say.
+// is, with GNU's warning, as GNU's is. Two it knows are refused, before the walk: %S, how sparse
+// a file is, and %Z, its SELinux context, neither of which this find can say.
 
 // findFormatPart is a run of text, a directive, or \c, which ends the entry's output.
 type findFormatPart struct {
@@ -26,7 +25,7 @@ type findFormatPart struct {
 }
 
 // findPrintfVerbs are the directives an entry fills in.
-const findPrintfVerbs = "pfhPHdyYskbmMugUGnilDtac"
+const findPrintfVerbs = "pfhPHdyYskbmMugUGnilDtacF"
 
 func (p *findParser) printfPredicate(operand string) (findNode, error) {
 	format, err := p.argument(operand)
@@ -97,7 +96,7 @@ func parseFindFormat(format string) (parts []findFormatPart, warnings []string, 
 				add(part)
 			case strings.IndexByte(findPrintfVerbs, part.verb) >= 0:
 				add(part)
-			case strings.IndexByte("FSZ", part.verb) >= 0:
+			case strings.IndexByte("SZ", part.verb) >= 0:
 				return nil, nil, fmt.Errorf("-printf: %%%c is not something this find can say", part.verb)
 			default:
 				warnings = append(warnings, fmt.Sprintf("warning: unrecognized format directive `%%%c'", part.verb))

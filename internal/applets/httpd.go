@@ -36,12 +36,22 @@ import (
 
 func newHttpdApplet() Applet {
 	return simpleApplet{name: "httpd", runContext: func(ctx context.Context, args []string, _ io.Reader, stdout, stderr io.Writer) error {
-		options, operands, err := parseAppletOptions(ctx, args, "fv", "pha")
+		options, operands, err := parseAppletOptions(ctx, args, "fv", "phade")
 		if err != nil {
 			return err
 		}
 		if len(operands) > 0 {
 			return fmt.Errorf("extra operand '%s'", operands[0])
+		}
+		// busybox's two other uses: a string decoded from a URL, or encoded for a page. Neither
+		// ends its line, so the answer is the string and nothing else.
+		if options.has('d') {
+			_, err := io.WriteString(stdout, httpdDecode(options.value('d')))
+			return err
+		}
+		if options.has('e') {
+			_, err := io.WriteString(stdout, httpdEncode(options.value('e')))
+			return err
 		}
 		home := options.value('h')
 		if home == "" {
@@ -60,6 +70,37 @@ func newHttpdApplet() Applet {
 		}
 		return serveHTTP(ctx, root, address, options.has('v'), stdout, stderr)
 	}}
+}
+
+// httpdDecode is text with %XX the byte it names and + a blank. A % that names none is itself.
+func httpdDecode(text string) string {
+	var out strings.Builder
+	for index := 0; index < len(text); index++ {
+		char := text[index]
+		if char == '+' {
+			char = ' '
+		} else if char == '%' && index+2 < len(text) {
+			if value, err := strconv.ParseUint(text[index+1:index+3], 16, 8); err == nil {
+				char = byte(value)
+				index += 2
+			}
+		}
+		out.WriteByte(char)
+	}
+	return out.String()
+}
+
+// httpdEncode is text with every byte but a letter or a digit as a character reference.
+func httpdEncode(text string) string {
+	var out strings.Builder
+	for index := 0; index < len(text); index++ {
+		if char := text[index]; isWordByte(char) && char != '_' {
+			out.WriteByte(char)
+		} else {
+			fmt.Fprintf(&out, "&#%d;", char)
+		}
+	}
+	return out.String()
 }
 
 // httpdAddress builds the bind address. The default host is loopback, and -a is

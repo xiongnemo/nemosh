@@ -150,45 +150,6 @@ func TestNc_reportsAnAddressItCannotBind(t *testing.T) {
 	}
 }
 
-// whois' server table, which is data and therefore worth walking rather than
-// spot-checking. The default matters: IANA's answer names the registry to ask
-// next, so an unrecognised suffix is still useful.
-func TestWhoisServerFor_choosesFromTheLastLabel(t *testing.T) {
-	for _, test := range []struct{ name, want string }{
-		{name: "example.com", want: "whois.verisign-grs.com"},
-		{name: "example.net", want: "whois.verisign-grs.com"},
-		{name: "example.org", want: "whois.pir.org"},
-		{name: "example.io", want: "whois.nic.io"},
-		{name: "example.dev", want: "whois.nic.google"},
-		{name: "example.uk", want: "whois.nic.uk"},
-		{name: "example.cn", want: "whois.cnnic.cn"},
-		{name: "example.jp", want: "whois.jprs.jp"},
-		{name: "example.de", want: "whois.denic.de"},
-		{name: "example.info", want: "whois.afilias.net"},
-		// Case does not matter in a domain name.
-		{name: "EXAMPLE.COM", want: "whois.verisign-grs.com"},
-		{name: "Example.Org", want: "whois.pir.org"},
-		// A subdomain is still chosen by its *last* label.
-		{name: "a.b.c.example.com", want: "whois.verisign-grs.com"},
-		// Anything unrecognised goes to IANA, whose reply carries the referral.
-		{name: "example.zzz", want: "whois.iana.org"},
-		{name: "example", want: "whois.iana.org"},
-		{name: "", want: "whois.iana.org"},
-		// An IP address has no suffix to key on, so IANA again -- and its answer
-		// for an address names the regional registry.
-		{name: "8.8.8.8", want: "whois.iana.org"},
-		// A trailing dot leaves an empty last label, which must not match anything
-		// by accident.
-		{name: "example.com.", want: "whois.iana.org"},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			if got := whoisServerFor(test.name); got != test.want {
-				t.Fatalf("whoisServerFor(%q) = %q, want %q", test.name, got, test.want)
-			}
-		})
-	}
-}
-
 // whois with no name to look up is an error, and -h with an unreachable server is
 // reported rather than hung on.
 func TestWhois_reportsWhatItCannotDo(t *testing.T) {
@@ -223,7 +184,7 @@ func TestWhois_queriesEveryNameGiven(t *testing.T) {
 			}
 			line, _ := bufio.NewReader(connection).ReadString('\n')
 			asked <- strings.TrimRight(line, "\r\n")
-			fmt.Fprintf(connection, "answer for %s\n", strings.TrimRight(line, "\r\n"))
+			fmt.Fprintf(connection, "domain: answer for %s\n", strings.TrimRight(line, "\r\n"))
 			connection.Close()
 		}
 	}()

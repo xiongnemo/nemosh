@@ -172,7 +172,7 @@ var commands = []Command{
 	{Name: "nc", Short: "lpwzv", ValueShort: "pw", Operand: AnyPath},
 	{Name: "whois", Short: "ihp", ValueShort: "hp", Operand: AnyPath},
 	{Name: "ssl_client", Short: "ensh", ValueShort: "nsh", Operand: AnyPath},
-	{Name: "httpd", Short: "fvpha", ValueShort: "pha", Operand: Directory},
+	{Name: "httpd", Short: "fvphade", ValueShort: "phade", Operand: Directory},
 	{Name: "ftpget", Short: "cvupP", ValueShort: "upP", Operand: AnyPath},
 	{Name: "ftpput", Short: "cvupP", ValueShort: "upP", Operand: AnyPath},
 	{Name: "seq", Short: "wsf", ValueShort: "sf", Long: []string{"equal-width", "format", "separator"}, ValueLong: []string{"format", "separator"}, Operand: AnyPath},

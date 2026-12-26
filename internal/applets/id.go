@@ -30,11 +30,16 @@ func newIDApplet() Applet {
 		if options.has('r') && !options.has('u') && !options.has('g') && !options.has('G') {
 			return fmt.Errorf("-r: needs one of -u, -g or -G to say which id")
 		}
-		if len(operands) > 0 {
-			return fmt.Errorf("%s: this build reports only the current user", operands[0])
+		if len(operands) > 1 {
+			return fmt.Errorf("extra operand '%s'", operands[1])
 		}
-
 		identity := currentIdentity()
+		if len(operands) == 1 {
+			var known bool
+			if identity, known = namedIdentity(operands[0]); !known {
+				return fmt.Errorf("unknown user %s", operands[0])
+			}
+		}
 		wantName := options.has('n')
 		switch {
 		case options.has('u'):
@@ -88,6 +93,25 @@ func currentIdentity() processIdentity {
 	}
 	uid := currentUserID()
 	return processIdentity{uid: uid, gid: uid, user: name, group: name}
+}
+
+// namedIdentity is a user's, for the two busybox-w32's passwd has: root, and the account this
+// session runs as, elevated or not. An account's name is the same in any case, as Windows has it.
+func namedIdentity(name string) (processIdentity, bool) {
+	account := accountName()
+	switch {
+	case name == rootUserName:
+		return processIdentity{user: rootUserName, group: rootUserName}, true
+	case account != "" && strings.EqualFold(name, account):
+		return processIdentity{uid: defaultWindowsUID, gid: defaultWindowsUID, user: account, group: account}, true
+	}
+	return processIdentity{}, false
+}
+
+// KnownUser is whether name is a user id knows, for the shell's ~user.
+func KnownUser(name string) bool {
+	_, known := namedIdentity(name)
+	return known
 }
 
 // CurrentUserName is the name belonging to this process's identity, or empty

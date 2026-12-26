@@ -1,6 +1,12 @@
 package runtime
 
-import "strings"
+import (
+	"path/filepath"
+	"strings"
+
+	"github.com/xiongnemo/nemosh/internal/applets"
+	"golang.org/x/sys/windows"
+)
 
 // Tilde expansion (POSIX 2.6.1), done on a word's parts before anything else in it expands.
 //
@@ -118,8 +124,8 @@ func (r Runtime) tildeLiteral(text string, leading bool, equals int, colons, las
 // tildePrefix reads the tilde-prefix at the start of text: the directory it names, and how
 // long it is. It ends at the first `/`, or `:` in an assignment; one that reaches the end of
 // the text ends there only when the word does too. `~` alone is the home directory and the
-// stack forms are directoryTildeTarget's. A user name is left as written, as support-matrix.md
-// records.
+// stack forms are directoryTildeTarget's. A user's is userHome's, and a name that is no user's is
+// left as written.
 func (r Runtime) tildePrefix(text string, assignment, last bool) (string, int, bool) {
 	stops := "/"
 	if assignment {
@@ -137,7 +143,24 @@ func (r Runtime) tildePrefix(text string, assignment, last bool) (string, int, b
 		return r.homeDirectory(), end, true
 	}
 	directory, ok := r.directoryTildeTarget(reference)
+	if !ok {
+		directory, ok = userHome(reference)
+	}
 	return directory, end, ok
+}
+
+// userHome is `~NAME`, for the users `id` knows: this session's account, and root, who has the same
+// one, as busybox-w32's passwd has them. It is the profile directory Windows gives the account,
+// whatever HOME says. It was left as written.
+func userHome(name string) (string, bool) {
+	if !applets.KnownUser(name) {
+		return "", false
+	}
+	home, err := windows.GetCurrentProcessToken().GetUserProfileDirectory()
+	if err != nil {
+		return "", false
+	}
+	return filepath.ToSlash(home), true
 }
 
 // homeDirectory is what `~` names: HOME, even empty, or USERPROFILE when HOME is not set.

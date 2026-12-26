@@ -144,10 +144,10 @@ func TestFind_refusesAnUnsupportedExpression_beforeWritingAnything(t *testing.T)
 	}{
 		{name: "an unknown predicate", args: []string{".", "-nosuchpred"}, wantWord: "-nosuchpred"},
 		// -mtime held this slot until 2026-08-22, when it was implemented, -perm until
-		// 2026-10-02, and -ok until 2026-10-05, when -exec came with it. -fstype is one
-		// neither find has. The case is about the refusal, not about which operand
-		// carries it.
-		{name: "a predicate busybox has but this does not", args: []string{".", "-fstype", "ntfs"}, wantWord: "-fstype"},
+		// 2026-10-02, -ok until 2026-10-05, when -exec came with it, and -fstype until
+		// 2026-12-27. -context is one neither find has. The case is about the refusal, not
+		// about which operand carries it.
+		{name: "a predicate neither find has", args: []string{".", "-context", "x"}, wantWord: "-context"},
 		{name: "name without its pattern", args: []string{".", "-name"}, wantWord: "-name"},
 		{name: "type without its letter", args: []string{".", "-type"}, wantWord: "-type"},
 		{name: "a type letter that is not supported", args: []string{".", "-type", "s"}, wantWord: "type"},

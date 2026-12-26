@@ -118,9 +118,8 @@ func newLognameApplet() Applet {
 // groups lists the groups a user belongs to.
 //
 // Windows has no group in the Unix sense, so this answers the single name the identity
-// model here already uses -- the one `id -gn` gives, for the reason id.go sets out. A user
-// other than this one cannot be looked up, so naming one is refused rather than answered
-// with this session's groups, which would be a wrong answer that looked right.
+// model here already uses -- the one `id -gn` gives, for the reason id.go sets out -- for the users
+// id knows; see namedIdentity.
 func newGroupsApplet() Applet {
 	return simpleApplet{name: "groups", runContext: func(ctx context.Context, args []string, _ io.Reader, stdout, _ io.Writer) error {
 		_, operands, err := parseAppletOptions(ctx, args, "", "")
@@ -131,8 +130,11 @@ func newGroupsApplet() Applet {
 			return fmt.Errorf("extra operand '%s'", operands[1])
 		}
 		identity := currentIdentity()
-		if len(operands) == 1 && operands[0] != identity.user && operands[0] != accountName() {
-			return ExitStatusMessage(1, fmt.Errorf("unknown user %s", operands[0]))
+		if len(operands) == 1 {
+			var known bool
+			if identity, known = namedIdentity(operands[0]); !known {
+				return ExitStatusMessage(1, fmt.Errorf("unknown user %s", operands[0]))
+			}
 		}
 		_, err = fmt.Fprintln(stdout, identity.group)
 		return err

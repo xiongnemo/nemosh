@@ -106,6 +106,8 @@ var valuePlaceholderTable = [...]placeholderRow{
 	{"mvt", "DIR"},
 	{"wgetP", "DIR"},
 	{"httpdh", "DIR"},
+	{"httpdd", "STRING"},
+	{"httpde", "STRING"},
 	{"sortT", "DIR"},
 	{"awkF", "SEPARATOR"},
 	{"awkv", "VAR=VALUE"},

@@ -26,7 +26,7 @@ func (n findPrintf) eval(c findCandidate, run *findRun) bool {
 		return true
 	}
 	var out strings.Builder
-	facts := findFacts{candidate: c, umask: n.umask}
+	facts := findFacts{candidate: c, umask: n.umask, run: run}
 	for _, part := range n.parts {
 		if part.stop {
 			break
@@ -47,6 +47,7 @@ func (n findPrintf) eval(c findCandidate, run *findRun) bool {
 type findFacts struct {
 	candidate       findCandidate
 	umask           uint32
+	run             *findRun
 	record          statRecord
 	asked, recorded bool
 }
@@ -62,6 +63,12 @@ func (f *findFacts) stat() (statRecord, bool) {
 func (f *findFacts) directive(part findFormatPart) string {
 	c := f.candidate
 	switch part.verb {
+	case 'F':
+		record, ok := f.stat()
+		if !ok {
+			return "unknown"
+		}
+		return f.run.filesystem(c.host, record.device)
 	case 'p':
 		return c.display
 	case 'f':

@@ -60,8 +60,8 @@ func (r Runtime) directoryTildeTarget(reference string) (string, bool) {
 // because they had the same list written out twice and adding `~+` to one of them would
 // have made `~+` work everywhere except after a brace expansion.
 //
-// `~user` is deliberately not here: it is left as written, which support-matrix.md records
-// as a measured non-goal.
+// `~user` is one whatever the name, since whether there is such a user is asked when the word is
+// expanded; see userHome.
 func wordExpandsTilde(raw string) bool {
 	if raw == "~" || strings.HasPrefix(raw, "~/") {
 		return true
@@ -69,12 +69,14 @@ func wordExpandsTilde(raw string) bool {
 	if !strings.HasPrefix(raw, "~") {
 		return false
 	}
+	if first := raw[1]; first >= 'a' && first <= 'z' || first >= 'A' && first <= 'Z' || first == '_' || first >= 0x80 {
+		return true
+	}
 	reference, _, _ := strings.Cut(raw[1:], "/")
 	if reference == "+" || reference == "-" {
 		return true
 	}
-	// `~N`, `~+N`, `~-N` -- a stack position. Anything else after the tilde is a user
-	// name or a literal, and both are left alone.
+	// `~N`, `~+N`, `~-N` -- a stack position. Anything else after the tilde is a literal.
 	digits := strings.TrimPrefix(strings.TrimPrefix(reference, "+"), "-")
 	if digits == "" || digits != reference && len(reference) == 1 {
 		return false

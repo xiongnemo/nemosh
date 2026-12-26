@@ -148,7 +148,7 @@ func TestTilde_directoryForms(t *testing.T) {
 		{name: "~1 is under it", script: "pushd a >/dev/null\necho ~1", want: "R\n"},
 		{name: "~-0 counts from the far end", script: "pushd a >/dev/null\necho ~-0", want: "R\n"},
 
-		// What must *not* expand. `~user` is a measured non-goal, and a tilde that is
+		// What must *not* expand. The name of no user is a word, and a tilde that is
 		// not at the start of a word was never a reference.
 		{name: "a user name is left alone", script: "echo ~nosuchuser", want: "~nosuchuser\n"},
 		{name: "a tilde inside a word", script: "echo a~+b", want: "a~+b\n"},

@@ -12,6 +12,10 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`whois` follows the referral** and shows the registry's own answer, or every one on the way with
+  `-i`, as busybox's. `id USER`, `groups USER` and `~user` answer for root and this session's
+  account, `tty` names the terminal `/dev/tty`, `find -fstype ntfs` and `-printf %F` tell a
+  filesystem, and `httpd -d` and `-e` decode and encode a string.
 - **`dd` takes the flags people type**: `status=progress`, `conv=fdatasync`, `conv=noerror,sync`,
   `oflag=append`, `oflag=dsync`, `iflag=fullblock`, `skip_bytes`, `count_bytes` and `seek_bytes`,
   `conv=nocreat`, `excl` and `sparse`, `iseek=`, `bs=4MiB` and `count=4B`. `oflag=direct` is refused

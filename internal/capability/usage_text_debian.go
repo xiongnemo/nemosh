@@ -36,7 +36,7 @@ func appletUsageTextDebian() map[string]Usage {
 		"tty": {Summary: "Say whether standard input is a terminal.", Operands: "",
 			Options: map[string]string{"s": "say it by the status alone", "silent": "the same as -s", "quiet": "the same as -s"},
 			Notes: []string{
-				"From a file or a pipe it is `not a tty` and status 1. A terminal's name is refused, status 2: /dev/tty is not one of nemosh's devices yet, and a name that opens nothing is worse than none.",
+				"From a file or a pipe it is `not a tty` and status 1. A terminal's name is /dev/tty, whichever console it is.",
 			}}, "file": {Summary: "Say what kind of file each FILE is.", Operands: "FILE...",
 			Options: map[string]string{"b": "leave the names out", "i": "say the MIME type and charset instead",
 				"L": "say what a link leads to rather than that it is one", "N": "do not line the answers up after the names",

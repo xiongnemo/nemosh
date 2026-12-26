@@ -80,6 +80,8 @@ type findRun struct {
 	pruned bool
 	// volumes are the PATHs' volumes, which -xdev keeps the walk on.
 	volumes []uint64
+	// filesystems are the names of the filesystems met, by volume; see find_fstype.go.
+	filesystems map[uint64]string
 	// listWidths are -ls's columns as wide as they have needed to be; see findList.
 	listWidths *[6]int
 }

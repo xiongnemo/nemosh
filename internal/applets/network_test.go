@@ -58,20 +58,6 @@ func TestFtp_parsesThePassiveReply(t *testing.T) {
 	}
 }
 
-func TestWhois_choosesAServerFromTheName(t *testing.T) {
-	for name, want := range map[string]string{
-		"example.com":  "whois.verisign-grs.com",
-		"example.ORG":  "whois.pir.org",
-		"thing.io":     "whois.nic.io",
-		"what.unknown": "whois.iana.org",
-		"nodot":        "whois.iana.org",
-	} {
-		if got := whoisServerFor(name); got != want {
-			t.Fatalf("whoisServerFor(%q) = %q, want %q", name, got, want)
-		}
-	}
-}
-
 // wget against a server started here. The interesting cases are the ones where
 // the *server* decides something: the file name, and an error status.
 func TestWget_savesAndRefuses(t *testing.T) {

@@ -149,7 +149,7 @@ func appletUsageTextMore() map[string]Usage {
 		"arch":    {Summary: "Print the machine architecture.", Notes: []string{"The same name `uname -m` gives, from the same mapping."}},
 		"logname": {Summary: "Print the login name.", Notes: []string{"The account that logged in, which under elevation still differs from `whoami`: that answers root, this answers the account."}},
 		"groups": {Summary: "Print the groups a user is in.", Operands: "[USER]",
-			Notes: []string{"Windows has no group in the Unix sense, so this answers the one name `id -gn` gives. A user other than this one cannot be looked up and is refused rather than answered wrongly."}},
+			Notes: []string{"Windows has no group in the Unix sense, so this answers the one name `id -gn` gives. USER is root or this session's account."}},
 		"uuidgen": {Summary: "Print a new unique identifier.", Notes: []string{"Version 4, from a cryptographic source, so it does not repeat between runs."}},
 		"nproc": {Summary: "Print how many processors are available.",
 			Options: map[string]string{"all": "count them all", "ignore": "hold N back"},

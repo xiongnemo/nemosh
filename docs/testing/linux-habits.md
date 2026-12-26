@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 118  |
+| works   | 121  |
 | partial | 11   |
 | refused | 8    |
 | missing | 13   |
@@ -42,7 +42,8 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `find -name -mtime +7 -delete`, `-type f -size +100M`, `-maxdepth -iname`, `-newer`, `-perm`, `-print0`, `-empty`, `-mmin`, `-regex` | works | |
 | `find -newermt '2024-01-01'`, `-newerXY FILE`, `-anewer`, `-cnewer`, `find -ls` | works | GNU's, which busybox's lacks; c and B the creation time; until 2026-12-27 `unrecognized` |
 | `find -user NAME`, `-group`, `-uid`, `-gid` | works | NAME as `ls -l` prints the owner |
-| `find -printf '%T@ %p\n'`, `'%s %P\n'` and GNU's other directives | works | `%F %S %Z` refused |
+| `find -printf '%T@ %p\n'`, `'%s %P\n'` and GNU's other directives | works | `%S %Z` refused; `%F` since 2026-12-27 |
+| `find / -xdev -fstype ntfs` | works | GNU's, which busybox's lacks |
 | `pgrep -f`, `pkill -f` | works | a command line Windows will not show is matched by the name |
 | `pgrep -a`, `-u`, `-n`, `-o`, `-c`, `-d`; `pkill -u -n -o` | works | |
 | `pkill -9 NAME`, `killall -9 NAME`, `killall -q` | works | `killall -q -9`: the signal must come first |
@@ -124,6 +125,8 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `wget -c`, `wget -o log` | works | the rest asked for with a `Range`, as busybox's; until 2026-12-27 accepted and ignored |
 | `nc -zv HOST PORT` | works | netcat-openbsd's |
 | `nc -l -p 8080` | partial | 127.0.0.1 only, one connection |
+| `id root`, `id nemo`, `groups nemo`, `cd ~nemo` | partial | root and this session's account, the two busybox-w32 knows; another account is an unknown user |
+| `whois example.com` | works | busybox's, a referral followed; until 2026-12-27 one of ten registries, or IANA's answer alone |
 | `id -un`, `groups`, `whoami`, `uname -a`, `uname -r`, `nproc`, `arch` | works | |
 | `rev`, `tac`, `shuf -n`, `split -l`, `comm -12`, `join`, `paste -sd+`, `fold -w`, `expand`, `iconv`, `truncate -s 0`, `mktemp -d`, `install -D`, `readlink -f`, `basename -s`, `dirname` | works | |
 | `split -n 4 big`, `split -n l/4`, `split -n r/4`, `split -d -l 1000`, `split --additional-suffix=.csv` | works | GNU's, as coreutils 9.7 splits; until 2026-12-27 unknown options |
@@ -149,7 +152,7 @@ A name in this table that Windows has runs Windows' program today, with Windows'
 | `pstree`, `pstree -p`, `pstree PID` | works | psmisc's; threads folded |
 | `file NAME`, `file -i`, `file -b` | works | libmagic's words; past the first header fields left out |
 | `tput cols`, `tput setaf 1`, `tput sgr0` | works | xterm-256color's |
-| `tty`, `tty -s` | partial | `-s` and `not a tty`; a terminal's name refused, /dev/tty not yet a device |
+| `tty`, `tty -s` | works | a terminal's name is `/dev/tty`, which opens it |
 | `man ls`, `man -k`, `apropos`, `whatis`, `info` | works | this shell's help, in man-db's words |
 | `zip -r a.zip dir`, `-x`, `-j`, `-q` | works | Info-ZIP's; percents this deflate's |
 | `nohup CMD &` | missing | jobs outlive the shell, not the console |
@@ -174,7 +177,7 @@ A name in this table that Windows has runs Windows' program today, with Windows'
 | `$COLUMNS`, `$LINES` at the prompt | works | before each prompt, as `checkwinsize` has them |
 | `fg`, `bg`, Ctrl-Z | refused | will not be: nothing here can suspend a job |
 | `~/.bashrc`, `~/.bash_aliases` | missing | `~/.nemoshrc`, by design; Ubuntu's `~/.bashrc` runs there, below |
-| `/proc/cpuinfo`, `/etc/os-release`, `/dev/tty` | missing | `/dev/null`, `/dev/clipboard`, `/tmp` are here |
+| `/proc/cpuinfo`, `/etc/os-release` | missing | `/dev/null`, `/dev/tty`, `/dev/clipboard`, `/tmp` are here |
 
 ## Ubuntu's .bashrc, line by line
 
