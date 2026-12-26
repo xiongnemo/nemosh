@@ -12,6 +12,8 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`nice` and `renice`**, over Windows' priority classes: `nice -n 19 make`, `renice -n 10 -p PID`,
+  and `ps -eo pid,ni,comm` shows them.
 - **`TZ` is the time zone**, `TZ=Asia/Tokyo date`, `TZ=UTC ls -l`, `export TZ=America/New_York`: a
   name of the IANA database, with its whole history, or POSIX's `EST5EDT,M3.2.0,M11.1.0`. date,
   touch, ls, stat, find, ps, tar, cpio, awk, ts, cal, uptime, `printf %(...)T`, the prompt and

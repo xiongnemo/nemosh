@@ -26,6 +26,14 @@ func detachFromSession(command *exec.Cmd, leave bool) {
 	command.SysProcAttr.CreationFlags |= flags
 }
 
+// setPriority has command start in a priority class.
+func setPriority(command *exec.Cmd, class uint32) {
+	if command.SysProcAttr == nil {
+		command.SysProcAttr = &syscall.SysProcAttr{}
+	}
+	command.SysProcAttr.CreationFlags |= class
+}
+
 // breakawayRefused is whether a launch failed because a Job Object the child asked to leave lets
 // nothing leave it: CreateProcess's ERROR_ACCESS_DENIED for CREATE_BREAKAWAY_FROM_JOB.
 func breakawayRefused(err error) bool {

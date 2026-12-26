@@ -21,10 +21,10 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 124  |
+| works   | 126  |
 | partial | 11   |
 | refused | 8    |
-| missing | 13   |
+| missing | 11   |
 
 ## Existing commands
 
@@ -158,8 +158,8 @@ A name in this table that Windows has runs Windows' program today, with Windows'
 | `tty`, `tty -s` | works | a terminal's name is `/dev/tty`, which opens it |
 | `man ls`, `man -k`, `apropos`, `whatis`, `info` | works | this shell's help, in man-db's words |
 | `zip -r a.zip dir`, `-x`, `-j`, `-q` | works | Info-ZIP's; percents this deflate's |
-| `nohup CMD &` | missing | jobs outlive the shell, not the console |
-| `nice`, `renice` | missing | top's F7 and F8 step a priority class |
+| `nohup CMD &` | works | out of the session's Job Object and off its console, to `nohup.out` |
+| `nice CMD`, `nice -n 19 CMD`, `renice -n 10 -p PID`, `ps -eo pid,ni,comm` | works | six priority classes, not forty steps: 10 is below normal, and reads back as 8 |
 | `w`, `who`, `last` | missing | |
 | `lscpu`, `lsblk`, `mount`, `vmstat`, `iostat` | missing | `nproc`, `df`, `free`, `top` |
 | `envsubst`, `numfmt`, `fmt`, `pr`, `csplit`, `whereis` | missing | |

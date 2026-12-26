@@ -22,6 +22,7 @@
 package capability
 
 import (
+	"slices"
 	"sort"
 	"strings"
 )
@@ -154,18 +155,23 @@ func Options(name string) []string {
 }
 
 var byName = func() map[string]Command {
-	index := make(map[string]Command, len(commands))
-	for _, command := range commands {
-		index[command.Name] = command
+	index := make(map[string]Command, len(commands)+len(builtinCommands))
+	for _, table := range [...][]Command{commands, builtinCommands} {
+		for _, command := range table {
+			index[command.Name] = command
+		}
 	}
 	return index
 }()
 
+// allCommands is every row, the applets' and then the builtins'.
+func allCommands() []Command { return slices.Concat(commands, builtinCommands) }
+
 // Names lists every command with a row, sorted. Tests walk it to hold the whole
 // table to a rule rather than to one row at a time.
 func Names() []string {
-	names := make([]string, 0, len(commands))
-	for _, command := range commands {
+	names := make([]string, 0, len(commands)+len(builtinCommands))
+	for _, command := range allCommands() {
 		names = append(names, command.Name)
 	}
 	sort.Strings(names)

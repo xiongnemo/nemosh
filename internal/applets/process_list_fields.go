@@ -4,6 +4,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/xiongnemo/nemosh/internal/proc"
 )
 
 // The columns ps can print, by procps-ng's names for them, with its headers and widths
@@ -44,6 +46,8 @@ func lookupPsField(name string) (psField, bool) {
 		// Group is the user, as busybox-w32 and `id` here have it: the group 4095 is named
 		// after the account.
 		return psNameField(strings.ToUpper(name)), true
+	case "ni", "nice":
+		return psCount("NI", 3, func(r *psRow) int { return proc.NiceOfBase(r.process.Priority) }), true
 	case "%cpu", "pcpu":
 		return psField{header: "%CPU", width: 4, right: true,
 			cell:    func(r *psRow) string { return psPercent(r.cpuShare()) },

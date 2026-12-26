@@ -23,7 +23,7 @@ func TestAcceptedOptionsAreDeclared(t *testing.T) {
 		"winpath": true, "yes": true}
 	// Refused by name in words of their own, which say why.
 	refusedWithAReason := map[string]bool{"ps -l": true, "zgrep -r": true, "zgrep -R": true, "zegrep -r": true,
-		"zegrep -R": true, "zfgrep -r": true, "zfgrep -R": true}
+		"zegrep -R": true, "zfgrep -r": true, "zfgrep -R": true, "renice -g": true, "renice -u": true}
 	root := t.TempDir()
 	for _, name := range appletNames(t) {
 		if readsNoOptions[name] || launchesSomething[name] {

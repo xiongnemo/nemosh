@@ -15,7 +15,7 @@ import (
 // will not keep.
 
 func TestUsage_coversEveryApplet(t *testing.T) {
-	for _, command := range commands {
+	for _, command := range allCommands() {
 		if command.Builtin {
 			// Builtins are described by `help` and `type`, and the matrix claims
 			// no options for them, so there is nothing here to render.
@@ -44,7 +44,7 @@ func TestUsage_coversEveryApplet(t *testing.T) {
 }
 
 func TestUsage_glossesEveryOptionAndNoOthers(t *testing.T) {
-	for _, command := range commands {
+	for _, command := range allCommands() {
 		if command.Builtin {
 			continue
 		}
@@ -79,7 +79,7 @@ func TestUsage_glossesEveryOptionAndNoOthers(t *testing.T) {
 // An option that takes a value should say what the value is, or the synopsis reads
 // `-k VALUE` and tells the reader nothing.
 func TestUsage_namesTheArgumentOfEveryOptionThatTakesOne(t *testing.T) {
-	for _, command := range commands {
+	for _, command := range allCommands() {
 		if command.Builtin {
 			continue
 		}
@@ -104,7 +104,7 @@ func TestUsage_hasNoUnusedPlaceholders(t *testing.T) {
 	for _, row := range valuePlaceholderRows() {
 		key := row.key
 		found := false
-		for _, command := range commands {
+		for _, command := range allCommands() {
 			if !strings.HasPrefix(key, command.Name) {
 				continue
 			}

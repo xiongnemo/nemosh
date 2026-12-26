@@ -105,6 +105,9 @@ func (r Runtime) runProgram(ctx context.Context, name string, args []string, vie
 		cmd.Dir, cmd.Env = directory, r.programEnvironment(view)
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = leased, programStream(stdout), programStream(stderr)
 		give(cmd)
+		if class := applets.Priority(ctx); class != 0 {
+			setPriority(cmd, class)
+		}
 		if detached {
 			detachFromSession(cmd, leave)
 		}

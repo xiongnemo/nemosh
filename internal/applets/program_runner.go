@@ -61,6 +61,19 @@ func LaunchDirectory(ctx context.Context) string {
 	return directory
 }
 
+type priorityKey struct{}
+
+// WithPriority asks the shell to launch the program run under ctx in a priority class, as nice asks.
+func WithPriority(ctx context.Context, class uint32) context.Context {
+	return context.WithValue(ctx, priorityKey{}, class)
+}
+
+// Priority is the class ctx asks for, or 0.
+func Priority(ctx context.Context) uint32 {
+	class, _ := ctx.Value(priorityKey{}).(uint32)
+	return class
+}
+
 type unelevatedLaunchKey struct{}
 
 // WithUnelevatedLaunch asks the shell to launch the program run under ctx with this process's token

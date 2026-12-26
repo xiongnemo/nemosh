@@ -10,6 +10,11 @@ package capability
 // Without these the synopsis would read `-k VALUE`, which says nothing.
 var valuePlaceholderTable = [...]placeholderRow{
 	{"fce", "EDITOR"},
+	{"nicen", "N"},
+	{"niceadjustment", "N"},
+	{"renicen", "N"},
+	{"renicepriority", "N"},
+	{"renicerelative", "N"},
 	{"sedl", "N"},
 	{"sedline-length", "N"},
 	{"vic", "COMMAND"},
