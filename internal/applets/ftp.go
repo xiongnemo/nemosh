@@ -30,7 +30,7 @@ func newFtpputApplet() Applet {
 }
 
 func newFtpApplet(name string) Applet {
-	return simpleApplet{name: name, runContext: func(ctx context.Context, args []string, _ io.Reader, stdout, stderr io.Writer) error {
+	return simpleApplet{name: name, runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		options, operands, err := parseAppletOptions(ctx, args, "cv", "upP")
 		if err != nil {
 			return err
@@ -48,7 +48,10 @@ func newFtpApplet(name string) Applet {
 			user:    valueOrDefault(options.value('u'), "anonymous"),
 			pass:    valueOrDefault(options.value('p'), "nemosh@"),
 			verbose: options.has('v'),
+			resume:  options.has('c'),
 			log:     stderr,
+			stdin:   stdin,
+			stdout:  stdout,
 		}
 		// The two argument orders are *mirrors* of each other, which is the trap:
 		//
@@ -88,7 +91,10 @@ type ftpSession struct {
 	host, port string
 	user, pass string
 	verbose    bool
+	resume     bool // -c, ftp_continue.go
 	log        io.Writer
+	stdin      io.Reader
+	stdout     io.Writer
 	control    netio.Conn
 	reader     *bufio.Reader
 }
@@ -214,17 +220,20 @@ func (s *ftpSession) retrieve(ctx context.Context, remote, local string) error {
 		return err
 	}
 	defer data.Close()
+	from := s.continueFrom(ctx, remote, local)
 	if _, err := s.command(fmt.Sprintf("RETR %s", remote), 1); err != nil {
 		return err
 	}
-	file, remove, err := openDownload(ProcessViewFromContext(ctx), local, os.O_WRONLY|os.O_CREATE|os.O_TRUNC)
+	file, remove, err := s.openLocal(ctx, local, from)
 	if err != nil {
 		return cannotOpen(local, err)
 	}
 	_, copyErr := io.Copy(file, data)
 	closeErr := file.Close()
 	if copyErr != nil {
-		remove()
+		if !s.resume {
+			remove()
+		}
 		return copyErr
 	}
 	if closeErr != nil {
@@ -236,15 +245,19 @@ func (s *ftpSession) retrieve(ctx context.Context, remote, local string) error {
 }
 
 func (s *ftpSession) store(ctx context.Context, remote, local string) error {
-	native, err := resolveHostPath(ProcessViewFromContext(ctx), local)
-	if err != nil {
-		return operandFailure(local, err)
+	var file io.Reader = s.stdin
+	if local != "-" {
+		native, err := resolveHostPath(ProcessViewFromContext(ctx), local)
+		if err != nil {
+			return operandFailure(local, err)
+		}
+		opened, err := os.Open(native)
+		if err != nil {
+			return operandFailure(local, err)
+		}
+		defer opened.Close()
+		file = opened
 	}
-	file, err := os.Open(native)
-	if err != nil {
-		return operandFailure(local, err)
-	}
-	defer file.Close()
 	data, err := s.openData(ctx)
 	if err != nil {
 		return err

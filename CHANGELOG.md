@@ -83,6 +83,9 @@ patch number is the commits since that tag.
   asking for the rest with a `Range` and appending it, and starts over with busybox's
   `restart failed` when the server sends the whole file; `-o FILE` writes wget's messages, and
   its failure, to FILE, as busybox's does.
+- **`ftpget -c` was taken and did nothing, and a LOCAL of `-` was a file named `-`.** `-c`
+  continues a local file with REST, as busybox's does, and `-` is standard output for `ftpget`
+  and standard input for `ftpput`.
 
 ## v1.9.0 - 2026-12-01
 

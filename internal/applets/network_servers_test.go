@@ -22,8 +22,8 @@ import (
 // exactly the parts a test on parsePassiveReply could not see.
 
 // fakeFTPServer is enough of the protocol for one transfer each way: the control
-// connection speaks USER, PASS, TYPE, PASV, RETR, STOR and QUIT, and PASV opens a
-// second listener the client dials.
+// connection speaks USER, PASS, TYPE, PASV, SIZE, REST, RETR, STOR and QUIT, and PASV
+// opens a second listener the client dials.
 //
 // Passive only, because that is all the client does -- active mode asks the server
 // to connect back, which nothing behind a Windows firewall can accept.
@@ -74,6 +74,8 @@ func (s *fakeFTPServer) serve(control net.Conn) {
 	// shaped to catch it.
 	fmt.Fprintf(control, "220-fake ftp\r\n220 ready\r\n")
 	var data net.Listener
+	// offset is where a REST says the next RETR starts.
+	offset := 0
 	defer func() {
 		if data != nil {
 			data.Close()
@@ -94,9 +96,18 @@ func (s *fakeFTPServer) serve(control net.Conn) {
 			fmt.Fprintf(control, "200 binary\r\n")
 		case "PASV":
 			data = s.openPassive(control)
+		case "SIZE":
+			if content, found := s.files[argument]; found {
+				fmt.Fprintf(control, "213 %d\r\n", len(content))
+			} else {
+				fmt.Fprintf(control, "550 no such file\r\n")
+			}
+		case "REST":
+			fmt.Sscanf(argument, "%d", &offset)
+			fmt.Fprintf(control, "350 restarting at %d\r\n", offset)
 		case "RETR":
-			s.retrieve(control, data, argument)
-			data = nil
+			s.retrieve(control, data, argument, offset)
+			data, offset = nil, 0
 		case "STOR":
 			s.store(control, data, argument)
 			data = nil
@@ -129,12 +140,13 @@ func (s *fakeFTPServer) openPassive(control net.Conn) net.Listener {
 	return data
 }
 
-func (s *fakeFTPServer) retrieve(control net.Conn, data net.Listener, name string) {
+func (s *fakeFTPServer) retrieve(control net.Conn, data net.Listener, name string, offset int) {
 	content, found := s.files[name]
 	if !found {
 		fmt.Fprintf(control, "550 no such file\r\n")
 		return
 	}
+	content = content[min(offset, len(content)):]
 	if data == nil {
 		fmt.Fprintf(control, "425 no data connection\r\n")
 		return
