@@ -148,6 +148,7 @@ func (r Runtime) runIntoFile(ctx context.Context, script Script, file *os.File, 
 	if err != nil {
 		return err
 	}
+	child.traceDepth++
 	table := child.fds
 	if err := table.bindBorrowedWriter(1, file); err != nil {
 		child.jobScope.cancelAndDrain()

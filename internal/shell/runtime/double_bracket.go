@@ -112,6 +112,8 @@ type conditionTerm struct {
 	// partly quoted operand of `==` or `!=`. See patternOperandTerm.
 	pattern    string
 	hasPattern bool
+	// written is pattern as the trace shows it; see bashConditionOperands.
+	written string
 }
 
 // isPatternOperator reports `==`, `=` or `!=`, whose right side is a pattern.
@@ -125,16 +127,19 @@ func isPatternOperator(operator string) bool {
 // was compared literally as a whole, and that was false. Each part is expanded once.
 func (r Runtime) patternOperandTerm(ctx context.Context, item word, savedStatus int) conditionTerm {
 	expander := r.expandingAssignment()
-	var text, pattern strings.Builder
+	var text, pattern, written strings.Builder
 	for _, part := range item.parts {
 		value := strings.Join(expander.expandWord(ctx, word{parts: []wordPart{part}}, savedStatus), "")
 		text.WriteString(value)
 		if part.quote != quoteUnquoted || part.kind == wordPartEscaped {
+			written.WriteString(backslashed(value))
 			value = literalIn(operandPattern, value)
+		} else {
+			written.WriteString(value)
 		}
 		pattern.WriteString(value)
 	}
-	return conditionTerm{text: text.String(), quoted: true, pattern: pattern.String(), hasPattern: true}
+	return conditionTerm{text: text.String(), quoted: true, pattern: pattern.String(), hasPattern: true, written: written.String()}
 }
 
 // expandConditionWord expands one word with neither field splitting nor pathname

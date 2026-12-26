@@ -112,6 +112,7 @@ func (r Runtime) commandSubstitutionScript(ctx context.Context, script Script, s
 	child = child.withFDTable(table)
 	outer := ctx
 	ctx, end := context.WithCancelCause(ctx)
+	child.traceDepth++
 	child, forget := child.asSubshell(end)
 	defer func() {
 		forget()

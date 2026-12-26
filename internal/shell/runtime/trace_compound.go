@@ -20,8 +20,9 @@ func (r Runtime) traceArithmetic(ctx context.Context, expression string, savedSt
 // it: `+ [[ 5 == 5 ]]`, then `+ [[ -n 'a b' ]]`, a lone word with its `-n`, and `!` before a
 // test it negates. The whole command was traced once, as busybox's builtin is, its words
 // expanded first; they are expanded as they are wanted now, so a test that is never made is
-// not traced either. Each operand is quoted as any traced word is.
-func (r Runtime) traceConditionTest(ctx context.Context, node *conditionNode, operands []string, savedStatus int) {
+// not traced either. Each operand is quoted as any traced word is, but in bash mode, where bash
+// leaves them bare.
+func (r Runtime) traceConditionTest(ctx context.Context, node *conditionNode, left string, right conditionTerm, savedStatus int) {
 	if !r.options.xtrace {
 		return
 	}
@@ -29,9 +30,9 @@ func (r Runtime) traceConditionTest(ctx context.Context, node *conditionNode, op
 	if node.negated {
 		traced = append(traced, "!")
 	}
-	quoted := make([]string, len(operands))
-	for index, operand := range operands {
-		quoted[index] = traceWord(operand)
+	quoted := []string{traceWord(left), traceWord(right.text)}
+	if r.BashMode() {
+		quoted = bashConditionOperands(node.operator, left, right)
 	}
 	if node.kind == conditionUnary {
 		traced = append(traced, node.operator, quoted[0])
@@ -57,7 +58,7 @@ func (r Runtime) traceArrayAssignment(ctx context.Context, assignment arrayAssig
 	}
 	if !assignment.list {
 		if value != "" {
-			value = traceWord(value)
+			value = r.traceQuoted(value)
 		}
 		r.traceLine(ctx, target+"="+value, savedStatus)
 		return

@@ -20,6 +20,10 @@ func (r Runtime) traceCommand(ctx context.Context, args []string, savedStatus in
 	if !r.options.xtrace || len(args) == 0 {
 		return
 	}
+	if r.BashMode() {
+		r.traceSimpleAsBash(ctx, args, savedStatus)
+		return
+	}
 	assignments, _ := leadingAssignments(args)
 	quoted := make([]string, len(args))
 	for index, arg := range args {
@@ -39,7 +43,7 @@ func (r Runtime) traceLine(ctx context.Context, text string, savedStatus int) {
 	}
 	prefix := ""
 	if custom, ok := r.vars["PS4"]; ok {
-		prefix = r.tracePrefix(ctx, custom, savedStatus)
+		prefix = r.deepenedPrefix(r.tracePrefix(ctx, custom, savedStatus))
 	}
 	r.traceTurn.write(func() { fmt.Fprintf(r.streams.Stderr, "%s%s\n", prefix, text) })
 }

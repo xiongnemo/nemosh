@@ -380,7 +380,6 @@
       "Unicode in IFS": "ash-only"
     },
     "xtrace.test.sh": {
-      "Assignments and assign builtins": "fail",
       "Regression: xtrace for \"declare -a a+=(v)\"": "fail",
       "set -o verbose prints unevaluated code": "fail",
       "xtrace with unprintable chars": "fail",

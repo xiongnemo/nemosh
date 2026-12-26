@@ -122,6 +122,7 @@ func (r Runtime) executeTypedFor(ctx context.Context, node loopNode, savedStatus
 		if result, ended := r.debugTrapHead(ctx, node.line, loopHead(node), savedStatus); ended {
 			return result
 		}
+		r.traceHead(ctx, loopHead(node), savedStatus)
 		if r.assignVar(node.name, value) != 0 {
 			return r.loopVariableRefused()
 		}
@@ -161,6 +162,7 @@ func (r Runtime) executeTypedCase(ctx context.Context, node caseNode, savedStatu
 	if result, ended := r.debugTrapHead(ctx, node.line, caseHead(node), savedStatus); ended {
 		return result
 	}
+	r.traceHead(ctx, caseHead(node), savedStatus)
 	values := r.expandingAssignment().expandWord(ctx, node.word, savedStatus)
 	if r.shellErrorRaised() {
 		return r.shellErrorResult()
@@ -242,6 +244,7 @@ func (r Runtime) executeForOverArguments(ctx context.Context, node loopNode, sav
 		if result, ended := r.debugTrapHead(ctx, node.line, loopHead(node), savedStatus); ended {
 			return result
 		}
+		r.traceHead(ctx, loopHead(node), savedStatus)
 		if r.assignVar(node.name, value) != 0 {
 			return r.loopVariableRefused()
 		}

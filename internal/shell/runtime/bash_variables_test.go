@@ -17,7 +17,7 @@ func runBashMode(t *testing.T, script string) (string, string, int) {
 	rt := New(applets.DefaultRegistry, Streams{Stdout: &stdout, Stderr: &stderr})
 	rt.SetScriptFile("script.sh")
 	rt.SetArguments("script.sh", nil)
-	rt.SetBashVersion()
+	rt.EnterBashMode()
 	status := rt.RunScript(context.Background(), script)
 	return stdout.String(), stderr.String(), status
 }

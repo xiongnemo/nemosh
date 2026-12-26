@@ -490,7 +490,10 @@ and a `]]` before the shell's own ends it: `[[ $x ]]|| echo empty`,
 `[[` is only a conditional at the **start of a command** -- `echo [[` prints two
 ordinary words. Where busybox reads a binary test that bash's parser refuses,
 `[[ -f == -f ]]` and `[[ ! == x ]]`, the strings are compared, as busybox has it.
-`set -x` traces each test as it is made, as bash does: `+ [[ 5 == 5 ]]`.
+`set -x` traces each test as it is made, as bash does: `+ [[ 5 == 5 ]]`. In bash mode the whole
+trace is bash 5.2's: its quoting (`'c'\''d'`, `'~'`, `$'e\Ec'`), a line for each assignment, for a
+loop's turn and for a case, a test's sides bare, and PS4's first character once more for what an
+eval, a source, a trap or a substitution runs (`++ echo sub`). As nemosh and sh it is busybox's.
 
 **Indexed arrays.** `a=(one two three)`, `${a[0]}`, `${a[@]}`, `${a[*]}`,
 `${#a[@]}`, `${#a[0]}`, `${!a[@]}`, `a[1]=x`, `a+=(four)`, `a=()`. Neither dash

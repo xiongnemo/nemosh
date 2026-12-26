@@ -117,6 +117,8 @@ patch number is the commits since that tag.
 - **The prompt drew options that work as mistakes**: `cut -f1`, `head -5`, `sed -i.bak`, `set -e`,
   `kill -9`, `test -f`, `find -name` and `ls --help` among them. What follows a letter with a value
   is the value now, and nothing is said of a command whose options are not listed.
+- **`set -x` in bash mode writes its lines as bash does**: its quoting, a line for each assignment,
+  loop turn and case, and `++` for what runs inside a substitution, an eval or a sourced file.
 - **`kill $BASHPID` in a subshell ended the whole shell**, a subshell's `$BASHPID` being the shell's
   pid. Each subshell, substitution and pipeline stage has a number of its own there now, which
   the shell's `kill` takes, so `[ $BASHPID != $$ ]` tells one as in bash.

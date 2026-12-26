@@ -17,6 +17,7 @@ import (
 var jobStateCoverage = map[string]string{
 	"initErr":           "rebuilt: the child makes its own runtime and reports its own failure",
 	"registry":          "rebuilt: the same binary has the same applets",
+	"traceDepth":        "not inherited: a job is a shell started anew, one PS4 deep",
 	"self":              "not inherited: a job is a process, with a pid",
 	"lineEditor":        "not inherited: a job in the background has no terminal to edit a line at",
 	"functions":         "encoded: Functions, printed, and FunctionFiles",

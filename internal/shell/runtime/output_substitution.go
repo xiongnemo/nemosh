@@ -35,6 +35,7 @@ func (r Runtime) expandOutputSubstitution(ctx context.Context, script *Script, s
 		fmt.Fprintf(r.streams.Stderr, "%sprocess substitution: %v\n", r.diagnosticPrefix(), err)
 		return ""
 	}
+	child.traceDepth++
 	pipe, err := newSubstitutionPipe()
 	if err != nil {
 		child.jobScope.cancelAndDrain()

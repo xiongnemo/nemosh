@@ -53,6 +53,7 @@ func (r Runtime) executeSelect(ctx context.Context, node loopNode, savedStatus i
 		return lineResult{status: 1}
 	}
 	reader := bufio.NewReader(input)
+	r.traceHead(ctx, loopHead(node), savedStatus)
 
 	status := 0
 	showMenu, again := true, false

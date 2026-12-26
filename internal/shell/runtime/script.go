@@ -138,6 +138,9 @@ func (r Runtime) runTrap(ctx context.Context, name trapName, savedStatus int) li
 	}
 	r.trapRunning[name] = true
 	defer delete(r.trapRunning, name)
+	if name != trapExit {
+		defer r.tracingDeeper()()
+	}
 	defer r.savePipeStatus()()
 	prepared, err := r.parseHere(command)
 	if err != nil {

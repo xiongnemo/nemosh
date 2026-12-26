@@ -33,7 +33,7 @@ func (r Runtime) evaluateConditionTest(ctx context.Context, node *conditionNode,
 		if r.shellErrorRaised() {
 			return false, nil
 		}
-		r.traceConditionTest(ctx, node, []string{operand}, savedStatus)
+		r.traceConditionTest(ctx, node, operand, conditionTerm{}, savedStatus)
 		switch node.operator {
 		case "-v":
 			return r.variableIsSet(ctx, operand), nil
@@ -50,7 +50,7 @@ func (r Runtime) evaluateConditionTest(ctx context.Context, node *conditionNode,
 	if r.shellErrorRaised() {
 		return false, nil
 	}
-	r.traceConditionTest(ctx, node, []string{left.text, right.text}, savedStatus)
+	r.traceConditionTest(ctx, node, left.text, right, savedStatus)
 	return r.evaluateBinaryCondition(node.operator, left, right)
 }
 
