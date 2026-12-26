@@ -12,6 +12,8 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`cp`, `mv`, `ln` and `install` keep a backup** of what they replace, GNU's `-b`, `--backup=numbered` and
+  `-S`. `ln` has GNU's `-t`, `-r` and `-i`, and `install` its `-C`.
 - **The everyday coreutils take GNU's long names and what GNU adds**: `rm --force`, `base64 --decode`,
   `tee --append`, `wc --lines`, `sort --reverse`, `tr -cs A-Za-z '[\n*]'`, `env -S` and `-C`, `head`,
   `tail`, `cut`, `paste`, `comm` and `basename` with `-z`, `uniq --group`, `shuf -r`, `readlink -e`,

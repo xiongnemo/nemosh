@@ -22,11 +22,8 @@ const (
 // there is removed, -f or no -f, as busybox-w32 does (FEATURE_NON_POSIX_CP). cause is why the
 // destination could not be made, which is what a failure names rather than the removal's error.
 func (r *cpRun) askAndUnlink(dest pathOperand, cause error) unlinkAnswer {
-	if r.flags.interactive {
-		fmt.Fprintf(r.stderr, "%s: overwrite '%s'? ", r.name(), dest.operand)
-		if !askYes(r.stdin) {
-			return unlinkDeclined
-		}
+	if r.flags.interactive && !r.confirmOverwrite(dest) {
+		return unlinkDeclined
 	}
 	if err := removeForOverwrite(dest.host); err != nil {
 		if cause == nil || errors.Is(cause, fs.ErrExist) {
@@ -39,6 +36,12 @@ func (r *cpRun) askAndUnlink(dest pathOperand, cause error) unlinkAnswer {
 		fmt.Fprintf(r.stdout, "removed '%s'\n", dest.operand)
 	}
 	return unlinked
+}
+
+// confirmOverwrite is -i's question.
+func (r *cpRun) confirmOverwrite(dest pathOperand) bool {
+	fmt.Fprintf(r.stderr, "%s: overwrite '%s'? ", r.name(), dest.operand)
+	return askYes(r.stdin)
 }
 
 // askYes reads one line of an answer and reports whether it began with y or Y, as busybox's
@@ -95,7 +98,7 @@ func (r *cpRun) preserveOwner(dest pathOperand, info os.FileInfo) {
 // report is -v's line for a copy.
 func (r *cpRun) report(source, dest pathOperand) {
 	if r.flags.verbose {
-		fmt.Fprintf(r.stdout, "'%s' -> '%s'\n", source.operand, dest.operand)
+		fmt.Fprintf(r.stdout, "'%s' -> '%s'%s\n", source.operand, dest.operand, backupNote(r.backedUp))
 	}
 }
 

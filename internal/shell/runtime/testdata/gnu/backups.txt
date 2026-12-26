@@ -1,0 +1,113 @@
+echo a >a; echo b >b; echo c >c; mkdir d
+--- cp -b a b; ls; cat b b~
+a
+b
+b~
+c
+d
+a
+b
+[0]
+--- cp -bv c b; cat b~
+'c' -> 'b' (backup: 'b~')
+a
+[0]
+--- cp --backup=numbered -v a b; cp --backup=t c b; ls | wc -l; cat b.~1~ b.~2~
+'a' -> 'b' (backup: 'b.~1~')
+7
+c
+a
+[0]
+--- cp --backup a b; ls | wc -l
+8
+[0]
+--- cp --backup=simple --suffix=.bak a b; ls *.bak
+b.bak
+[0]
+--- cp -S .old c b; ls | grep old
+[1]
+--- VERSION_CONTROL=none cp -b a b; ls | wc -l
+10
+[0]
+--- SIMPLE_BACKUP_SUFFIX=.x cp --backup=never a b; ls *.x
+b.x
+[0]
+--- cp --backup=bogus a b 2>&1 | head -n 1 | cut -c1-20; echo
+cp: invalid argument
+
+[0]
+--- cp -b b~ b 2>/dev/null; echo $?; cp --backup=simple b~ b >/dev/null 2>&1; echo $?; cat b~
+1
+1
+a
+[0]
+--- cp -b a a >/dev/null 2>&1; echo $?; cat a
+1
+a
+[0]
+--- cp -b a b d; cp -b a b d; ls d
+a
+a~
+b
+b~
+[0]
+--- echo new >n; mv --backup=simple n b; cat b b~; ls n 2>/dev/null; echo
+new
+a
+
+[0]
+--- mv -b b b >/dev/null 2>&1; echo $?; cat b
+1
+new
+[0]
+--- echo m >m; mv --backup=numbered m b; ls | wc -l
+12
+[0]
+--- echo m >m; mv -T --backup=simple --suffix=.o m d; ls -d d*; cat d; rm d; mkdir d
+d
+d.o
+m
+[0]
+--- echo k >k; mkdir e; mv -b -t e k; echo k2 >k; mv --backup=nil --target-directory=e k; ls e; cat e/k
+k
+k~
+k2
+[0]
+--- echo 1 >o1; echo 2 >o2; touch -d @0 o1; cp --update=none o2 o1; cat o1; cp --update=older o1 o2; cat o2; cp --update=all o1 o2; cat o2; mv --update=none o2 o1; ls o2
+1
+2
+1
+o2
+[0]
+--- cp --reflink=auto --sparse=never a r1; cat r1; cp --strip-trailing-slashes a r2; cat r2
+a
+a
+[0]
+--- ln -b a b; ls b* | wc -l; ln --force c b; cat b
+10
+c
+[0]
+--- mkdir l; ln -t l a c; ls l; ln --target-directory=l a 2>/dev/null; echo $?; ln --backup=numbered -t l a; ls l
+a
+c
+1
+a
+a.~1~
+c
+[0]
+--- echo n | ln -i a l/c; echo $?; cat l/c; echo y | ln --interactive a l/c; cat l/c
+ln: replace 'l/c'? 1
+c
+ln: replace 'l/c'? a
+[0]
+--- ln -t nosuch a 2>/dev/null; echo $?
+1
+[0]
+--- ln -r a z 2>/dev/null; echo $?
+1
+[0]
+--- echo i1 >i1; echo i2 >i2; install -b i1 i2; cat i2 i2~; install --backup=numbered -S .q i1 i2; ls i2* | wc -l
+i1
+i2
+3
+[0]

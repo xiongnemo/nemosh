@@ -26,7 +26,9 @@ type mvRun struct {
 	ctx                                                 context.Context
 	force, interactive, noClobber, noTargetDir, verbose bool
 	// update is GNU's -u: a destination no older than its source is left as it is.
-	update         bool
+	update bool
+	// backup is GNU's -b; see backup.go.
+	backup         backupPlan
 	terminal       bool
 	umask          uint32
 	stdin          io.Reader
@@ -36,14 +38,14 @@ type mvRun struct {
 
 func newMvApplet() Applet {
 	return simpleApplet{name: "mv", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
-		options, operands, err := mvArguments(ctx, args)
+		options, backup, operands, err := mvArguments(ctx, args)
 		if err != nil {
 			return err
 		}
 		view := ProcessViewFromContext(ctx)
 		last := options.last("fin")
 		run := &mvRun{ctx: ctx, force: last == 'f', interactive: last == 'i', noClobber: last == 'n', noTargetDir: options.has('T'), update: options.has('u'),
-			verbose: options.has('v'), terminal: inputIsTerminal(ctx, stdin), umask: processFileModeMask(view),
+			verbose: options.has('v'), backup: backup, terminal: inputIsTerminal(ctx, stdin), umask: processFileModeMask(view),
 			stdin: stdin, stdout: stdout, stderr: stderr}
 		target, sources := options.value('t'), operands
 		if target == "" {
@@ -71,7 +73,7 @@ func newMvApplet() Applet {
 			if err != nil {
 				return err
 			}
-			if run.noTargetDir && statErr == nil && info.IsDir() {
+			if run.noTargetDir && run.backup.method == 0 && statErr == nil && info.IsDir() {
 				if source, err := os.Stat(sourceHost); err == nil && !source.IsDir() {
 					return fmt.Errorf("'%s' is a directory", target)
 				}
@@ -121,8 +123,11 @@ func (r *mvRun) move(source, dest pathOperand, destExists bool) {
 	if destExists && r.update && !newerThan(source.host, dest.host) {
 		return
 	}
+	backedUp := ""
 	if r.verbose {
-		defer fmt.Fprintf(r.stdout, "'%s' -> '%s'\n", source.operand, dest.operand)
+		defer func() {
+			fmt.Fprintf(r.stdout, "'%s' -> '%s'%s\n", source.operand, dest.operand, backupNote(backedUp))
+		}()
 	}
 	if destExists {
 		if r.noClobber {
@@ -134,11 +139,17 @@ func (r *mvRun) move(source, dest pathOperand, destExists bool) {
 				return
 			}
 		}
+		var err error
+		if backedUp, err = r.backup.take(source.host, dest); err != nil {
+			r.fail(err)
+			return
+		}
 	}
 	err := moveRename(source.host, dest.host)
 	if err == nil {
 		return
 	}
+	destExists = destExists && backedUp == ""
 	sourceInfo, statErr := lstat(source.host)
 	if !isCrossDeviceRename(err) || statErr != nil {
 		r.fail(cannotRename(source.operand, err))
@@ -188,11 +199,12 @@ func (r *mvRun) status() error {
 }
 
 // mvLongOptions are the long forms busybox's mv takes that stand for a letter.
-const mvLongOptions = "interactive=i force=f no-clobber=n no-target-directory=T verbose=v update=u"
+const mvLongOptions = "interactive=i force=f no-clobber=n no-target-directory=T verbose=v"
 
 // mvArguments reads mv's options, turning each long one into the letter it stands for.
-func mvArguments(ctx context.Context, args []string) (appletOptions, []string, error) {
+func mvArguments(ctx context.Context, args []string) (appletOptions, backupPlan, []string, error) {
 	var words []string
+	strip, control := false, ""
 	for index := 0; index < len(args); index++ {
 		arg := args[index]
 		if arg == "--" || !strings.HasPrefix(arg, "--") {
@@ -206,22 +218,41 @@ func mvArguments(ctx context.Context, args []string) (appletOptions, []string, e
 		switch {
 		case longOptionNamed(mvLongOptions, name) != 0 && !valued:
 			words = append(words, "-"+string(longOptionNamed(mvLongOptions, name)))
-		case name == "target-directory":
+		case name == "backup":
+			words, control = append(words, "-b"), value
+		case name == "strip-trailing-slashes" && !valued:
+			strip = true
+		case name == "update":
+			word, err := cpWhen(name, value)
+			if err != nil {
+				return appletOptions{}, backupPlan{}, nil, err
+			}
+			if word != "" {
+				words = append(words, word)
+			}
+		case name == "target-directory" || name == "suffix":
 			if !valued {
 				if index+1 >= len(args) {
-					return appletOptions{}, nil, fmt.Errorf("option '%s' requires an argument", arg)
+					return appletOptions{}, backupPlan{}, nil, fmt.Errorf("option '%s' requires an argument", arg)
 				}
 				index++
 				value = args[index]
 			}
-			words = append(words, "-t", value)
+			words = append(words, map[string]string{"target-directory": "-t", "suffix": "-S"}[name], value)
 		default:
-			return appletOptions{}, nil, unknownLongOption(arg)
+			return appletOptions{}, backupPlan{}, nil, unknownLongOption(arg)
 		}
 	}
-	options, operands, err := parseAppletOptions(ctx, words, "finTvu", "t")
+	options, operands, err := parseAppletOptions(ctx, words, "finTvub", "tS")
 	if err == nil && options.has('t') && options.has('T') {
 		err = errors.New("-t and -T cannot both be given")
 	}
-	return options, operands, err
+	if err != nil {
+		return options, backupPlan{}, nil, err
+	}
+	if strip {
+		operands = withoutTrailingSlashes(operands)
+	}
+	backup, err := backupFrom(ProcessViewFromContext(ctx), options, control)
+	return options, backup, operands, err
 }

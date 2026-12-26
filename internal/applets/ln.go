@@ -25,9 +25,18 @@ import (
 //   - -n does not follow a last operand that is a symbolic link to a directory, and -T
 //     takes the last operand as the link name whatever it is, and at most two operands;
 //   - a target that cannot be linked is named and the rest are still linked, status 1.
+//
+// GNU's are taken as well: -t DIR, -i, -r, a symbolic link that holds the way from it to its target,
+// -L, a hard link to what a symbolic link names, -P, to the link, which is what is done anyway,
+// --backup=CONTROL, and the long names.
 func newLnApplet() Applet {
-	return simpleApplet{name: "ln", runContext: func(ctx context.Context, args []string, _ io.Reader, stdout, _ io.Writer) error {
-		options, operands, err := parseAppletOptions(ctx, args, "sfnbvT", "S")
+	return simpleApplet{name: "ln", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
+		options, operands, err := parseAppletLongOptions(ctx, args, longNames("ln"), "sfnbvTirLP", "St")
+		if err != nil {
+			return err
+		}
+		view := ProcessViewFromContext(ctx)
+		backup, err := backupFrom(view, options, options.value('b'))
 		if err != nil {
 			return err
 		}
@@ -37,12 +46,26 @@ func newLnApplet() Applet {
 		if options.has('T') && len(operands) > 2 {
 			return errors.New("-T accepts 2 args max")
 		}
+		if options.has('T') && options.has('t') {
+			return errors.New("-t and -T cannot both be given")
+		}
+		if options.has('r') && !options.has('s') {
+			return errors.New("-r is for a symbolic link, -s")
+		}
 		last := operands[len(operands)-1]
 		targets := operands[:len(operands)-1]
-		if len(operands) == 1 {
+		switch {
+		case options.has('t'):
+			targets, last = operands, options.value('t')
+		case len(operands) == 1:
 			targets, last = operands, lastPathComponent(operands[0])
 		}
-		request := lnRequest{view: ProcessViewFromContext(ctx), options: options, stdout: stdout}
+		request := lnRequest{view: view, options: options, stdout: stdout, stdin: stdin, stderr: stderr, backup: backup}
+		if directory, err := request.isDirectory(last); err != nil {
+			return err
+		} else if !directory && options.has('t') {
+			return fmt.Errorf("target '%s' is not a directory", last)
+		}
 		failed := false
 		for _, target := range targets {
 			if err := request.link(target, last); err != nil {
@@ -60,9 +83,11 @@ func newLnApplet() Applet {
 }
 
 type lnRequest struct {
-	view    ProcessView
-	options appletOptions
-	stdout  io.Writer
+	view           ProcessView
+	options        appletOptions
+	stdin          io.Reader
+	stdout, stderr io.Writer
+	backup         backupPlan
 }
 
 // link makes one link to target, named last or, when last is a directory, named for target
@@ -98,12 +123,31 @@ func (r lnRequest) link(target, last string) error {
 		if _, err := os.Lstat(targetHost); err != nil {
 			return operandFailure(target, err)
 		}
+		if r.options.last("LP") == 'L' {
+			if targetHost, err = FollowLinks(targetHost); err != nil {
+				return operandFailure(target, err)
+			}
+		}
 	}
-	if err := r.clearName(host, name); err != nil {
+	if r.options.has('r') {
+		if target, err = relativeTarget(host, targetHost); err != nil {
+			return operandFailure(name, err)
+		}
+	}
+	if r.options.last("if") == 'i' {
+		if _, err := os.Lstat(host); err == nil {
+			fmt.Fprintf(r.stderr, "ln: replace '%s'? ", name)
+			if !askYes(r.stdin) {
+				return ErrExitFalse
+			}
+		}
+	}
+	backedUp, err := r.clearName(targetHost, host, name)
+	if err != nil {
 		return err
 	}
 	if r.options.has('v') {
-		fmt.Fprintf(r.stdout, "'%s' -> '%s'\n", name, target)
+		fmt.Fprintf(r.stdout, "'%s' -> '%s'%s\n", name, target, backupNote(backedUp))
 	}
 	if symbolic {
 		// A symbolic link holds its target as written, to be read from where the link is.
@@ -133,23 +177,36 @@ func symlinkFailure(host string, err error) error {
 	return err
 }
 
-// clearName makes way for the link under -b or -f, as busybox does: -b renames what is there
-// to NAME~ (or -S's suffix), and -f removes it. Nothing being there is no failure.
-func (r lnRequest) clearName(host, name string) error {
-	switch {
-	case r.options.has('b'):
-		suffix := "~"
-		if r.options.has('S') {
-			suffix = r.options.value('S')
+// clearName makes way for the link under -b, -f or -i, as busybox does for the first two: -b renames
+// what is there to its backup, and the others remove it. Nothing being there is no failure.
+func (r lnRequest) clearName(targetHost, host, name string) (string, error) {
+	if r.backup.method != 0 {
+		source := targetHost
+		if r.options.has('s') || !sameName(targetHost, host) {
+			// Nor is a name that is already a link to the target the target itself.
+			source = ""
 		}
-		if err := os.Rename(host, host+suffix); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return operandFailure(name, err)
-		}
-		os.Remove(host)
-	case r.options.has('f'):
+		return r.backup.take(source, pathOperand{host: host, operand: name})
+	}
+	if r.options.has('f') || r.options.has('i') {
 		os.Remove(host)
 	}
-	return nil
+	return "", nil
+}
+
+// relativeTarget is the way from the directory link is in to target, both with their links followed as
+// far as they are there, as GNU's -r makes it.
+func relativeTarget(link, target string) (string, error) {
+	directory, err := realpathMissing(filepath.Dir(link))
+	if err != nil {
+		return "", err
+	}
+	resolved, err := realpathMissing(target)
+	if err != nil {
+		return "", err
+	}
+	way, err := filepath.Rel(filepath.FromSlash(directory), filepath.FromSlash(resolved))
+	return filepath.ToSlash(way), err
 }
 
 // isDirectory reports whether the last operand is a directory to link into. A symbolic link to

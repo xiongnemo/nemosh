@@ -174,12 +174,13 @@ func joinOperand(directory, name string) string {
 
 // cpLongOptions are the long forms busybox's cp takes that stand for a letter.
 const cpLongOptions = "archive=a force=f interactive=i no-clobber=n link=l dereference=L " +
-	"no-dereference=P recursive=R symbolic-link=s no-target-directory=T verbose=v update=u"
+	"no-dereference=P recursive=R symbolic-link=s no-target-directory=T verbose=v"
 
 // cpArguments reads cp's options, turning each long one into the letter it stands for.
 func cpArguments(ctx context.Context, args []string) (cpFlags, []string, error) {
 	var flags cpFlags
 	var words []string
+	strip, control := false, ""
 	for index := 0; index < len(args); index++ {
 		arg := args[index]
 		if arg == "--" || !strings.HasPrefix(arg, "--") {
@@ -193,7 +194,7 @@ func cpArguments(ctx context.Context, args []string) (cpFlags, []string, error) 
 		switch {
 		case longOptionNamed(cpLongOptions, name) != 0 && !valued:
 			words = append(words, "-"+string(longOptionNamed(cpLongOptions, name)))
-		case name == "target-directory":
+		case name == "target-directory" || name == "suffix":
 			if !valued {
 				if index+1 >= len(args) {
 					return flags, nil, fmt.Errorf("option '%s' requires an argument", arg)
@@ -201,7 +202,19 @@ func cpArguments(ctx context.Context, args []string) (cpFlags, []string, error) 
 				index++
 				value = args[index]
 			}
-			words = append(words, "-t", value)
+			words = append(words, map[string]string{"target-directory": "-t", "suffix": "-S"}[name], value)
+		case name == "backup":
+			words, control = append(words, "-b"), value
+		case name == "strip-trailing-slashes" && !valued:
+			strip = true
+		case name == "update" || name == "reflink" || name == "sparse":
+			word, err := cpWhen(name, value)
+			if err != nil {
+				return flags, nil, err
+			}
+			if word != "" {
+				words = append(words, word)
+			}
 		case name == "remove-destination" && !valued:
 			flags.removeDest = true
 		case name == "parents" && !valued:
@@ -229,9 +242,15 @@ func cpArguments(ctx context.Context, args []string) (cpFlags, []string, error) 
 			return flags, nil, unknownLongOption(arg)
 		}
 	}
-	options, operands, err := parseAppletOptions(ctx, words, "pdRrfinlsLHaPvuT"+cpPreserveFlags, "t")
+	options, operands, err := parseAppletOptions(ctx, words, "pdRrfinlsLHaPvuTb"+cpPreserveFlags, "tS")
 	if err != nil {
 		return flags, nil, err
+	}
+	if flags.backup, err = backupFrom(ProcessViewFromContext(ctx), options, control); err != nil {
+		return flags, nil, err
+	}
+	if strip {
+		operands = withoutTrailingSlashes(operands)
 	}
 	if options.has('l') && options.has('s') {
 		return flags, nil, errors.New("-l and -s cannot both be given")

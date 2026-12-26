@@ -1,6 +1,7 @@
 package applets
 
 import (
+	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -27,7 +28,7 @@ import (
 // so `install -m 755 tool bin/` and `install -d dir` in a script or a Makefile failed.
 func newInstallApplet() Applet {
 	return simpleApplet{name: "install", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
-		options, operands, err := parseAppletLongOptions(ctx, args, installLongOptions, "cvbDdps", "gmot")
+		options, operands, err := parseAppletLongOptions(ctx, args, longNames("install"), "cvbDdpsC", "gmotS")
 		if err != nil {
 			return err
 		}
@@ -45,6 +46,9 @@ func newInstallApplet() Applet {
 		}
 		run := &cpRun{applet: "install", flags: cpFlags{dereference: true, keep: cpKeep{mode: options.has('p'), owner: options.has('p'), times: options.has('p')}, verbose: options.has('v')},
 			view: view, stdin: stdin, stdout: stdout, stderr: stderr, umask: processFileModeMask(view)}
+		if run.flags.backup, err = backupFrom(view, options, options.value('b')); err != nil {
+			return err
+		}
 		install := installRun{cpRun: run, ctx: ctx, view: view, options: options, mode: mode, owner: owner}
 		if options.has('d') {
 			if len(operands) == 0 {
@@ -77,10 +81,6 @@ func newInstallApplet() Applet {
 		return run.status(nil)
 	}}
 }
-
-// installLongOptions are the long forms busybox's install takes.
-const installLongOptions = "verbose=v directory=d preserve-timestamps=p strip=s group=g mode=m owner=o " +
-	"target-directory=t"
 
 // installRun is one install: cp's run, which names failures and keeps the status, and what
 // each copy or directory is given once it is made.
@@ -128,6 +128,10 @@ func (r installRun) file(source, dest string, into bool) {
 		r.fail(err)
 		return
 	}
+	if r.options.has('C') && sameContents(from.host, to.host) {
+		r.finishInstall(dest, false)
+		return
+	}
 	if !r.copy(from, to, true) || to.device {
 		return
 	}
@@ -135,6 +139,37 @@ func (r installRun) file(source, dest string, into bool) {
 		r.strip(dest)
 	}
 	r.finishInstall(dest, false)
+}
+
+// sameContents is GNU's -C, --compare: whether dest is a file that already holds what source does, which
+// is then not copied again and keeps its time, so what is built from it is not built anew.
+func sameContents(source, dest string) bool {
+	from, sourceErr := os.Stat(source)
+	to, destErr := os.Lstat(dest)
+	if sourceErr != nil || destErr != nil || !from.Mode().IsRegular() || !to.Mode().IsRegular() || from.Size() != to.Size() {
+		return false
+	}
+	left, sourceErr := os.Open(source)
+	if sourceErr != nil {
+		return false
+	}
+	defer left.Close()
+	right, destErr := os.Open(dest)
+	if destErr != nil {
+		return false
+	}
+	defer right.Close()
+	one, two := bufio.NewReaderSize(left, 64<<10), bufio.NewReaderSize(right, 64<<10)
+	for {
+		a, aErr := one.ReadByte()
+		b, bErr := two.ReadByte()
+		if a != b || (aErr == nil) != (bErr == nil) {
+			return false
+		}
+		if aErr != nil {
+			return aErr == io.EOF && bErr == io.EOF
+		}
+	}
 }
 
 // strip runs strip on a copy. One that cannot be stripped is there all the same, and install fails.

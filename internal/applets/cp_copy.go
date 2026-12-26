@@ -21,6 +21,8 @@ type cpFlags struct {
 	// move is mv's copy across volumes, which keeps what a rename keeps; see cp_accelerate.go.
 	move      bool
 	targetDir string
+	// backup is GNU's -b, and what is made of a destination before it is replaced; see backup.go.
+	backup backupPlan
 }
 
 // cpRun is one cp: its flags, where it asks and reports, and what it has made so far. applet
@@ -44,6 +46,8 @@ type cpRun struct {
 	// linked is each file with more than one name copied so far and where its copy is, which
 	// --preserve=links links the next of its names to.
 	linked map[fileID]string
+	// backedUp is what the last file replaced was renamed to, for -v.
+	backedUp string
 }
 
 // copy is libbb's copy_file (libbb/copy_file.c): it copies source to dest and answers whether
@@ -90,6 +94,16 @@ func (r *cpRun) copy(source, dest pathOperand, top bool) bool {
 	}
 	if destExists && r.flags.update && !sourceInfo.ModTime().After(destInfo.ModTime()) {
 		return true
+	}
+	r.backedUp = ""
+	if destExists && r.flags.backup.method != 0 {
+		if r.flags.interactive && !r.confirmOverwrite(dest) {
+			return true
+		}
+		if r.backedUp, err = r.flags.backup.take(source.host, dest); err != nil {
+			return r.fail(err)
+		}
+		destExists = false
 	}
 	if destExists && r.flags.removeDest {
 		if answer := r.askAndUnlink(dest, nil); answer != unlinked {
