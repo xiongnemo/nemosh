@@ -62,7 +62,6 @@
     },
     "builtin-bracket.test.sh": {
       "-k for sticky bit": "fail",
-      "-ot and -nt": "fail",
       "[ -t invalid ]": "ash-only",
       "test -p named pipe": "fail"
     },

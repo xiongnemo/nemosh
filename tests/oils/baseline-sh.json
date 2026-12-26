@@ -184,7 +184,6 @@
     "builtin-bracket.test.sh": {
       "-a as unary operator (alias of -e)": "fail",
       "-k for sticky bit": "fail",
-      "-ot and -nt": "fail",
       "Looks like octal, but digit is too big": "fail",
       "[ -t invalid ]": "ash-only",
       "operator/operand ambiguity with -a": "fail",

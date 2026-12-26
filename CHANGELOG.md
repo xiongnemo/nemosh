@@ -12,6 +12,9 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`date -d` reads every date GNU's reads**: `2020-01-01T00:00:00Z`, `20200101`, `Jan 1 2020`,
+  `1 Jan 2020 3pm`, `01/02/2020`, a mail's `Wed, 01 Jan 2020 00:00:00 +0000`, `@1.5`, a zone by name
+  or offset. `touch -d`, `find -newermt` and `tar --mtime` read them too.
 - **`tar` takes GNU's everyday options**: `-r` and `-u`, `--wildcards`, `--exclude-vcs`, `--transform`,
   `--null`, `--sort=name --owner=0 --group=0 --numeric-owner --mtime=@0`, `--skip-old-files`,
   `--keep-newer-files`, `--remove-files`, a long option by its beginning, `--strip=1`, and busybox's
