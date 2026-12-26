@@ -61,6 +61,9 @@ var forbiddenInRelease = []string{
 	// wget and the rest, which speak Winsock themselves (internal/netio). x/sys/windows imported
 	// it for one method; see third_party/x-sys.
 	"net",
+	// Markdown's entity names are a table generated from HTML's list, where html built them into
+	// a map; see internal/markdown/entity_table.go.
+	"html",
 }
 
 // requiredInRelease are packages a release build must still link: without terminfo/base, tcell
