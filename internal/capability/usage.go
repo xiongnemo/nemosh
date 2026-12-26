@@ -83,7 +83,7 @@ func usageLine(command Command, usage Usage) string {
 	for _, letter := range sortedLetters(command.ValueShort) {
 		parts = append(parts, fmt.Sprintf("[-%s %s]", letter, valuePlaceholder(command.Name, letter)))
 	}
-	for _, name := range command.Long {
+	for _, name := range command.LongNames() {
 		parts = append(parts, "[--"+name+"]")
 	}
 	if usage.Operands != "" {
@@ -123,8 +123,8 @@ func renderOptions(command Command, usage Usage) string {
 		}
 		fmt.Fprintf(&out, "  %-14s %s\n", spelling, usage.Options[letter])
 	}
-	for _, name := range command.Long {
-		fmt.Fprintf(&out, "  %-14s %s\n", "--"+name, usage.Options[name])
+	for _, name := range command.LongNames() {
+		fmt.Fprintf(&out, "  %-14s %s\n", "--"+name, longGloss(command, usage, name))
 	}
 	return out.String()
 }
@@ -137,4 +137,13 @@ func valuePlaceholder(command, letter string) string {
 		return placeholder
 	}
 	return "VALUE"
+}
+
+// longGloss is what is said of a long option: its own words, or for a name that only spells a letter
+// out, that it is that letter.
+func longGloss(command Command, usage Usage, name string) string {
+	if gloss, own := usage.Options[name]; own {
+		return gloss
+	}
+	return "the same as -" + string(rune(command.letterNamed(name)))
 }

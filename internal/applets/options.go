@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"strings"
+
+	"github.com/xiongnemo/nemosh/internal/capability"
 )
 
 // appletOptions is what an applet's leading flags parsed to: present reports
@@ -58,7 +60,8 @@ func parseAppletOptions(ctx context.Context, args []string, flags, valued string
 
 // parseAppletLongOptions is parseAppletOptions for an applet with long options too: long names
 // each and the letter it stands for, as `name=L` words, "parents=p verbose=v". A string rather
-// than a map, which would be built before main on every start. See readLongOption.
+// than a map, which would be built before main on every start. See readLongOption. A name whose
+// value may be left out, --all-repeated[=METHOD], is `name=L?`, L among flags.
 func parseAppletLongOptions(ctx context.Context, args []string, long string, flags, valued string) (appletOptions, []string, error) {
 	return readAppletOptions(args, flags, valued, long, optionsPermute(ProcessViewFromContext(ctx)))
 }
@@ -155,6 +158,9 @@ func (o *appletOptions) readLongOption(args []string, index int, flags, valued s
 		return 0, err
 	case letter == 0 || !containsByte(flags+valued, letter):
 		return 0, unknownLongOption(args[index])
+	case containsByte(flags, letter) && attached && strings.Contains(long, "="+string(rune(letter))+"?"):
+		o.setValue(letter, value)
+		return 0, nil
 	case containsByte(flags, letter) && attached:
 		return 0, optionTakesNoArgument(given)
 	case containsByte(flags, letter):
@@ -212,6 +218,13 @@ func uniqueLongName(names []string, given string) (string, error) {
 		}
 	}
 	return found, nil
+}
+
+// longNames is the long names of an applet's letters, which its row in the capability table has:
+// --help and completion read the same string.
+func longNames(applet string) string {
+	row, _ := capability.Lookup(applet)
+	return row.Names
 }
 
 // longOptionNamed is the letter of the long option named whole, or 0 for none.

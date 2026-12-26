@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"strconv"
-	"strings"
 )
 
 func newUniqApplet() Applet {
@@ -102,16 +101,20 @@ type uniqInput struct {
 	skipFields, skipChars    int
 	// maxChars is -w, or -1 for the whole of what is compared.
 	maxChars int
+	groups   uniqGroups
 }
 
 func parseUniqArgs(ctx context.Context, args []string) (uniqInput, error) {
-	options, operands, err := parseAppletOptions(ctx, args, "cduiz", "fsw")
+	options, operands, err := parseAppletLongOptions(ctx, args, longNames("uniq")+" group="+uniqGroupOption+"?", "cduizD"+uniqGroupOption, "fsw")
 	if err != nil {
 		return uniqInput{}, errors.New("uniq: " + err.Error())
 	}
 	parsed := uniqInput{
 		count: options.has('c'), onlyRepeated: options.has('d'), onlyUnique: options.has('u'),
 		foldCase: options.has('i'), zero: options.has('z'), maxChars: -1,
+	}
+	if parsed.groups, err = parseUniqGroups(options); err != nil {
+		return uniqInput{}, errors.New("uniq: " + err.Error())
 	}
 	for _, number := range []struct {
 		letter byte
@@ -146,56 +149,14 @@ func openUniqOutput(view ProcessView, path string) (io.WriteCloser, error) {
 	return file, nil
 }
 
-// eachUniqLine hands on each line of input as it is read: split at newlines, a CR before one
-// dropped, and under -z at NULs as well, as busybox's getline ends a line at either and its -z
-// sets only what is written after one: `sort -z | uniq -z` is one line per name. Under -z a NUL
-// ended nothing, so `printf 'a\0a\0b\0' | uniq -z` was a single line with a NUL added. busybox's
-// getline ends a line at a NUL without -z too; that is not copied, as cut does not copy it.
-//
-// A line at a time, as busybox reads them: all of them were read first, so nothing was written
-// until the input ended, and `uniq -d` of 19 MB peaked at 67 MiB where busybox's peaked at 1.1.
-// waiting is called before a read that may wait, once what was read is used up.
-func eachUniqLine(input io.Reader, zero bool, each func(string) error, waiting func() error) error {
-	reader := bufio.NewReader(input)
-	for {
-		if reader.Buffered() == 0 {
-			if err := waiting(); err != nil {
-				return err
-			}
-		}
-		chunk, err := reader.ReadString('\n')
-		if chunk != "" {
-			ended := strings.HasSuffix(chunk, "\n")
-			chunk = strings.TrimSuffix(strings.TrimSuffix(chunk, "\n"), "\r")
-			pieces := []string{chunk}
-			if zero {
-				pieces = strings.Split(chunk, "\x00")
-				// A NUL last in the input ends the line before it, and begins none.
-				if !ended && len(pieces) > 1 && pieces[len(pieces)-1] == "" {
-					pieces = pieces[:len(pieces)-1]
-				}
-			}
-			for _, piece := range pieces {
-				if eachErr := each(piece); eachErr != nil {
-					return eachErr
-				}
-			}
-		}
-		if err == nil {
-			continue
-		}
-		if errors.Is(err, io.EOF) {
-			return nil
-		}
-		return err
-	}
-}
-
 // stream writes the first line of each run, as busybox's does, once the next has begun: under -d
 // only the runs that repeated, under -u only the ones that did not, and under -c after the run's
 // size in seven columns and a blank, so a column of tallies lines up. A failure to read and one
 // to write are answered apart, as only the first is uniq's to name.
 func (input uniqInput) stream(in io.Reader, out io.Writer) (readErr, writeErr error) {
+	if input.groups.on {
+		return input.streamGroups(in, out)
+	}
 	end := byte('\n')
 	if input.zero {
 		end = 0

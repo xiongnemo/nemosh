@@ -17,7 +17,7 @@ import (
 // one; under -b a byte is, as busybox cuts it.
 func newFoldApplet() Applet {
 	return simpleApplet{name: "fold", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, _ io.Writer) error {
-		options, paths, err := parseAppletOptions(ctx, args, "bs", "w")
+		options, paths, err := parseAppletLongOptions(ctx, args, longNames("fold"), "bs", "w")
 		if err != nil {
 			return err
 		}

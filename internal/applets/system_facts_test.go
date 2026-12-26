@@ -243,11 +243,11 @@ func TestTruncate(t *testing.T) {
 
 	t.Run("refusals", func(t *testing.T) {
 		for _, args := range [][]string{
-			{path},              // no -s
-			{"-s", "4"},         // no operand
-			{"-s", "x", path},   // not a number
-			{"-s", "<4", path},  // a GNU form this does not implement
-			{"-s", "%50", path}, // likewise
+			{path},             // no -s
+			{"-s", "4"},        // no operand
+			{"-s", "x", path},  // not a number
+			{"-s", "%0", path}, // no multiple of nothing
+			{"-s", "<x", path}, // not a number after its sign
 		} {
 			if _, _, status := runApplet(t, "truncate", args, ""); status == 0 {
 				t.Fatalf("truncate %v was accepted", args)

@@ -94,7 +94,7 @@ func optionAsked(name string, args []string, word string) bool {
 				return false
 			}
 		case strings.HasPrefix(arg, "--"):
-			if slices.Contains(command.ValueLong, arg[2:]) {
+			if command.LongTakesValue(arg[2:]) {
 				index++
 			}
 		default:

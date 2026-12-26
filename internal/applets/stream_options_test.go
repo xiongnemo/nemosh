@@ -26,8 +26,8 @@ import (
 // lines are a real decision rather than an oversight.
 //
 // `tail -f` left on 2026-09-30, with busybox's answers to what the row waited for: a FILE that
-// has shrunk is read from its start again, and -F follows one that is replaced. `tail -z`
-// replaces it, for the reason `head -z` is here.
+// has shrunk is read from its start again, and -F follows one that is replaced. `tail -Z`
+// replaces it, for the reason `head -Z` is here; -z is GNU's, and taken since 2026-12-27.
 func TestStreamApplets_refuseAnUnknownOptionByName(t *testing.T) {
 	for _, test := range []struct {
 		applet string
@@ -35,8 +35,8 @@ func TestStreamApplets_refuseAnUnknownOptionByName(t *testing.T) {
 	}{
 		{applet: "cat", args: []string{"-z"}},
 		{applet: "cat", args: []string{"-q", "f.txt"}},
-		{applet: "head", args: []string{"-z", "f.txt"}},
-		{applet: "tail", args: []string{"-z", "f.txt"}},
+		{applet: "head", args: []string{"-Z", "f.txt"}},
+		{applet: "tail", args: []string{"-Z", "f.txt"}},
 	} {
 		t.Run(test.applet+" "+strings.Join(test.args, " "), func(t *testing.T) {
 			// Given

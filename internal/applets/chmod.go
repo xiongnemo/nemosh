@@ -28,6 +28,8 @@ type chmodRequest struct {
 	recurse, verbose, changes, quiet bool
 	stdout, stderr                   io.Writer
 	failed                           bool
+	// referenced is that mode is --reference's file rather than a MODE.
+	referenced bool
 }
 
 func newChmodApplet() Applet {
@@ -39,6 +41,17 @@ func newChmodApplet() Applet {
 			return err
 		}
 		request.umask, request.stdout, request.stderr = processFileModeMask(view), stdout, stderr
+		if request.referenced {
+			native, err := resolveHostPath(view, request.mode)
+			if err != nil {
+				return err
+			}
+			info, err := os.Stat(native)
+			if err != nil {
+				return cannotStat(request.mode, err)
+			}
+			request.mode = fmt.Sprintf("%o", info.Mode().Perm())
+		}
 		for _, file := range files {
 			native, err := resolveHostPath(view, file)
 			if err != nil {
@@ -54,6 +67,49 @@ func newChmodApplet() Applet {
 		}
 		return nil
 	}}
+}
+
+// set is one letter, and whether chmod has it.
+func (r *chmodRequest) set(letter byte) bool {
+	switch letter {
+	case 'R':
+		r.recurse = true
+	case 'c':
+		r.changes = true
+	case 'v':
+		r.verbose = true
+	case 'f':
+		r.quiet = true
+	default:
+		return false
+	}
+	return true
+}
+
+// readLong is GNU's long names for the letters, and --reference=FILE, whose mode is the MODE; it
+// reports how many of the words after it were used.
+func (r *chmodRequest) readLong(long string, after []string) (int, error) {
+	name, value, attached := strings.Cut(long, "=")
+	letter, err := longOptionLetter(longNames("chmod")+" reference=\x01", name)
+	switch {
+	case err != nil:
+		return 0, err
+	case letter == 1:
+		used := 0
+		if !attached {
+			if len(after) == 0 {
+				return 0, missingOptionArgument(name)
+			}
+			value, used = after[0], 1
+		}
+		r.mode, r.referenced = value, true
+		return used, nil
+	case attached && letter != 0:
+		return 0, optionTakesNoArgument(name)
+	case !r.set(letter):
+		return 0, unknownLongOption("--" + long)
+	}
+	return 0, nil
 }
 
 // parseChmodArguments splits the options from the MODE and the FILEs.
@@ -83,20 +139,23 @@ func parseChmodArguments(args []string, permute bool) (chmodRequest, []string, e
 			}
 			continue
 		}
+		if long, found := strings.CutPrefix(arg, "--"); found {
+			used, err := request.readLong(long, args[index+1:])
+			if err != nil {
+				return request, nil, err
+			}
+			index += used
+			continue
+		}
 		for _, letter := range []byte(arg[1:]) {
-			switch letter {
-			case 'R':
-				request.recurse = true
-			case 'c':
-				request.changes = true
-			case 'v':
-				request.verbose = true
-			case 'f':
-				request.quiet = true
-			default:
+			if !request.set(letter) {
 				return request, nil, invalidOption(letter)
 			}
 		}
+	}
+	// With --reference there is no MODE to read.
+	if request.referenced && len(operands) > 0 {
+		return request, operands, nil
 	}
 	if len(operands) < 2 {
 		return request, nil, missingOperand()

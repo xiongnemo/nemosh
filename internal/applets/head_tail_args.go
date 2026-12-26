@@ -39,9 +39,10 @@ const (
 // With permute an option may follow the files, as tail's getopt lets it; head's options end at
 // its first file, as busybox's head reads its own. follow is tail's -f -F and -s, and nil for
 // head, which has none of them.
-func headTailArgs(applet string, args []string, defaultCount int64, allowBytes, permute bool, follow *tailFollow) (countSpec, headerMode, []string, error) {
-	spec := countSpec{count: defaultCount}
-	headers := headersWhenMany
+func headTailArgs(applet string, args []string, defaultCount int64, allowBytes, permute bool, follow *tailFollow) (spec countSpec, headers headerMode, _ []string, _ error) {
+	spec = countSpec{count: defaultCount}
+	zero := false
+	defer func() { spec.zero = zero }()
 	var operands []string
 	index := 0
 	for ; index < len(args); index++ {
@@ -84,7 +85,9 @@ func headTailArgs(applet string, args []string, defaultCount int64, allowBytes, 
 		if arg[1] == '-' {
 			read = readHeadTailLong
 		}
+		spec.zero = false
 		consumed, err := read(arg, args, index, allowBytes, &spec, &headers, follow)
+		zero = zero || spec.zero
 		if err != nil {
 			return countSpec{}, headers, nil, err
 		}
@@ -105,7 +108,7 @@ func headTailArgs(applet string, args []string, defaultCount int64, allowBytes, 
 }
 
 func headTailSupported(allowBytes, follows bool) []string {
-	supported := []string{"-n", "-q", "-v"}
+	supported := []string{"-n", "-q", "-v", "-z"}
 	if allowBytes {
 		supported = append(supported, "-c")
 	}
@@ -151,6 +154,8 @@ func readHeadTailFlags(arg string, args []string, index int, allowBytes bool, sp
 			*headers = headersNever
 		case 'v':
 			*headers = headersAlways
+		case 'z':
+			spec.zero = true
 		case 'n', 'c':
 			if letter == 'c' && !allowBytes {
 				// Left for streamOperands, so an option this build lacks is
@@ -169,6 +174,7 @@ func readHeadTailFlags(arg string, args []string, index int, allowBytes bool, sp
 			}
 			// -n and -c write the same count, so the last one given wins, which
 			// is what busybox does.
+			parsed.zero = spec.zero
 			*spec = parsed
 			return consumed, nil
 		default:

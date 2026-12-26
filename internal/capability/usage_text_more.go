@@ -159,10 +159,10 @@ func appletUsageTextMore() map[string]Usage {
 			Options: map[string]string{"i": "the gap since the previous line", "s": "the time since the first line"},
 			Notes:   []string{"The default format is `%b %e %H:%M:%S`. A FORMAT operand takes the strftime conversions %Y %m %d %b %a %e %H %M %S %Z %F %T, and %.S, %.s and %.T for the time with its millionths; an unknown one is left as written.", "-i and -s start at 00:00:00, which a FORMAT with them counts from.", "Each line is flushed as it is stamped, so a slow pipeline can be watched rather than waited for."}},
 		"truncate": {Summary: "Set a file's size.", Operands: "FILE...",
-			Options: map[string]string{"s": "the size", "c": "do not create a missing file"},
+			Options: map[string]string{"s": "the size", "c": "do not create a missing file", "r": "the size this file has, or -s from it"},
 			Notes: []string{
 				"SIZE may carry K, M, G (1024-based) or KB, MB, GB (1000-based).",
-				"A leading + or - makes it relative to the current size; GNU's <, >, / and % forms are refused by name.",
+				"A leading + or - makes it relative to the current size; < is at most, > at least, / down to a multiple and % up to one, as GNU's.",
 				"-c leaves a missing file alone and is not an error, which is what makes `truncate -c -s 0 maybe.log` safe to run either way.",
 			}},
 		"sync": {Summary: "Write every buffered block to disk.",

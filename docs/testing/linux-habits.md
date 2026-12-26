@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 136  |
+| works   | 140  |
 | partial | 11   |
 | refused | 8    |
 | missing | 10   |
@@ -141,6 +141,10 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `split -n 4 big`, `split -n l/4`, `split -n r/4`, `split -d -l 1000`, `split --additional-suffix=.csv` | works | GNU's, as coreutils 9.7 splits; until 2026-12-27 unknown options |
 | `mktemp --suffix=.json`, `mktemp tmp.XXXXXX.txt`, `mktemp --tmpdir`; `cat -s` | works | GNU's, which busybox's lacks; until 2026-12-27 an unknown option, a template refused, and `-s` unknown |
 | `realpath --relative-to=DIR` | works | GNU's options |
+| `rm --recursive --force d`, `base64 --decode`, `tee --append f`, `wc --lines`, `sort --reverse --unique`, `fold --width=60`, `uniq --count` | works | GNU's long names, which busybox's lack; until 2026-12-27 unknown options |
+| `tr -cs A-Za-z '[\n*]'` | works | POSIX's `[c*]`; until 2026-12-27 its characters, as busybox's reads them |
+| `find . -print0 \| sort -z \| head -z -n 5`, `cut -z`, `paste -z`, `basename -z`, `wc -l --files0-from=-` | works | GNU's; until 2026-12-27 unknown options, `sort -z` and `uniq -z` apart |
+| `env -S`, `env -C dir cmd`, `find . -name go.mod \| xargs dirname`, `shuf -r -n 5`, `readlink -e f`, `uniq --group`, `sort -C f`, `rm -d d`, `truncate -s %4096 f` | works | GNU's; until 2026-12-27 unknown options, and `dirname` one name alone |
 
 ## Names that are another program here, or nothing
 

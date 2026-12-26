@@ -1,0 +1,331 @@
+nl=$'\n'; printf 'b\na\nb\nb\nc\nc\n' >u; printf 'a\nb\nd\n' >s1; printf 'b\nc\n' >s2; printf 'x\0y\nz\0w' >z0; mkdir -p d/e f; printf 'hello\n' >d/one; ln -s d/one ln 2>/dev/null
+--- base64 --decode <<<YQ==
+a[0]
+--- echo aGVsbG8gd29ybGQ= | base64 --decode --ignore-garbage; base64 --wrap=4 d/one
+hello worldaGVs
+bG8K
+[0]
+--- basename --suffix=.c a/b.c d/e.c
+b
+e
+[0]
+--- basename -z a/b | od -c | head -n 1
+0000000   b  \0
+[0]
+--- dirname a/b c/d/ /x
+a
+c
+/
+[0]
+--- dirname --zero a/b | od -c | head -n 1
+0000000   a  \0
+[0]
+--- comm --output-delimiter=, s1 s2
+a
+,,b
+,c
+d
+[0]
+--- comm --total -123 s1 s2
+2	1	1	total
+[0]
+--- comm --check-order u s2
+		b
+comm: file 1 is not in sorted order
+[1]
+--- comm -z --total z0 z0 | od -c
+0000000  \t  \t   x  \0  \t  \t   y  \n   z  \0  \t  \t   w  \0   0  \t
+0000020   0  \t   3  \t   t   o   t   a   l  \0
+0000032
+[0]
+--- printf "a:b\nc\0d:e\n\0" | cut -z --delimiter=: --fields=2 | od -c
+0000000   b  \n   c  \0   e  \n  \0
+0000007
+[0]
+--- printf "a\nb\n\0c\n\0" | cut -z -d "$nl" -f 1 | od -c
+0000000   a  \0   c  \0
+0000004
+[0]
+--- head -z -n 1 z0 | od -c
+0000000   x  \0
+0000002
+[0]
+--- head --zero-terminated --lines=-1 z0 | od -c
+0000000   x  \0   y  \n   z  \0
+0000006
+[0]
+--- tail -z -n 1 z0 | od -c
+0000000   w
+0000001
+[0]
+--- tail -zn +2 z0 | od -c
+0000000   y  \n   z  \0   w
+0000005
+[0]
+--- head -zn1 z0 z0 | od -c
+0000000   =   =   >       z   0       <   =   =  \n   x  \0  \n   =   =
+0000020   >       z   0       <   =   =  \n   x  \0
+0000033
+[0]
+--- paste -z z0 z0 | od -c
+0000000   x  \t   x  \0   y  \n   z  \t   y  \n   z  \0   w  \t   w  \0
+0000020
+[0]
+--- paste --serial --delimiters=, u
+b,a,b,b,c,c
+[0]
+--- date --utc --date=@0 --rfc-3339=seconds
+1970-01-01 00:00:00+00:00
+[0]
+--- date -u -d @0 --rfc-3339=ns
+1970-01-01 00:00:00.000000000+00:00
+[0]
+--- date -u -d @0 --rfc-3339=date
+1970-01-01
+[0]
+--- date -u -d @0 --iso-8601
+1970-01-01
+[0]
+--- date --universal -d @0 --iso-8601=minutes
+1970-01-01T00:00+00:00
+[0]
+--- date -u -d @0 --rfc-email
+Thu, 01 Jan 1970 00:00:00 +0000
+[0]
+--- env -C d cat one
+hello
+[0]
+--- env --chdir=nosuch cat one; echo $?
+env: cannot change directory to 'nosuch': No such file or directory
+125
+[0]
+--- X=1 env -S "echo \${X}z"
+1z
+[0]
+--- env -S "printf %s\\\\n a\_b" c
+a
+b
+c
+[0]
+--- env "-Secho x" y
+x y
+[0]
+--- W=1 printenv -0 W | tr "\0" "\n" | wc -l
+1
+[0]
+--- fold --width=2 d/one
+he
+ll
+o
+[0]
+--- fold --spaces --bytes -w 3 d/one
+hel
+lo
+[0]
+--- readlink -e nosuch; echo $?
+1
+[0]
+--- readlink -m nosuch/x/../y | sed "s,.*/,,"
+y
+[0]
+--- readlink -f d f | sed "s,.*/,,"
+d
+f
+[0]
+--- readlink --canonicalize --no-newline d | tail -c 1
+d[0]
+--- readlink --canonicalize-existing d/one | sed "s,.*/,,"
+one
+[0]
+--- echo x | shuf --repeat --head-count=3
+x
+x
+x
+[0]
+--- shuf -r -n 2 -e
+shuf: no lines to repeat
+[1]
+--- shuf -r -n 0 -e; echo $?
+0
+[0]
+--- shuf -rn 3 -i 5-5 -z | tr "\0" ,
+5,5,5,[0]
+--- sort --reverse --unique u
+c
+b
+a
+[0]
+--- printf "a:10\nb:9\n" | sort --sort=numeric --key=2 --field-separator=:
+b:9
+a:10
+[0]
+--- sort -C u; echo $?; sort --check=quiet s1; echo $?; sort --check=silent u; echo $?
+1
+0
+1
+[0]
+--- sort --parallel=4 --buffer-size=1M --output=o u; cat o
+a
+b
+b
+b
+c
+c
+[0]
+--- echo x | tee --append o2 >/dev/null; echo y | tee -a -i o2; cat o2
+y
+x
+y
+[0]
+--- printf "abc\n" | tr abc "[x*2]y"
+xxy
+[0]
+--- printf "abcd\n" | tr a-d "[x*]"
+xxxx
+[0]
+--- printf "abcd\n" | tr a-d "1[x*]2"
+1xx2
+[0]
+--- printf "Hi, you there\n" | tr -cs A-Za-z "[\n*]"
+Hi
+you
+there
+[0]
+--- printf "Hi, you there\n" | tr -Cs "[:alpha:]" "[\012*]"
+Hi
+you
+there
+[0]
+--- printf "[=a=]\n" | tr "[=a=]" Q
+[=Q=]
+[0]
+--- printf "abcd\n" | tr --truncate-set1 a-d 12
+12cd
+[0]
+--- printf "abcd\n" | tr --delete ab
+cd
+[0]
+--- printf "aabb\n" | tr --squeeze-repeats ab
+ab
+[0]
+--- printf "abc]\n" | tr "a[b" "123"
+13c]
+[0]
+--- printf "aaaaaaaaaab" | tr a-j "[x*010]yz"
+xxxxxxxxxxx[0]
+--- printf 12345 >t; truncate -s "<2" t; wc -c <t; truncate -s "%4" t; wc -c <t; truncate --size=10 t; truncate -s /4 t; wc -c <t; truncate -s ">20" t; wc -c <t; truncate --reference=d/one t; wc -c <t; truncate -r d/one -s +1 t; wc -c <t
+2
+4
+8
+20
+6
+7
+[0]
+--- truncate -s /0 t; echo $?
+truncate: division by zero
+1
+[0]
+--- uniq -D u
+b
+b
+c
+c
+[0]
+--- uniq --all-repeated=prepend u
+
+b
+b
+
+c
+c
+[0]
+--- uniq --all-repeated=separate u
+b
+b
+
+c
+c
+[0]
+--- uniq --group u
+b
+
+a
+
+b
+b
+
+c
+c
+[0]
+--- uniq --group=both u
+
+b
+
+a
+
+b
+b
+
+c
+c
+
+[0]
+--- uniq --group=append u
+b
+
+a
+
+b
+b
+
+c
+c
+
+[0]
+--- uniq --group=prepend u
+
+b
+
+a
+
+b
+b
+
+c
+c
+[0]
+--- uniq --count --repeated u | tr -s " "
+ 2 b
+ 2 c
+[0]
+--- uniq --skip-chars=1 --check-chars=1 u
+b
+[0]
+--- wc --lines <u
+6
+[0]
+--- wc --total=never -l u s1 | tr -s " "
+ 6 u
+ 3 s1
+[0]
+--- wc --total=only -l u s1 | tr -s " "
+9
+[0]
+--- wc --total=always -l u | tr -s " "
+6 u
+6 total
+[0]
+--- touch --date=@0 --time=mtime t; date -u -r t +%s; touch --reference=t t2; date -u -r t2 +%s
+0
+0
+[0]
+--- strings --bytes=3 --radix=d d/one
+      0 hello
+[0]
+--- id --user >/dev/null; echo $?; [ "$(id --user --name)" = "$(id -un)" ]; echo $?
+0
+0
+[0]
+--- sum --sysv d/one
+542 1 d/one
+[0]

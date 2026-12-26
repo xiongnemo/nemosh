@@ -124,7 +124,7 @@
       "%06s is no-op": "fail",
       "Invalid UTF-8": "fail",
       "Too large": "fail",
-      "bash truncates long strftime string at 128": "ash-only",
+      "bash truncates long strftime string at 128": "fail",
       "empty string (osh is more strict)": "ash-only",
       "printf negative integer overflow": "fail",
       "printf octal backslash escapes": "fail",

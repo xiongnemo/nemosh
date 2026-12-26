@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"strings"
 	"unicode/utf8"
 )
 
@@ -19,13 +18,11 @@ import (
 // `\\`) are understood, because a set written inside single quotes reaches the
 // applet unexpanded and would otherwise be taken literally.
 //
-// Character classes (`[:alpha:]`) and equivalence classes are not implemented,
-// and are refused by name rather than treated as the literal characters they
-// are made of -- which is what would silently happen if the brackets were taken
-// at face value.
+// Character classes, [=c=] and SET2's [c*n] are read by expandTrSet, and -t, GNU's, cuts SET1 to
+// SET2's length.
 func newTrApplet() Applet {
 	return simpleApplet{name: "tr", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, _ io.Writer) error {
-		options, operands, err := parseAppletOptionsInOrder(args, "dsc", "")
+		options, operands, err := parseAppletLongOptionsInOrder(args, longNames("tr"), "dscCt", "")
 		if err != nil {
 			return err
 		}
@@ -53,7 +50,7 @@ func trSpec(options appletOptions, operands []string) (trTable, error) {
 	table := trTable{
 		delete:     options.has('d'),
 		squeeze:    options.has('s'),
-		complement: options.has('c'),
+		complement: options.has('c') || options.has('C'),
 	}
 	// POSIX gives tr four forms, and how many operands it wants depends on which
 	// one it is in: translating needs two, `-d` alone needs one, `-s` alone needs
@@ -73,15 +70,18 @@ func trSpec(options appletOptions, operands []string) (trTable, error) {
 	if len(operands) > wanted {
 		return trTable{}, fmt.Errorf("extra operand '%s'", operands[wanted])
 	}
-	from, err := expandTrSet(operands[0])
+	from, err := expandTrSet(operands[0], -1)
 	if err != nil {
 		return trTable{}, err
 	}
 	table.from = from
 	if len(operands) > 1 {
-		to, err := expandTrSet(operands[1])
+		to, err := expandTrSet(operands[1], len(from))
 		if err != nil {
 			return trTable{}, err
+		}
+		if options.has('t') && !table.delete && !table.complement {
+			table.from = from[:min(len(from), len(to))]
 		}
 		table.to = to
 	}
@@ -93,31 +93,6 @@ func trSpec(options appletOptions, operands []string) (trTable, error) {
 		table.squeezeSet = table.to
 	}
 	return table, nil
-}
-
-// expandTrSet turns a set as written into the characters it names: characters, ranges and
-// the POSIX classes. A class was refused by name, which at least said so, but
-// `tr '[:upper:]' '[:lower:]'` is how a script lowercases a string, and busybox has it.
-func expandTrSet(set string) ([]rune, error) {
-	var expanded []rune
-	for set != "" {
-		start := strings.Index(set, "[:")
-		end := -1
-		if start >= 0 {
-			end = strings.Index(set[start+2:], ":]")
-		}
-		if end < 0 {
-			return append(expanded, expandTrRanges(set)...), nil
-		}
-		name := set[start+2 : start+2+end]
-		class, ok := trClass(name)
-		if !ok {
-			return nil, fmt.Errorf("unsupported tr class [:%s:]; it takes alnum alpha blank cntrl digit graph lower print punct space upper xdigit", name)
-		}
-		expanded = append(append(expanded, expandTrRanges(set[:start])...), class...)
-		set = set[start+2+end+2:]
-	}
-	return expanded, nil
 }
 
 // expandTrRanges is a set without classes: its escapes read, and `a-z` spelled out.

@@ -50,8 +50,12 @@ type Command struct {
 	// Short is the accepted option letters, unordered, as one string. `ls -al`
 	// clusters them, so a letter rather than a word is the unit.
 	Short string
-	// Long is the accepted long option names without their leading dashes.
+	// Long is the accepted long option names without their leading dashes, but for those in Names.
 	Long []string
+	// Names is the long names that are only a letter of Short spelled out, as `name=L` words,
+	// "force=f recursive=r". The applet reads its options by this same string, so what is typed,
+	// what --help says and what Tab offers are one table.
+	Names string
 	// Operand is what a non-option word can be.
 	Operand OperandKind
 	// Builtin marks a command the shell runs itself rather than an applet. The
@@ -102,12 +106,41 @@ func (c Command) AcceptsShort(flag rune) bool {
 // AcceptsLong reports whether the command takes a long option, given the name
 // with its dashes and any `=value` already removed.
 func (c Command) AcceptsLong(name string) bool {
-	for _, known := range c.Long {
-		if known == name {
-			return true
+	return slices.Contains(c.Long, name) || c.letterNamed(name) != 0
+}
+
+// letterNamed is the letter Names has a long option stand for, or 0 for none.
+func (c Command) letterNamed(name string) byte {
+	for word := range strings.FieldsSeq(c.Names) {
+		if known, letter, _ := strings.Cut(word, "="); known == name {
+			return letter[0]
 		}
 	}
-	return false
+	return 0
+}
+
+// LongNames is every long option the command takes, Long's and then Names'.
+func (c Command) LongNames() []string {
+	if c.Names == "" {
+		return c.Long
+	}
+	names := slices.Clone(c.Long)
+	for word := range strings.FieldsSeq(c.Names) {
+		name, _, _ := strings.Cut(word, "=")
+		names = append(names, name)
+	}
+	return names
+}
+
+// LongTakesValue reports whether the long option consumes the following word, as its letter does.
+func (c Command) LongTakesValue(name string) bool {
+	letter := c.letterNamed(name)
+	return letter != 0 && c.TakesValue(rune(letter)) || slices.Contains(c.ValueLong, name)
+}
+
+// LongValued is the long options that take the next word as their argument.
+func (c Command) LongValued() []string {
+	return slices.DeleteFunc(slices.Clone(c.LongNames()), func(name string) bool { return !c.LongTakesValue(name) })
 }
 
 // Lookup finds a command by name.
@@ -144,12 +177,13 @@ func Options(name string) []string {
 	if !ok {
 		return nil
 	}
-	offers := make([]string, 0, len(command.Short)+len(command.Long))
+	long := command.LongNames()
+	offers := make([]string, 0, len(command.Short)+len(long))
 	for _, flag := range command.Short {
 		offers = append(offers, "-"+string(flag))
 	}
-	for _, long := range command.Long {
-		offers = append(offers, "--"+long)
+	for _, name := range long {
+		offers = append(offers, "--"+name)
 	}
 	return offers
 }

@@ -10,110 +10,10 @@ import (
 	"unicode/utf8"
 )
 
-// comm and paste, which take two inputs at once; cmp is in cmp.go.
+// paste, which takes several inputs at once, as comm and cmp do.
 //
 // Measured against GNU coreutils, which is what these names mean to anyone who
 // types them.
-
-// comm reads two sorted files and prints three columns: lines only in the first,
-// lines only in the second, lines in both.
-//
-// Measured, with s1 = a,b,c and s2 = b,c,d:
-//
-//	a
-//	\t\tb
-//	\t\tc
-//	\td
-//
-// The indentation is how the column is identified, so suppressing a column with
-// -1, -2 or -3 also removes one level from the ones after it.
-func newCommApplet() Applet {
-	return simpleApplet{name: "comm", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, _ io.Writer) error {
-		options, paths, err := parseAppletOptions(ctx, args, "123", "")
-		if err != nil {
-			return err
-		}
-		if len(paths) != 2 {
-			return fmt.Errorf("expected two operands, got %d", len(paths))
-		}
-		view := ProcessViewFromContext(ctx)
-		out := bufio.NewWriterSize(stdout, 32<<10)
-		left, err := openOperandLines(ctx, view, paths[0], stdin, out)
-		if err != nil {
-			return err
-		}
-		defer left.close()
-		// `comm - -`: the first takes all of standard input, and the second finds it ended.
-		rightStdin := stdin
-		if paths[0] == "-" && paths[1] == "-" {
-			rightStdin = strings.NewReader("")
-		}
-		right, err := openOperandLines(ctx, view, paths[1], rightStdin, out)
-		if err != nil {
-			return err
-		}
-		defer right.close()
-		show := [3]bool{!options.has('1'), !options.has('2'), !options.has('3')}
-		if err := writeCommColumns(out, left, right, show); err != nil {
-			return err
-		}
-		return errors.Join(out.Flush(), left.scanner.Err(), right.scanner.Err())
-	}}
-}
-
-func writeCommColumns(stdout io.Writer, left, right *operandLines, show [3]bool) error {
-	// The tabs before a column count how many *shown* columns precede it, so
-	// suppressing one shifts everything after it left. GNU does the same.
-	indent := func(column int) string {
-		width := 0
-		for earlier := 0; earlier < column; earlier++ {
-			if show[earlier] {
-				width++
-			}
-		}
-		return strings.Repeat("\t", width)
-	}
-	emit := func(column int, line string) error {
-		if !show[column] {
-			return nil
-		}
-		_, err := io.WriteString(stdout, indent(column)+line+"\n")
-		return err
-	}
-	l, leftOK := left.next()
-	r, rightOK := right.next()
-	for leftOK && rightOK {
-		switch {
-		case l < r:
-			if err := emit(0, l); err != nil {
-				return err
-			}
-			l, leftOK = left.next()
-		case l > r:
-			if err := emit(1, r); err != nil {
-				return err
-			}
-			r, rightOK = right.next()
-		default:
-			if err := emit(2, l); err != nil {
-				return err
-			}
-			l, leftOK = left.next()
-			r, rightOK = right.next()
-		}
-	}
-	for ; leftOK; l, leftOK = left.next() {
-		if err := emit(0, l); err != nil {
-			return err
-		}
-	}
-	for ; rightOK; r, rightOK = right.next() {
-		if err := emit(1, r); err != nil {
-			return err
-		}
-	}
-	return nil
-}
 
 // paste joins lines from several files side by side.
 //
@@ -125,7 +25,7 @@ func writeCommColumns(stdout io.Writer, left, right *operandLines, show [3]bool)
 // each file's lines on one line of its own.
 func newPasteApplet() Applet {
 	return simpleApplet{name: "paste", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, _ io.Writer) error {
-		options, paths, err := parseAppletOptions(ctx, args, "s", "d")
+		options, paths, err := parseAppletLongOptions(ctx, args, longNames("paste"), "sz", "d")
 		if err != nil {
 			return err
 		}
@@ -149,10 +49,14 @@ func newPasteApplet() Applet {
 		if err != nil {
 			return err
 		}
+		end := lineEnd(options.has('z'))
+		for _, source := range sources {
+			source.zeroTerminated(options.has('z'))
+		}
 		if options.has('s') {
-			err = pasteSerially(out, sources, delimiters)
+			err = pasteSerially(out, sources, delimiters, end)
 		} else {
-			err = pasteInParallel(out, sources, delimiters)
+			err = pasteInParallel(out, sources, delimiters, end)
 		}
 		if err != nil {
 			return err
@@ -192,7 +96,7 @@ func openPasteSources(ctx context.Context, view ProcessView, paths []string, std
 }
 
 // pasteInParallel writes a line of every source a row, until none has one.
-func pasteInParallel(out io.Writer, sources []*operandLines, delimiters []rune) error {
+func pasteInParallel(out io.Writer, sources []*operandLines, delimiters []rune, end string) error {
 	fields := make([]string, len(sources))
 	for {
 		any := false
@@ -203,7 +107,7 @@ func pasteInParallel(out io.Writer, sources []*operandLines, delimiters []rune) 
 		if !any {
 			return nil
 		}
-		if _, err := io.WriteString(out, joinWithDelimiters(fields, delimiters)+"\n"); err != nil {
+		if _, err := io.WriteString(out, joinWithDelimiters(fields, delimiters)+end); err != nil {
 			return err
 		}
 	}
@@ -211,7 +115,7 @@ func pasteInParallel(out io.Writer, sources []*operandLines, delimiters []rune) 
 
 // pasteSerially writes each source's lines as one, between the delimiters in turn. One with no
 // lines writes none, as busybox's paste_files_separate writes none, where this wrote an empty one.
-func pasteSerially(out io.Writer, sources []*operandLines, delimiters []rune) error {
+func pasteSerially(out io.Writer, sources []*operandLines, delimiters []rune, end string) error {
 	for _, source := range sources {
 		line, ok := source.next()
 		if !ok {
@@ -230,7 +134,7 @@ func pasteSerially(out io.Writer, sources []*operandLines, delimiters []rune) er
 			line, ok = source.next()
 		}
 		if err == nil {
-			_, err = io.WriteString(out, "\n")
+			_, err = io.WriteString(out, end)
 		}
 		if err != nil {
 			return err

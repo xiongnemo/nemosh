@@ -80,7 +80,7 @@ func TestDeclaredOptionsAreAccepted(t *testing.T) {
 				}
 			})
 		}
-		for _, long := range command.Long {
+		for _, long := range command.LongNames() {
 			if runsUntilStopped[name+" --"+long] {
 				continue
 			}

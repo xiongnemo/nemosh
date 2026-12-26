@@ -1,6 +1,7 @@
 package applets
 
 import (
+	"bufio"
 	"context"
 	"encoding/base32"
 	"fmt"
@@ -18,7 +19,7 @@ import (
 // newBase32Applet is base64's sibling, wrapping at 76 columns the same way.
 func newBase32Applet() Applet {
 	return simpleApplet{name: "base32", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, _ io.Writer) error {
-		options, paths, err := parseAppletOptions(ctx, args, "di", "w")
+		options, paths, err := parseAppletLongOptions(ctx, args, longNames("base32"), "di", "w")
 		if err != nil {
 			return err
 		}
@@ -70,7 +71,7 @@ func isBase32Rune(character rune) bool {
 // would prove the shuffle does not shuffle.
 func newShufApplet() Applet {
 	return simpleApplet{name: "shuf", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, _ io.Writer) error {
-		options, operands, err := parseAppletOptions(ctx, args, "ez", "nio")
+		options, operands, err := parseAppletLongOptions(ctx, args, longNames("shuf"), "ezr", "nio")
 		if err != nil {
 			return err
 		}
@@ -78,27 +79,36 @@ func newShufApplet() Applet {
 		if err != nil {
 			return err
 		}
-		rand.Shuffle(len(lines), func(i, j int) { lines[i], lines[j] = lines[j], lines[i] })
+		count := -1
 		if options.has('n') {
-			count, err := strconv.Atoi(options.value('n'))
-			if err != nil || count < 0 {
+			if count, err = strconv.Atoi(options.value('n')); err != nil || count < 0 {
 				return fmt.Errorf("invalid number '%s'", options.value('n'))
 			}
-			lines = lines[:min(count, len(lines))]
 		}
-		terminator := "\n"
-		if options.has('z') {
-			terminator = "\x00"
+		terminator := lineEnd(options.has('z'))
+		write := writeShuffled
+		if options.has('r') {
+			if len(lines) == 0 && count != 0 {
+				return fmt.Errorf("no lines to repeat")
+			}
+			write = func(out io.Writer, lines []string, terminator string) error {
+				return writeRepeated(ctx, out, lines, terminator, count)
+			}
+		} else {
+			rand.Shuffle(len(lines), func(i, j int) { lines[i], lines[j] = lines[j], lines[i] })
+			if count >= 0 {
+				lines = lines[:min(count, len(lines))]
+			}
 		}
 		if !options.has('o') {
-			return writeShuffled(stdout, lines, terminator)
+			return write(stdout, lines, terminator)
 		}
 		view := ProcessViewFromContext(ctx)
 		file, err := openProcessOutput(view, options.value('o'), os.O_WRONLY|os.O_CREATE|os.O_TRUNC, createMode(view, 0o666))
 		if err != nil {
 			return cannotOpen(options.value('o'), err)
 		}
-		err = writeShuffled(file, lines, terminator)
+		err = write(file, lines, terminator)
 		if closeErr := file.Close(); err == nil {
 			err = closeErr
 		}
@@ -113,6 +123,20 @@ func writeShuffled(out io.Writer, lines []string, terminator string) error {
 		}
 	}
 	return nil
+}
+
+// writeRepeated is GNU's -r: a line picked at random count times, or with no -n until no one reads.
+func writeRepeated(ctx context.Context, out io.Writer, lines []string, terminator string, count int) error {
+	buffered := bufio.NewWriter(out)
+	for written := 0; count < 0 || written < count; written++ {
+		if written%1024 == 0 && ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if _, err := buffered.WriteString(lines[rand.IntN(len(lines))] + terminator); err != nil {
+			return err
+		}
+	}
+	return buffered.Flush()
 }
 
 func shufInput(ctx context.Context, options appletOptions, operands []string, stdin io.Reader) ([]string, error) {

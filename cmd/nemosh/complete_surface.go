@@ -81,8 +81,8 @@ func surfaceFor(specs *completionspec.Registry, words []string) (commandSurface,
 			short:      command.Short,
 			valueShort: command.ValueShort,
 			fileShort:  command.FileShort,
-			long:       command.Long,
-			valueLong:  command.ValueLong,
+			long:       command.LongNames(),
+			valueLong:  command.LongValued(),
 		}, true
 	}
 	if specs == nil {

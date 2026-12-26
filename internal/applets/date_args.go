@@ -5,10 +5,11 @@ import (
 	"strings"
 )
 
-// dateLongOptions are busybox's (coreutils/date.c:144): the long forms and the letter each is,
+// dateRFC3339 is GNU's --rfc-3339=PRECISION, which no letter spells. The other long forms are
+// busybox's (coreutils/date.c:144) and GNU's --universal, --rfc-email and --iso-8601[=PRECISION],
 // taken by any prefix that names one alone, as getopt_long takes them. Only the whole name was
 // taken, so `date --da=...` was an unknown option.
-const dateLongOptions = "rfc-822=R rfc-2822=R set=s utc=u date=d reference=r"
+const dateRFC3339 = "\x01"
 
 // parseDateArgs reads date's options and operands: a +FMT, and then TIME to set the clock to,
 // `MMDDhhmm[[CC]YY][.ss]` among its forms. -I takes its SPEC only in the same word.
@@ -30,13 +31,18 @@ func parseDateArgs(args []string, permute bool) (dateRequest, error) {
 		}
 		if strings.HasPrefix(arg, "--") {
 			name, value, valued := strings.Cut(arg[2:], "=")
-			letter, err := longOptionLetter(dateLongOptions, name)
-			takesValue := letter != 0 && strings.IndexByte("sdr", letter) >= 0
+			letter, err := longOptionLetter(longNames("date")+" rfc-3339="+dateRFC3339, name)
+			takesValue := letter != 0 && strings.IndexByte("sdr"+dateRFC3339, letter) >= 0
 			switch {
 			case err != nil:
 				return request, fmt.Errorf("date: %w", err)
 			case letter == 0:
 				return request, fmt.Errorf("date: %w", unknownLongOption(arg))
+			case letter == 'I':
+				if err := request.setISO(value); err != nil {
+					return request, err
+				}
+				continue
 			case valued && !takesValue:
 				return request, fmt.Errorf("date: %w", optionTakesNoArgument(name))
 			case takesValue && !valued:
@@ -45,6 +51,12 @@ func parseDateArgs(args []string, permute bool) (dateRequest, error) {
 				}
 				index++
 				value = args[index]
+			}
+			if letter == dateRFC3339[0] {
+				if err := request.setRFC3339(value); err != nil {
+					return request, err
+				}
+				continue
 			}
 			request.set(letter, value)
 			continue
@@ -106,6 +118,18 @@ func (r *dateRequest) setISO(spec string) error {
 		return fmt.Errorf("date: invalid argument '%s' for -I", spec)
 	}
 	return nil
+}
+
+// setRFC3339 is --rfc-3339's PRECISION: date, seconds or ns, or the beginning of one. It is -I's form
+// with a blank for the T and a point before the nanoseconds.
+func (r *dateRequest) setRFC3339(precision string) error {
+	for index, name := range []string{"date", "seconds", "ns"} {
+		if precision != "" && strings.HasPrefix(name, precision) {
+			r.iso, r.rfc3339 = []int{0, 3, 4}[index], true
+			return nil
+		}
+	}
+	return fmt.Errorf("date: invalid argument '%s' for '--rfc-3339'", precision)
 }
 
 // takeOperands reads +FMT and then, without -d or -s, a TIME to set the clock to. The

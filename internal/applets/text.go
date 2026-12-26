@@ -18,7 +18,7 @@ import (
 // question nobody asked and reported success.
 func newBasenameApplet() Applet {
 	return simpleApplet{name: "basename", run: func(args []string, _ io.Reader, stdout, _ io.Writer) error {
-		options, operands, err := parseAppletOptionsInOrder(args, "a", "s")
+		options, operands, err := parseAppletLongOptionsInOrder(args, longNames("basename"), "az", "s")
 		if err != nil {
 			return err
 		}
@@ -40,7 +40,7 @@ func newBasenameApplet() Applet {
 			if len(name) > len(suffix) {
 				name = strings.TrimSuffix(name, suffix)
 			}
-			fmt.Fprintln(stdout, name)
+			fmt.Fprint(stdout, name, lineEnd(options.has('z')))
 		}
 		return nil
 	}}
@@ -60,18 +60,18 @@ func baseName(operand string) string {
 
 func newDirnameApplet() Applet {
 	return simpleApplet{name: "dirname", run: func(args []string, _ io.Reader, stdout, _ io.Writer) error {
-		_, operands, err := parseAppletOptionsInOrder(args, "", "")
+		options, operands, err := parseAppletLongOptionsInOrder(args, longNames("dirname"), "z", "")
 		if err != nil {
 			return err
 		}
 		if len(operands) == 0 {
 			return missingOperand()
 		}
-		// One NAME, as busybox's single_argv takes: a second is refused rather than ignored.
-		if len(operands) > 1 {
-			return fmt.Errorf("extra operand '%s'", operands[1])
+		// Every NAME, as GNU's takes them, `find . -name go.mod | xargs dirname`; busybox's takes one
+		// and refuses a second.
+		for _, operand := range operands {
+			fmt.Fprint(stdout, dirnameOf(operand), lineEnd(options.has('z')))
 		}
-		fmt.Fprintln(stdout, dirnameOf(operands[0]))
 		return nil
 	}}
 }

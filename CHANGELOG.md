@@ -12,6 +12,11 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **The everyday coreutils take GNU's long names and what GNU adds**: `rm --force`, `base64 --decode`,
+  `tee --append`, `wc --lines`, `sort --reverse`, `tr -cs A-Za-z '[\n*]'`, `env -S` and `-C`, `head`,
+  `tail`, `cut`, `paste`, `comm` and `basename` with `-z`, `uniq --group`, `shuf -r`, `readlink -e`,
+  `truncate -s %4K`, `date --rfc-3339`, and `dirname` of more than one name. `rm -r` of a whole drive,
+  `C:/`, is refused without `--no-preserve-root`.
 - **Tab says what each candidate is, and a second Tab opens a menu.** `tar -<Tab>` lists the options
   with what they do, `$HO<Tab>` the variables with their values; Tab again goes through them under the
   line, with Shift-Tab and the arrows, Enter to keep one and Escape to go back.

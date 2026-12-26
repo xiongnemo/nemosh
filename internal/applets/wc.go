@@ -5,25 +5,31 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 )
 
 func newWcApplet() Applet {
 	return simpleApplet{name: "wc", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, _ io.Writer) error {
-		flags, paths, err := wcArgs(ctx, args)
+		flags, paths, err := wcArgs(ctx, args, stdin)
 		if err != nil {
 			return err
 		}
-		flags.manyFiles = len(paths) > 1
+		flags.manyFiles = len(paths) > 1 && flags.total != "only"
 		count := countBytes
 		if !flags.words && !flags.chars && !flags.longest {
 			count = countLinesAndBytes
 		}
-		if len(paths) == 0 {
+		if len(paths) == 0 && !flags.fromList {
 			counts, err := count(stdin)
 			if err != nil {
 				return err
 			}
-			err = printWcCounts(stdout, flags, counts, "")
+			if flags.total != "only" {
+				err = printWcCounts(stdout, flags, counts, "")
+			}
+			if flags.total == "always" || flags.total == "only" {
+				err = errors.Join(err, printWcCounts(stdout, flags, counts, flags.totalName()))
+			}
 			return err
 		}
 		view := ProcessViewFromContext(ctx)
@@ -49,12 +55,15 @@ func newWcApplet() Applet {
 				return err
 			}
 			total = total.add(counts)
+			if flags.total == "only" {
+				continue
+			}
 			if err := printWcCounts(stdout, flags, counts, path); err != nil {
 				return err
 			}
 		}
-		if len(paths) > 1 {
-			if err := printWcCounts(stdout, flags, total, "total"); err != nil {
+		if len(paths) > 1 && flags.total != "never" || flags.total == "always" || flags.total == "only" {
+			if err := printWcCounts(stdout, flags, total, flags.totalName()); err != nil {
 				return err
 			}
 		}
@@ -84,8 +93,26 @@ type wcFlags struct {
 	// neither reference's answer -- busybox says 3, having its own trouble with
 	// multibyte input. The newline does not count.
 	longest bool
+	// total is GNU's --total=WHEN, empty for auto: whether the total is printed, or it alone.
+	total string
+	// fromList is that the operands are --files0-from's, which may name none.
+	fromList bool
 	// manyFiles is more than one operand, which pads even a single count; see printWcCounts.
 	manyFiles bool
+}
+
+// GNU's options that no letter spells.
+const (
+	wcTotal     = "\x01"
+	wcFilesFrom = "\x02"
+)
+
+// totalName is what the total's row is named: nothing when it is the only one.
+func (f wcFlags) totalName() string {
+	if f.total == "only" {
+		return ""
+	}
+	return "total"
 }
 
 // wcCounts is 64 bits on every build: a file of 3 GB is an ordinary thing to count, and an int is
@@ -115,8 +142,8 @@ func (c wcCounts) add(other wcCounts) wcCounts {
 // An unknown letter used to be dropped on the floor after clearing the
 // defaults, so `wc -z FILE` selected no counts at all and still exited 0 --
 // printing a line with nothing on it but the filename.
-func wcArgs(ctx context.Context, args []string) (wcFlags, []string, error) {
-	options, paths, err := parseAppletOptions(ctx, args, "lwcmL", "")
+func wcArgs(ctx context.Context, args []string, stdin io.Reader) (wcFlags, []string, error) {
+	options, paths, err := parseAppletLongOptions(ctx, args, longNames("wc")+" total="+wcTotal+" files0-from="+wcFilesFrom, "lwcmL", wcTotal+wcFilesFrom)
 	if err != nil {
 		return wcFlags{}, nil, err
 	}
@@ -131,9 +158,38 @@ func wcArgs(ctx context.Context, args []string) (wcFlags, []string, error) {
 		// The default three, and not the two that were added: GNU's default is
 		// lines, words and bytes, and adding -m to it would change every existing
 		// script's output.
-		selected = wcFlags{lines: true, words: true, bytes: true}
+		selected.lines, selected.words, selected.bytes = true, true, true
+	}
+	selected.total = options.value(wcTotal[0])
+	switch selected.total {
+	case "", "auto", "always", "only", "never":
+	default:
+		return wcFlags{}, nil, fmt.Errorf("invalid argument '%s' for '--total'", selected.total)
+	}
+	if options.has(wcFilesFrom[0]) {
+		if len(paths) > 0 {
+			return wcFlags{}, nil, fmt.Errorf("extra operand '%s': file operands cannot be combined with --files0-from", paths[0])
+		}
+		if paths, err = filesFromZero(ctx, options.value(wcFilesFrom[0]), stdin); err != nil {
+			return wcFlags{}, nil, err
+		}
+		selected.fromList = true
 	}
 	return selected, paths, nil
+}
+
+// filesFromZero is the names in a file or in standard input, each ended by a NUL, as `find -print0`
+// writes them.
+func filesFromZero(ctx context.Context, path string, stdin io.Reader) ([]string, error) {
+	var names []string
+	err := eachTextInput(ctx, []string{path}, stdin, func(reader io.Reader) error {
+		data, err := io.ReadAll(reader)
+		if len(data) > 0 {
+			names = strings.Split(strings.TrimSuffix(string(data), "\x00"), "\x00")
+		}
+		return err
+	})
+	return names, err
 }
 
 func printWcCounts(stdout io.Writer, flags wcFlags, counts wcCounts, path string) error {

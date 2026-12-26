@@ -61,17 +61,20 @@ func TestDefaultRegistry_omitsNewline_whenReadlinkRunsWithDashN(t *testing.T) {
 	}
 }
 
-func TestDefaultRegistry_returnsErrExitFalse_whenReadlinkRunsWithWrongArity(t *testing.T) {
+// No FILE is said to be missing; several are each read, as GNU's reads them, and one that is no link
+// answers 1 with nothing said.
+func TestDefaultRegistry_readlinkWithoutALink(t *testing.T) {
 	// Given
 	applet := lookupReadlink(t)
 	tests := []struct {
 		name string
 		args []string
+		want string
 	}{
-		{name: "no operands", args: nil},
-		{name: "dash n only", args: []string{"-n"}},
-		{name: "two operands", args: []string{"link", "extra"}},
-		{name: "dash n two operands", args: []string{"-n", "link", "extra"}},
+		{name: "no operands", args: nil, want: "missing operand"},
+		{name: "dash n only", args: []string{"-n"}, want: "missing operand"},
+		{name: "two operands", args: []string{"link", "extra"}, want: applets.ErrExitFalse.Error()},
+		{name: "dash n two operands", args: []string{"-n", "link", "extra"}, want: applets.ErrExitFalse.Error()},
 	}
 
 	for _, tt := range tests {
@@ -80,8 +83,8 @@ func TestDefaultRegistry_returnsErrExitFalse_whenReadlinkRunsWithWrongArity(t *t
 			err := applet.Run(context.Background(), tt.args, &bytes.Buffer{}, &bytes.Buffer{}, &bytes.Buffer{})
 
 			// Then
-			if !errors.Is(err, applets.ErrExitFalse) {
-				t.Fatalf("expected readlink wrong arity to return ErrExitFalse, got %v", err)
+			if err == nil || err.Error() != tt.want {
+				t.Fatalf("got %v, want %s", err, tt.want)
 			}
 		})
 	}
@@ -89,11 +92,11 @@ func TestDefaultRegistry_returnsErrExitFalse_whenReadlinkRunsWithWrongArity(t *t
 
 func TestDefaultRegistry_refusesAnUnknownOption_whenReadlinkRunsWithOne(t *testing.T) {
 	// When
-	err := lookupReadlink(t).Run(context.Background(), []string{"-z", "link"}, &bytes.Buffer{}, &bytes.Buffer{}, &bytes.Buffer{})
+	err := lookupReadlink(t).Run(context.Background(), []string{"-Z", "link"}, &bytes.Buffer{}, &bytes.Buffer{}, &bytes.Buffer{})
 
 	// Then
-	if err == nil || err.Error() != "unknown option -- z" {
-		t.Fatalf("expected readlink -z to be refused, got %v", err)
+	if err == nil || err.Error() != "unknown option -- Z" {
+		t.Fatalf("expected readlink -Z to be refused, got %v", err)
 	}
 }
 

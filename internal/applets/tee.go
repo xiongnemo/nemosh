@@ -6,6 +6,8 @@ import (
 	"io"
 	"os"
 
+	"golang.org/x/sys/windows"
+
 	"github.com/xiongnemo/nemosh/internal/cancelio"
 )
 
@@ -44,7 +46,7 @@ func ignoringInterrupt(parent context.Context) (context.Context, context.CancelF
 // not to the other FILEs and not to stdout. - was a file of that name, and -i was refused.
 func newTeeApplet() Applet {
 	return simpleApplet{name: "tee", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, _ io.Writer) error {
-		options, paths, err := parseAppletOptions(ctx, args, "ia", "")
+		options, paths, err := parseAppletLongOptions(ctx, args, longNames("tee"), "iap", "")
 		if err != nil {
 			return err
 		}
@@ -54,15 +56,17 @@ func newTeeApplet() Applet {
 			defer stop()
 			// The shell's pin cancels what a command waits in once an interrupt has ended it,
 			// and an interrupt does not end this one; see cancelio.Unpinned.
-			cancelio.Unpinned(func() { err = runTee(ctx, options.has('a'), paths, stdin, stdout) })
+			cancelio.Unpinned(func() { err = runTee(ctx, options.has('a'), options.has('p'), paths, stdin, stdout) })
 			return err
 		}
-		return runTee(ctx, options.has('a'), paths, stdin, stdout)
+		return runTee(ctx, options.has('a'), options.has('p'), paths, stdin, stdout)
 	}}
 }
 
-// runTee copies stdin to stdout and to each of paths, appending to them if appending.
-func runTee(ctx context.Context, appending bool, paths []string, stdin io.Reader, stdout io.Writer) error {
+// runTee copies stdin to stdout and to each of paths, appending to them if appending. outlasting is
+// GNU's -p, which goes on with the rest once one can be written no more, silently for a pipe no one
+// reads now: `make | tee -p build.log | head` keeps the whole log.
+func runTee(ctx context.Context, appending, outlasting bool, paths []string, stdin io.Reader, stdout io.Writer) error {
 	flags := os.O_WRONLY | os.O_CREATE | os.O_TRUNC
 	if appending {
 		flags = os.O_WRONLY | os.O_CREATE | os.O_APPEND
@@ -86,13 +90,52 @@ func runTee(ctx context.Context, appending bool, paths []string, stdin io.Reader
 		defer file.Close()
 		writers = append(writers, file)
 	}
-	if _, err := copyWithContext(ctx, io.MultiWriter(writers...), stdin); err != nil {
+	target := io.MultiWriter(writers...)
+	remaining := &teeRemaining{writers: writers}
+	if outlasting {
+		target = remaining
+	}
+	if _, err := copyWithContext(ctx, target, stdin); err != nil && !errors.Is(err, errTeeAllGone) {
 		return err
+	}
+	if remaining.failed != nil {
+		return remaining.failed
 	}
 	if failed {
 		return ExitStatus(1)
 	}
 	return nil
+}
+
+// teeRemaining writes to each of writers that still takes it, and to none of those that failed.
+type teeRemaining struct {
+	writers []io.Writer
+	// failed is the first failure that was not a pipe with no reader.
+	failed error
+}
+
+var errTeeAllGone = errors.New("no output is left")
+
+// isBrokenPipe is a write to a pipe with no reader, as Windows says it, before and after the reader's
+// end is closed, or as a pipe within the shell says it.
+func isBrokenPipe(err error) bool {
+	return errors.Is(err, windows.ERROR_BROKEN_PIPE) || errors.Is(err, windows.ERROR_NO_DATA) || errors.Is(err, io.ErrClosedPipe)
+}
+
+func (t *teeRemaining) Write(data []byte) (int, error) {
+	kept := t.writers[:0]
+	for _, writer := range t.writers {
+		_, err := writer.Write(data)
+		if err == nil {
+			kept = append(kept, writer)
+		} else if t.failed == nil && !isBrokenPipe(err) {
+			t.failed = err
+		}
+	}
+	if t.writers = kept; len(kept) == 0 {
+		return 0, errTeeAllGone
+	}
+	return len(data), nil
 }
 
 // openTeeFile opens a FILE, a device among them: `tee /dev/stderr` is how a pipeline shows

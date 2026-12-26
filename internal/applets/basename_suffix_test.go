@@ -20,7 +20,7 @@ func TestBasename_takesASuffixOptionAsBusyboxDoes(t *testing.T) {
 		{[]string{"basename", ".c", ".c"}, ".c\n", ""},
 		{[]string{"basename", ""}, "\n", ""},
 		{[]string{"basename", "a", "b", "c"}, "", "extra operand 'c'"},
-		{[]string{"dirname", "a/b", "c/d"}, "", "extra operand 'c/d'"},
+		{[]string{"dirname", "a/b", "c/d"}, "a\nc\n", ""},
 	} {
 		stdout, _, err := runPermuted(t, view, "", test.args...)
 		if stdout != test.want || (err == nil) != (test.wantErr == "") || err != nil && err.Error() != test.wantErr {

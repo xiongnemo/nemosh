@@ -24,7 +24,7 @@ const base64Wrap = 76
 
 func newBase64Applet() Applet {
 	return simpleApplet{name: "base64", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, _ io.Writer) error {
-		options, paths, err := parseAppletOptions(ctx, args, "di", "w")
+		options, paths, err := parseAppletLongOptions(ctx, args, longNames("base64"), "di", "w")
 		if err != nil {
 			return err
 		}

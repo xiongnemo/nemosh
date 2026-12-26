@@ -101,8 +101,8 @@ func (a dateApplet) dateTime(ctx context.Context, request dateRequest) (time.Tim
 }
 
 type dateRequest struct {
-	utc, rfc2822, setting, hasInput, hasFormat bool
-	input, inputFormat, reference, format      string
+	utc, rfc2822, rfc3339, setting, hasInput, hasFormat bool
+	input, inputFormat, reference, format               string
 	// iso is -I's precision: -1 without -I, then date, hours, minutes, seconds and ns.
 	iso int
 }
@@ -118,6 +118,9 @@ func (r dateRequest) outputFormat(stamp time.Time) string {
 		layout := []string{"", "%Y-%m-%dT%H", "%Y-%m-%dT%H:%M", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%dT%H:%M:%S"}[r.iso]
 		if r.iso == 4 {
 			layout += fmt.Sprintf(",%09d", stamp.Nanosecond())
+		}
+		if r.rfc3339 {
+			layout = strings.NewReplacer("T", " ", ",", ".").Replace(layout)
 		}
 		return layout + stamp.Format("-07:00")
 	case r.rfc2822:

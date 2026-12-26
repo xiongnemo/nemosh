@@ -186,7 +186,7 @@ func (g *tsortGraph) write(stdout, stderr io.Writer) error {
 // read without a hex dump. -n sets the shortest run, default 4.
 func newStringsApplet() Applet {
 	return simpleApplet{name: "strings", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, _ io.Writer) error {
-		options, paths, err := parseAppletOptions(ctx, args, "afo", "nt")
+		options, paths, err := parseAppletLongOptions(ctx, args, longNames("strings"), "afo", "nt")
 		if err != nil {
 			return err
 		}

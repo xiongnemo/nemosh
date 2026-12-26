@@ -48,6 +48,8 @@ type cutSpec struct {
 	// fields is -f or -F, rather than -b or -c; lines is -f with a -d of a newline.
 	fields, lines    bool
 	suppress, noSort bool
+	// zero is -z, GNU's: lines end in NUL.
+	zero bool
 	// delim is -f's delimiter and pattern -F's.
 	delim   byte
 	pattern *regexp.Regexp
@@ -56,7 +58,7 @@ type cutSpec struct {
 }
 
 func parseCutArgs(ctx context.Context, args []string) (cutSpec, []string, error) {
-	options, operands, err := parseAppletLongOptions(ctx, args, "output-delimiter=O complement="+cutComplement, "sDn"+cutComplement, "bcfFdO")
+	options, operands, err := parseAppletLongOptions(ctx, args, longNames("cut")+" complement="+cutComplement, "sDnz"+cutComplement, "bcfFdO")
 	if err != nil {
 		return cutSpec{}, nil, err
 	}
@@ -109,6 +111,16 @@ func parseCutArgs(ctx context.Context, args []string) (cutSpec, []string, error)
 	}
 	if spec.ranges, err = parseCutList(options.value(list), spec.noSort); err != nil {
 		return cutSpec{}, nil, err
+	}
+	if options.has('z') {
+		// A newline is a delimiter like another then, and the lines are read with it and NUL
+		// exchanged; see zero_lines.go.
+		spec.zero, spec.lines, spec.delim = true, false, exchangeZero(spec.delim)
+		odelim := []byte(spec.odelim)
+		for index, c := range odelim {
+			odelim[index] = exchangeZero(c)
+		}
+		spec.odelim = string(odelim)
 	}
 	if options.has(cutComplement[0]) {
 		// The ranges in order and joined, whatever -D asked, since what is left between them is

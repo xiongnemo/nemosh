@@ -56,7 +56,7 @@ func TestApplets_refuseAnUnknownOption(t *testing.T) {
 	}{
 		{name: "wc", args: []string{"-z", file}},
 		{name: "touch", args: []string{"-z", filepath.Join(dir, "made.txt")}},
-		{name: "basename", args: []string{"-z", "/a/b"}},
+		{name: "uname", args: []string{"-z", "/a/b"}},
 		{name: "mkdir", args: []string{"-z", filepath.Join(dir, "made")}},
 		{name: "rmdir", args: []string{"-z", dir}},
 		{name: "cp", args: []string{"-z", file, filepath.Join(dir, "b.txt")}},

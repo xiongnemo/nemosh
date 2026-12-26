@@ -40,6 +40,8 @@ func readHeadTailLong(arg string, args []string, index int, allowBytes bool, spe
 	switch {
 	case name == "quiet" || name == "silent":
 		err = flag(func() { *headers = headersNever })
+	case name == "zero-terminated":
+		err = flag(func() { spec.zero = true })
 	case name == "verbose":
 		err = flag(func() { *headers = headersAlways })
 	case name == "lines" || name == "bytes" && allowBytes:

@@ -23,7 +23,7 @@ import (
 // before it done and the ones after it untouched.
 func newShredApplet() Applet {
 	return simpleApplet{name: "shred", runContext: func(ctx context.Context, args []string, _ io.Reader, _, _ io.Writer) error {
-		options, operands, err := parseAppletOptions(ctx, args, "fuzvx", "ns")
+		options, operands, err := parseAppletLongOptions(ctx, args, longNames("shred"), "fuzvx", "ns")
 		if err != nil {
 			return err
 		}

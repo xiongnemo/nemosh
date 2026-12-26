@@ -28,6 +28,8 @@ type rmRun struct {
 	// applet names it in messages, rm unless mv is removing what it copied across volumes.
 	applet                                 string
 	force, interactive, recursive, verbose bool
+	// directories is -d, GNU's: an empty directory goes without -r.
+	directories bool
 	// terminal is whether stdin is one, the condition for asking about what cannot be written.
 	terminal       bool
 	stdin          io.Reader
@@ -37,13 +39,16 @@ type rmRun struct {
 
 func newRmApplet() Applet {
 	return simpleApplet{name: "rm", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
-		options, operands, err := parseAppletOptions(ctx, args, "fiIRrv", "")
+		options, operands, err := parseAppletLongOptions(ctx, args, longNames("rm")+rmLongOnly, "fiIRrvd\x01\x02\x03", "")
 		if err != nil {
 			return err
 		}
-		last := options.last("fiI")
-		run := &rmRun{force: last == 'f', interactive: last == 'i', recursive: options.has('R') || options.has('r'),
-			verbose: options.has('v'), terminal: inputIsTerminal(ctx, stdin), stdin: stdin, stdout: stdout, stderr: stderr}
+		last, err := rmPrompting(options)
+		if err != nil {
+			return err
+		}
+		run := &rmRun{force: last == 'f', interactive: last == 'i', recursive: options.has('R') || options.has('r'), directories: options.has('d'),
+			verbose: options.has('v'), terminal: last != 'n' && inputIsTerminal(ctx, stdin), stdin: stdin, stdout: stdout, stderr: stderr}
 		if len(operands) == 0 {
 			// -f makes no operand at all acceptable, which is what `rm -f $unset` in a cleanup
 			// script relies on.
@@ -67,6 +72,10 @@ func newRmApplet() Applet {
 			native, err := resolveHostPath(view, operand)
 			if err != nil {
 				run.fail(err)
+				continue
+			}
+			if run.recursive && options.last("\x02\x03") != 3 && isVolumeRoot(native) {
+				run.fail(fmt.Errorf("it is dangerous to operate recursively on '%s'; --no-preserve-root does it all the same", operand))
 				continue
 			}
 			run.remove(native, operand)
@@ -134,6 +143,9 @@ func (r *rmRun) removeEntry(native, display string, info os.FileInfo) bool {
 	}
 	// Without -r a directory is refused whether or not it is empty, and -f does not excuse it:
 	// os.Remove would take an empty one, which made this shell more destructive than busybox.
+	if !r.recursive && r.directories {
+		return r.removeEmpty(native, display)
+	}
 	if !r.recursive {
 		return r.fail(fmt.Errorf("'%s' is a directory", display))
 	}

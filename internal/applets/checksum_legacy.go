@@ -44,7 +44,7 @@ func newCrc32Applet() Applet {
 // on the same file, which is the whole reason the option exists.
 func newSumApplet() Applet {
 	return simpleApplet{name: "sum", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, _ io.Writer) error {
-		options, paths, err := parseAppletOptions(ctx, args, "rs", "")
+		options, paths, err := parseAppletLongOptions(ctx, args, longNames("sum"), "rs", "")
 		if err != nil {
 			return err
 		}

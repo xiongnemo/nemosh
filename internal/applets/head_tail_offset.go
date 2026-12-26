@@ -30,6 +30,8 @@ type countSpec struct {
 	fromStart bool
 	// allButLast is the `-N` form given to head: everything except the final N.
 	allButLast bool
+	// zero is GNU's -z: lines end in NUL.
+	zero bool
 }
 
 // parseCountSpec reads a count operand, keeping the sign.

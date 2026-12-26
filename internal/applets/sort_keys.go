@@ -65,6 +65,8 @@ type sortSpec struct {
 	output    string
 	// seed is what -R hashes keys with, made once a run.
 	seed uint64
+	// quiet is GNU's -C: a check whose status is all it says.
+	quiet bool
 }
 
 // sortKey is -k's POS1[,POS2], each a field and a character, one-based. A POS1 field of 0 starts

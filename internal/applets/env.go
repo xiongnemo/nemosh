@@ -19,7 +19,9 @@ type envInvocation struct {
 	// unset is each -u NAME, in order; one holding `=` sets instead, as busybox's putenv does.
 	unset []string
 	// null is -0: the environment printed with a NUL after each entry.
-	null        bool
+	null bool
+	// directory is -C's, GNU's.
+	directory   string
 	assignments []envAssignment
 	command     []string
 }
@@ -28,22 +30,30 @@ func newEnvApplet() Applet     { return envApplet{} }
 func (envApplet) Name() string { return "env" }
 
 func (envApplet) Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
+	args, err := envSplitWords(args, ProcessViewFromContext(ctx).LookupEnv)
+	if err != nil {
+		return err
+	}
 	invocation, err := parseEnvInvocation(args)
 	if err != nil {
 		return err
 	}
 	view := deriveProcessView(ProcessViewFromContext(ctx), invocation)
 	ctx = WithProcessView(ctx, view)
-	if len(invocation.command) == 0 {
-		if invocation.null {
-			for _, item := range view.Environ() {
-				if _, err := fmt.Fprintf(stdout, "%s\x00", item); err != nil {
-					return err
-				}
-			}
-			return nil
+	if invocation.directory != "" {
+		if len(invocation.command) == 0 {
+			fmt.Fprintln(stderr, "env: must specify command with --chdir (-C)")
+			return ExitStatus(125)
 		}
-		return printEnvironment(stdout, view.Environ())
+		moved, native, err := enterDirectory(view, invocation.directory)
+		if err != nil {
+			fmt.Fprintf(stderr, "env: %v\n", err)
+			return ExitStatus(125)
+		}
+		ctx = WithLaunchDirectory(WithProcessView(ctx, moved), native)
+	}
+	if len(invocation.command) == 0 {
+		return printEnvironment(stdout, view.Environ(), lineEnd(invocation.null))
 	}
 	applet, ok := commandFor(ctx, invocation.command[0])
 	if !ok {
@@ -55,13 +65,13 @@ func (envApplet) Run(ctx context.Context, args []string, stdin io.Reader, stdout
 // parseEnvInvocation reads busybox's `env [-i0] [-u NAME]... [-] [NAME=VALUE]... [PROG ARGS]`
 // (coreutils/env.c), its options in order up to the first word that is none, and
 // --ignore-environment, --null and --unset for their letters. A lone `-` is -i. It took -i
-// alone and refused -u and -0.
+// alone and refused -u and -0. -C DIR and -S STRING are GNU's; see enterDirectory and envSplitWords.
 func parseEnvInvocation(args []string) (envInvocation, error) {
-	options, remaining, err := parseAppletLongOptionsInOrder(args, "ignore-environment=i null=0 unset=u", "i0", "u")
+	options, remaining, err := parseAppletLongOptionsInOrder(args, longNames("env"), "i0", "uC")
 	if err != nil {
 		return envInvocation{}, err
 	}
-	invocation := envInvocation{ignoreEnvironment: options.has('i'), null: options.has('0'), unset: options.all('u')}
+	invocation := envInvocation{ignoreEnvironment: options.has('i'), null: options.has('0'), unset: options.all('u'), directory: options.value('C')}
 	if len(remaining) > 0 && remaining[0] == "-" {
 		invocation.ignoreEnvironment = true
 		remaining = remaining[1:]
@@ -97,9 +107,9 @@ func deriveProcessView(parent ProcessView, invocation envInvocation) staticProce
 	return view
 }
 
-func printEnvironment(stdout io.Writer, items []string) error {
+func printEnvironment(stdout io.Writer, items []string, end string) error {
 	for _, item := range items {
-		if _, err := fmt.Fprintln(stdout, item); err != nil {
+		if _, err := fmt.Fprint(stdout, item, end); err != nil {
 			return err
 		}
 	}
@@ -115,8 +125,13 @@ type printenvApplet struct{}
 func (printenvApplet) Name() string { return "printenv" }
 func (printenvApplet) Run(ctx context.Context, args []string, _ io.Reader, stdout, _ io.Writer) error {
 	view := ProcessViewFromContext(ctx)
+	end := "\n"
+	// GNU's, and before the first name alone, for a name may begin with a dash.
+	if len(args) > 0 && (args[0] == "-0" || args[0] == "--null") {
+		args, end = args[1:], "\x00"
+	}
 	if len(args) == 0 {
-		return printEnvironment(stdout, view.Environ())
+		return printEnvironment(stdout, view.Environ(), end)
 	}
 	var status error
 	for _, name := range args {
@@ -125,7 +140,7 @@ func (printenvApplet) Run(ctx context.Context, args []string, _ io.Reader, stdou
 			status = ErrExitFalse
 			continue
 		}
-		fmt.Fprintln(stdout, value)
+		fmt.Fprint(stdout, value, end)
 	}
 	return status
 }

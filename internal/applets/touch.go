@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strings"
 	"time"
 )
 
@@ -26,30 +25,31 @@ func newTouchApplet() Applet { return touchApplet{} }
 
 func (touchApplet) Name() string { return "touch" }
 
-// touchLongOptions are busybox's long forms and the letter each stands for.
-const touchLongOptions = "no-create=c no-dereference=h reference=r date=d"
+// touchTime is GNU's --time=WORD, -a or -m by a name.
+const touchTime = "\x01"
+
+// touchTimeNamed gives options the letter --time's WORD is.
+func touchTimeNamed(options appletOptions) error {
+	if !options.has(touchTime[0]) {
+		return nil
+	}
+	switch options.value(touchTime[0]) {
+	case "access", "atime", "use":
+		options.given['a'] = true
+	case "modify", "mtime":
+		options.given['m'] = true
+	default:
+		return fmt.Errorf("invalid argument '%s' for '--time'", options.value(touchTime[0]))
+	}
+	return nil
+}
 
 func (touchApplet) Run(ctx context.Context, args []string, _ io.Reader, _ io.Writer, stderr io.Writer) error {
-	var words []string
-	for index := 0; index < len(args); index++ {
-		name, value, valued := strings.Cut(strings.TrimPrefix(args[index], "--"), "=")
-		named := longOptionNamed(touchLongOptions, name)
-		letter, long := string(named), named != 0
-		switch {
-		case args[index] == "--" || !strings.HasPrefix(args[index], "--"):
-			words = append(words, args[index])
-		case !long:
-			return unknownLongOption(args[index])
-		case valued && (letter == "c" || letter == "h"):
-			return optionTakesNoArgument(name)
-		case valued:
-			words = append(words, "-"+letter, value)
-		default:
-			words = append(words, "-"+letter)
-		}
-	}
-	options, operands, err := parseAppletOptions(ctx, words, "chamf", "rdt")
+	options, operands, err := parseAppletLongOptions(ctx, args, longNames("touch")+" time="+touchTime, "chamf", "rdt"+touchTime)
 	if err != nil {
+		return err
+	}
+	if err := touchTimeNamed(options); err != nil {
 		return err
 	}
 	if options.has('r') && options.has('t') {

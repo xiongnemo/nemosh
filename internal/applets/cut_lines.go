@@ -10,6 +10,9 @@ import (
 // cutFile is busybox's cut_file: every line of one input, and what -d of a newline counts from
 // one line to the next.
 func (c *cutSpec) cutFile(input io.Reader, stdout io.Writer) error {
+	if c.zero {
+		input, stdout = zeroLinesReader{input}, zeroLinesWriter{stdout}
+	}
 	reader := bufio.NewReader(input)
 	number, printed := 0, false
 	for {

@@ -99,6 +99,10 @@ func runHeadTail(ctx context.Context, applet string, args []string, stdin io.Rea
 // first 512 bytes of it and not the first 512 bytes of something a line scanner
 // thought it saw.
 func copyHeadOf(stdout io.Writer, input io.Reader, spec countSpec) error {
+	if spec.zero {
+		spec.zero = false
+		return copyHeadOf(zeroLinesWriter{stdout}, zeroLinesReader{input}, spec)
+	}
 	// `head -n -2` is everything but the last two, which cannot be answered without
 	// reading to the end first. See head_tail_offset.go.
 	if spec.allButLast {
@@ -167,6 +171,10 @@ func newTailApplet() Applet {
 // No newline is added: -c deals in bytes, and inventing one would change the
 // length of what was asked for.
 func copyTailOf(stdout io.Writer, input io.Reader, spec countSpec) error {
+	if spec.zero {
+		spec.zero = false
+		return copyTailOf(zeroLinesWriter{stdout}, zeroLinesReader{input}, spec)
+	}
 	// `tail -n +10` starts at line 10 rather than ending there. This is the case the sign
 	// was being dropped on; see head_tail_offset.go.
 	if !spec.fromStart {

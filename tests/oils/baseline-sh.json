@@ -303,7 +303,7 @@
       "Invalid UTF-8": "fail",
       "Runtime error for invalid integer": "ash-only",
       "Too large": "fail",
-      "bash truncates long strftime string at 128": "ash-only",
+      "bash truncates long strftime string at 128": "fail",
       "empty string (osh is more strict)": "ash-only",
       "leading spaces are accepted in value given to %d %X, but not trailing spaces": "ash-only",
       "printf negative integer overflow": "ash-only",

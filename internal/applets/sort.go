@@ -44,6 +44,9 @@ func runSort(ctx context.Context, args []string, stdin io.Reader, stdout, stderr
 		return writeSortDiagnostic(stderr, inputDiagnostic("sort", err))
 	}
 	if spec.flags&sortCheck != 0 {
+		if spec.quiet {
+			stderr = io.Discard
+		}
 		return spec.check(lines, stderr)
 	}
 	compare := func(left, right string) int { return spec.compare(left, right, true) }
@@ -68,13 +71,17 @@ func runSort(ctx context.Context, args []string, stdin io.Reader, stdout, stderr
 }
 
 // parseSortArgs reads busybox's options, `nghMVucszbrdfimS:T:o:k:*t:` with at most one -o and
-// one -t. sort has no long option.
+// one -t, and GNU's long names for them; see sortLongLetters.
 func parseSortArgs(ctx context.Context, args []string) (sortSpec, []string, error) {
-	options, paths, err := parseAppletOptions(ctx, args, "nghMVucszbrdfimR", "STokt")
+	options, paths, err := parseAppletLongOptions(ctx, args, longNames("sort")+sortLongOnly, "nghMVucszbrdfimRC", "STokt\x01\x02")
 	if err != nil {
 		return sortSpec{}, nil, err
 	}
-	spec := sortSpec{seed: rand.Uint64()}
+	quiet, err := sortLongLetters(options)
+	if err != nil {
+		return sortSpec{}, nil, err
+	}
+	spec := sortSpec{seed: rand.Uint64(), quiet: quiet}
 	for index := range len(sortFlagLetters) {
 		if options.has(sortFlagLetters[index]) {
 			spec.flags |= 1 << index

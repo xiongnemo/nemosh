@@ -101,7 +101,7 @@ func TestHeadTail_refusesABadAttachedValue(t *testing.T) {
 		{applet: "tail", args: []string{"-nx", "n.txt"}, wantWord: "x"},
 		{applet: "head", args: []string{"-n"}, wantWord: "option requires an argument -- n"},
 		// Still an unimplemented option rather than a count.
-		{applet: "head", args: []string{"-z", "n.txt"}, wantWord: "z"},
+		{applet: "head", args: []string{"-Z", "n.txt"}, wantWord: "Z"},
 		{applet: "head", args: []string{"-f", "n.txt"}, wantWord: "f"},
 	} {
 		t.Run(test.applet+" "+strings.Join(test.args, " "), func(t *testing.T) {

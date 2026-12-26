@@ -19,7 +19,9 @@ func TestDate_takesALongOptionByItsPrefix(t *testing.T) {
 	}{
 		{args: []string{"--u", "--da=@0", "+%Y"}, out: "1970\n"},
 		{args: []string{"--ut", "--da", "@86400", "+%d"}, out: "02\n"},
-		{args: []string{"--rfc", "-u", "-d", "@0"}, out: "Thu, 01 Jan 1970 00:00:00 +0000\n"},
+		{args: []string{"--rfc-2", "-u", "-d", "@0"}, out: "Thu, 01 Jan 1970 00:00:00 +0000\n"},
+		// GNU's --rfc-3339 begins so too.
+		{args: []string{"--rfc"}, fail: "date: ambiguous option -- rfc"},
 		{args: []string{"--da"}, fail: "date: option requires an argument -- da"},
 		{args: []string{"--re"}, fail: "date: option requires an argument -- re"},
 		{args: []string{"--utc=1"}, fail: "date: option does not take an argument -- utc"},

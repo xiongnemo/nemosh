@@ -11,10 +11,10 @@ Measured on Windows, with the cases of Oils `15de8fd` (2026-05-30), against
 
 **nemosh passes 2427 of the 2548 cases bash passes: 95.3%.**
 
-Of the other 121, it does 14 the way the files record of ash, which may be busybox's
-way, and 107 neither way.
+Of the other 121, it does 13 the way the files record of ash, which may be busybox's
+way, and 108 neither way.
 
-Run as sh, busybox's name for its ash, it passes 2128 of them and does 119 the way the
+Run as sh, busybox's name for its ash, it passes 2128 of them and does 118 the way the
 files record of ash: `tests/oils/baseline-sh.json`, which `NEMOSH_OILS_AS=sh` compares
 with, holds that name to what it does while the bash name follows bash where the two
 references part.
@@ -89,7 +89,7 @@ busybox does the way the file records of ash.
 | builtin-meta-assign.test.sh | 11 | 11 | 11 | 100.0% | 0 | 11 | 11 |
 | builtin-meta.test.sh | 15 | 15 | 11 | 73.3% | 0 | 7 | 13 |
 | builtin-misc.test.sh | 7 | 5 | 5 | 100.0% | 0 | 3 | 4 |
-| builtin-printf.test.sh | 63 | 55 | 54 | 98.2% | 1 | 50 | 57 |
+| builtin-printf.test.sh | 63 | 55 | 54 | 98.2% | 0 | 50 | 57 |
 | builtin-process.test.sh | 10 | 9 | 7 | 77.8% | 0 | 7 | 6 |
 | builtin-read.test.sh | 64 | 63 | 61 | 96.8% | 0 | 57 | 60 |
 | builtin-set.test.sh | 24 | 24 | 22 | 91.7% | 0 | 20 | 20 |
@@ -178,4 +178,4 @@ busybox does the way the file records of ash.
 | word-split.test.sh | 55 | 53 | 51 | 96.2% | 1 | 47 | 53 |
 | xtrace.test.sh | 19 | 17 | 13 | 76.5% | 0 | 12 | 9 |
 | zsh-idioms.test.sh | 3 | 3 | 3 | 100.0% | 0 | 2 | 2 |
-| all | 2665 | 2548 | 2427 | 95.3% | 14 | 2128 | 1447 |
+| all | 2665 | 2548 | 2427 | 95.3% | 13 | 2128 | 1447 |

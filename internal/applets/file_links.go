@@ -22,26 +22,40 @@ import (
 // A size may carry a suffix (`K`, `M`, `G`, and the `KB`/`MB` decimal forms), and may be
 // **relative**: `+1M` grows and `-1M` shrinks. busybox refuses the relative forms and GNU
 // accepts them; they are accepted here because reading the size first is all they cost and
-// `truncate -s +1M` is a thing people write. GNU's `<`, `>`, `/` and `%` are refused by
-// name rather than approximated.
+// `truncate -s +1M` is a thing people write. GNU's `<` and `>`, at most and at least, and `/` and
+// `%`, down and up to a multiple, are too, and -r, another file's size.
 //
 // `-c` means do not create: a file that is not there is left alone, and that is **not** an
 // error, which is what lets `truncate -c -s 0 maybe.log` be safe to run either way.
 func newTruncateApplet() Applet {
 	return simpleApplet{name: "truncate", runContext: func(ctx context.Context, args []string, _ io.Reader, _ io.Writer, _ io.Writer) error {
-		options, operands, err := parseAppletOptions(ctx, args, "c", "s")
+		options, operands, err := parseAppletLongOptions(ctx, args, longNames("truncate"), "c", "sr")
 		if err != nil {
 			return err
 		}
-		if !options.has('s') {
-			return fmt.Errorf("you must specify a size with -s")
+		if !options.has('s') && !options.has('r') {
+			return fmt.Errorf("you must specify a size with -s or a file with -r")
 		}
 		if len(operands) == 0 {
 			return missingOperand()
 		}
 		view := ProcessViewFromContext(ctx)
+		reference := int64(-1)
+		if options.has('r') {
+			native, err := resolveHostPath(view, options.value('r'))
+			if err != nil {
+				return err
+			}
+			info, err := os.Stat(native)
+			if err != nil {
+				return cannotStat(options.value('r'), err)
+			}
+			if reference = info.Size(); options.has('s') && strings.IndexAny(options.value('s'), "+-<>/%") != 0 {
+				return fmt.Errorf("you must specify a relative -s with -r")
+			}
+		}
 		for _, operand := range operands {
-			if err := truncateOne(view, operand, options.values['s'], options.has('c')); err != nil {
+			if err := truncateOne(view, operand, options.value('s'), reference, options.has('c')); err != nil {
 				return err
 			}
 		}
@@ -49,7 +63,8 @@ func newTruncateApplet() Applet {
 	}}
 }
 
-func truncateOne(view ProcessView, operand, size string, keepMissing bool) error {
+// truncateOne sizes one file: from its own size, or from reference, -r's file's, when it is not -1.
+func truncateOne(view ProcessView, operand, size string, reference int64, keepMissing bool) error {
 	native, err := resolveHostPath(view, operand)
 	if err != nil {
 		return err
@@ -67,6 +82,12 @@ func truncateOne(view ProcessView, operand, size string, keepMissing bool) error
 	current := int64(0)
 	if statErr == nil {
 		current = info.Size()
+	}
+	if reference >= 0 {
+		current = reference
+	}
+	if size == "" && reference >= 0 {
+		size = "+0"
 	}
 	target, err := truncateSize(size, current)
 	if err != nil {
@@ -101,29 +122,35 @@ func truncateSize(spec string, current int64) (int64, error) {
 	if spec == "" {
 		return 0, fmt.Errorf("invalid number ''")
 	}
-	relative := int64(0)
-	switch spec[0] {
-	case '+':
-		relative, spec = 1, spec[1:]
-	case '-':
-		relative, spec = -1, spec[1:]
-	case '<', '>', '/', '%':
-		return 0, fmt.Errorf("%c sizes are not supported; use a plain, + or - size", spec[0])
+	relation := byte(0)
+	if strings.IndexByte("+-<>/%", spec[0]) >= 0 {
+		relation, spec = spec[0], spec[1:]
 	}
 	amount, err := parseSizeWithSuffix(spec)
 	if err != nil {
 		return 0, err
 	}
-	if relative == 0 {
-		return amount, nil
-	}
-	target := current + relative*amount
-	if target < 0 {
+	switch relation {
+	case '+':
+		return current + amount, nil
+	case '-':
 		// Shrinking past the start empties the file rather than failing, which is what
 		// GNU does and the only answer that is not an error message about arithmetic.
-		return 0, nil
+		return max(current-amount, 0), nil
+	case '<':
+		return min(current, amount), nil
+	case '>':
+		return max(current, amount), nil
+	case '/', '%':
+		if amount == 0 {
+			return 0, fmt.Errorf("division by zero")
+		}
+		if relation == '%' {
+			current += amount - 1
+		}
+		return current - current%amount, nil
 	}
-	return target, nil
+	return amount, nil
 }
 
 // parseSizeWithSuffix reads a byte count, with the suffixes both references accept.
