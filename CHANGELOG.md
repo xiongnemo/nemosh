@@ -12,6 +12,8 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`NAME --version` is answered by every command here**, `ls (nemosh) v1.10.0` and status 0, which is
+  how a script asks whether it has GNU's: each but `sed` called it an unknown option.
 - **`date -d` reads every date GNU's reads**: `2020-01-01T00:00:00Z`, `20200101`, `Jan 1 2020`,
   `1 Jan 2020 3pm`, `01/02/2020`, a mail's `Wed, 01 Jan 2020 00:00:00 +0000`, `@1.5`, a zone by name
   or offset. `touch -d`, `find -newermt` and `tar --mtime` read them too.
@@ -122,6 +124,9 @@ patch number is the commits since that tag.
 
 ### Fixed
 
+- **`env git --help` is git's help.** `env`, `nice`, `nohup`, `xargs`, `sudo` and `find -exec` took the
+  `--help` of the program they run for their own, and `grep -e --help`, `awk '...' --help` one that was
+  a pattern or an argument.
 - **Archives store a file's mode as `ls -l` shows it.** `tar` and `zip` stored 0666 for every file and
   0777 for a directory, so a script did not run where it was unpacked on Linux, and root's `tar x`
   there made everything writable to all; `cpio` lost the script's execute bit alone. Extracting makes

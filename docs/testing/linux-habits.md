@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 129  |
+| works   | 131  |
 | partial | 11   |
 | refused | 8    |
 | missing | 11   |
@@ -96,7 +96,9 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `awk '{ system("mv " $1 " " $2) }'`, `"cmd | sort" | getline`, `print | "sort -u > out"` | works | through `sh -c`, as busybox's and gawk's; until 2026-12-27 shell syntax was refused |
 | `awk asort()` | refused | `call to undefined function`; gawk's alone |
 | `awk PROCINFO["sorted_in"]` | partial | an ordinary array; orders nothing |
-| `awk -i inplace`, `awk --version`; `gawk` | refused | `gawk` missing |
+| `awk -i inplace`; `gawk` | refused | `gawk` missing |
+| `ls --version`, `grep --version \| head -1`, `awk --version`, `stat --version >/dev/null 2>&1 && ...` | works | `ls (nemosh) v1.10.0`, status 0; an unknown option until 2026-12-27 |
+| `env git --help`, `xargs git --help`, `nohup cmd --help`, `grep -e --help f` | works | the program's own, and the pattern; until 2026-12-27 env's usage, xargs's, grep's |
 | `sort -h`, `-k2,2n`, `-t: -k3 -n`, `-u`, `-V`, `-o` | works | |
 | `sort -R` | works | equal keys kept together |
 | `uniq -c`; `cut -d: -f1,3`, `-c1-10`; `tr -d`, `-s`; `wc -l`; `nl`; `xargs -I{} -P4 -n1 -0` | works | |

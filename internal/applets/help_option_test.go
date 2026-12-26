@@ -3,10 +3,13 @@ package applets_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/xiongnemo/nemosh/internal/applets"
+	"github.com/xiongnemo/nemosh/internal/version"
 )
 
 func runAppletHelp(t *testing.T, name string, args ...string) (string, error) {
@@ -15,12 +18,25 @@ func runAppletHelp(t *testing.T, name string, args ...string) (string, error) {
 	if !ok {
 		t.Fatalf("%s is not registered", name)
 	}
-	var stdout, stderr bytes.Buffer
-	err := applet.Run(context.Background(), args, strings.NewReader(""), &stdout, &stderr)
+	var stdout, stderr cappedBuffer
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	err := applet.Run(ctx, args, strings.NewReader(""), &stdout, &stderr)
 	if stderr.Len() > 0 {
 		t.Logf("%s stderr: %s", name, stderr.String())
 	}
 	return stdout.String(), err
+}
+
+// cappedBuffer refuses to hold more than an answer: `yes --help`, not answered, writes for ever, and
+// a buffer that took it all took the machine's memory.
+type cappedBuffer struct{ bytes.Buffer }
+
+func (b *cappedBuffer) Write(data []byte) (int, error) {
+	if b.Len()+len(data) > 1<<20 {
+		return 0, errors.New("the output is no answer")
+	}
+	return b.Buffer.Write(data)
 }
 
 // Every applet answers --help. Before this each of them rejected it in its own
@@ -173,6 +189,80 @@ func TestHelpOption_goesToStdoutAndSucceeds(t *testing.T) {
 	}
 }
 
+// A --help that belongs to the program an applet runs, to its data or to the option before it is not a
+// request to the applet: `env git --help` and `xargs git --help` printed env's usage and xargs's, and
+// `grep -e --help` grep's.
+func TestHelpOption_leavesAnothersAlone(t *testing.T) {
+	for _, test := range []struct {
+		name string
+		args []string
+	}{
+		{"env", []string{"echo", "--help"}},
+		{"env", []string{"-u", "NOBODY", "A=b", "echo", "--help"}},
+
+		{"awk", []string{"BEGIN{print ARGV[1]}", "--help"}},
+		{"find", []string{".", "-maxdepth", "0", "-exec", "echo", "--help", ";"}},
+		{"env", []string{"echo", "--version"}},
+		{"awk", []string{"BEGIN{print ARGV[1]}", "--version"}},
+	} {
+		word := "--help"
+		for _, arg := range test.args {
+			if arg == "--version" {
+				word = arg
+			}
+		}
+		if stdout, _ := runAppletHelp(t, test.name, test.args...); stdout != word+"\n" {
+			t.Errorf("%s %q printed %q, want %s", test.name, test.args, stdout, word)
+		}
+	}
+	// These have no shell here to run their program for them, which is what they say.
+	for _, name := range []string{"nice", "nohup"} {
+		if stdout, _ := runAppletHelp(t, name, "no-such-program", "--help"); strings.HasPrefix(stdout, "Usage:") {
+			t.Errorf("%s no-such-program --help printed its own usage", name)
+		}
+	}
+	stdin := strings.NewReader("")
+	for _, args := range [][]string{{"-e", "--help"}, {"-ie", "--help"}, {"--regexp", "--help"}, {"-e", "one", "-e", "--help"}} {
+		stdin.Reset("--help\ntwo\n")
+		applet, _ := applets.DefaultRegistry.Lookup("grep")
+		var stdout, stderr bytes.Buffer
+		if err := applet.Run(context.Background(), args, stdin, &stdout, &stderr); err != nil || stdout.String() != "--help\n" {
+			t.Errorf("grep %q printed %q, %v; want the line it looks for", args, stdout.String(), err)
+		}
+	}
+	if stdout, err := runAppletHelp(t, "head", "-n", "--help"); err == nil || strings.HasPrefix(stdout, "Usage:") {
+		t.Errorf("head -n --help printed %q, %v; want its count refused", stdout, err)
+	}
+	// After an operand it is still an option's place, for the applets that read options there.
+	if stdout, err := runAppletHelp(t, "cat", "x", "--help"); err != nil || !strings.HasPrefix(stdout, "Usage: cat") {
+		t.Errorf("cat x --help printed %q, %v; want the usage", stdout, err)
+	}
+}
+
+// NAME --version is one line with the applet's name and nemosh's version, and status 0, which is how a
+// script asks whether a program is GNU's: `ls --version >/dev/null 2>&1 && alias ls='ls --color=auto'`.
+// Every applet but sed, which has busybox's own answer, said it was an unknown option.
+func TestVersionOption_isAnsweredByEveryApplet(t *testing.T) {
+	want := " (nemosh) " + version.Current().String() + "\n"
+	for _, name := range applets.DefaultRegistry.Names() {
+		switch name {
+		case "echo", "test", "[", "true", "false", "sed":
+			continue
+		}
+		if stdout, err := runAppletHelp(t, name, "--version"); err != nil || stdout != name+want {
+			t.Errorf("%s --version printed %q, %v; want %q", name, stdout, err, name+want)
+		}
+	}
+	if stdout, err := runAppletHelp(t, "sed", "--version"); err != nil || !strings.HasPrefix(stdout, "This is not GNU sed") {
+		t.Errorf("sed --version printed %q, %v; want busybox's", stdout, err)
+	}
+	if stdout, _ := runAppletHelp(t, "echo", "--version"); stdout != "--version\n" {
+		t.Errorf("echo --version printed %q", stdout)
+	}
+	if stdout, _ := runAppletHelp(t, "printf", "%s|", "--version"); stdout != "--version|" {
+		t.Errorf("printf %%s --version printed %q", stdout)
+	}
+}
 func firstLine(text string) string {
 	if index := strings.IndexByte(text, '\n'); index >= 0 {
 		return text[:index]

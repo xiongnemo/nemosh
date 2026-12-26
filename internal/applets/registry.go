@@ -91,7 +91,7 @@ func (a contextApplet) Run(ctx context.Context, args []string, stdin io.Reader, 
 	// Before the applet's own parser, which is the whole point: each of them
 	// rejected `--help` in its own words, and this is the one place all of them
 	// pass through. See help_option.go for which applets are excluded and why.
-	if helpRequested(a.Applet.Name(), args) && writeUsage(a.Applet.Name(), stdout) {
+	if answersOption(a.Applet.Name(), args, stdout) {
 		return nil
 	}
 	return a.Applet.Run(ctx, args, readerFor(ctx, stdin), stdout, stderr)

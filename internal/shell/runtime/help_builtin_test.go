@@ -88,6 +88,10 @@ func TestHelp_describesTheNamesItIsGiven(t *testing.T) {
 		{"cd --help\n", []string{"Usage: cd ", "Change the working directory."}},
 		{"jobs --help | head -1\n", []string{"Usage: jobs "}},
 		{"help complete\n", []string{"complete is a shell builtin", "support-matrix"}},
+		{"timeout --version\n", []string{"timeout (nemosh) v"}},
+		{"which --version; ls --version\n", []string{"which (nemosh) v", "ls (nemosh) v"}},
+		{"timeout 5 echo --version\n", []string{"--version\n"}},
+		{"xargs echo --help </dev/null\n", []string{"--help\n"}},
 	} {
 		status, stdout, stderr := runSetScript(t, test.script)
 		for _, want := range test.want {

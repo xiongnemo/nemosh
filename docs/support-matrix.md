@@ -1126,6 +1126,13 @@ loops record the whole command now, as the edited one always did.
 All 150 registered applets ship, and on Windows `su`, `lsattr` and `chattr` too, 153. **Name presence is not option parity**, and the
 column that matters is the third one.
 
+Every applet answers `NAME --help` with its options and `NAME --version` with a line,
+`ls (nemosh) v1.10.0`, both with status 0, but `echo`, `test`, `[`, `true` and `false`, to
+which either is data; `sed --version` is busybox's `This is not GNU sed`. Either is asked for
+only where NAME would read an option: not after `--`, not as another option's value,
+`grep -e --help`, not after the program that `env`, `nice`, `nohup`, `sudo` or `xargs` runs, nor
+after awk's; and `printf`, `expr` and `find` answer only when it is their one argument.
+
 ### Devices
 
 The device model exists because Windows has no `/dev`, so the shell provides one,

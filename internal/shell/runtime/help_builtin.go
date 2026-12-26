@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/xiongnemo/nemosh/internal/applets"
 	"github.com/xiongnemo/nemosh/internal/capability"
 )
 
@@ -90,8 +91,13 @@ func (r Runtime) helpTopics(names []string) int {
 
 // builtinHelp answers `NAME --help` for a builtin, as bash's builtins answer it: as the one
 // argument, so `NAME -- --help` and an operand that happens to be --help are left alone. `:`
-// takes its arguments as data.
+// takes its arguments as data. `NAME --version` is answered for the builtins that are programs
+// elsewhere, timeout and which and their like, as an applet's is.
 func (r Runtime) builtinHelp(args []string) (int, bool) {
+	if len(args) == 2 && args[1] == "--version" && appletBuiltins(args[0]) {
+		fmt.Fprint(r.streams.Stdout, applets.VersionLine(args[0]))
+		return 0, true
+	}
 	if len(args) != 2 || args[1] != "--help" || args[0] == ":" || !isRuntimeBuiltin(args[0]) {
 		return 0, false
 	}
