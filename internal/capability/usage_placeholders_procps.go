@@ -1,8 +1,8 @@
 package capability
 
 // The argument names of the options taken from Debian's tools -- procps-ng's ps, pgrep and pkill,
-// GNU du's -- split from usage_placeholders.go at the 250-line ceiling AGENTS.md sets. The same
-// two tests hold both tables: valuePlaceholderRows is what they read.
+// GNU du's, coreutils' and findutils' -- split from usage_placeholders.go at the 250-line ceiling
+// AGENTS.md sets. The same two tests hold both tables: valuePlaceholderRows is what they read.
 
 type placeholderRow struct{ key, name string }
 
@@ -86,4 +86,25 @@ var valuePlaceholderTableProcps = [...]placeholderRow{
 	{"columnl", "NUMBER"},
 	{"columntable-columns-limit", "NUMBER"},
 	{"tputT", "TERM"},
+	// GNU coreutils' and findutils' options that busybox's applets have not.
+	{"splitsuffix-length", "N"},
+	{"splitn", "CHUNKS"},
+	{"splitnumber", "CHUNKS"},
+	{"splitlines", "LINES"},
+	{"splitbytes", "BYTES"},
+	{"splitadditional-suffix", "SUFFIX"},
+	{"statformat", "FORMAT"},
+	{"statprintf", "FORMAT"},
+	{"lssort", "WORD"},
+	{"lstime", "WORD"},
+	{"seqseparator", "SEP"},
+	{"seqf", "FORMAT"},
+	{"seqformat", "FORMAT"},
+	{"xargsd", "DELIM"},
+	{"xargsdelimiter", "DELIM"},
+	{"xargsL", "LINES"},
+	{"xargsmax-args", "COUNT"},
+	{"xargsmax-chars", "BYTES"},
+	{"xargsmax-procs", "COUNT"},
+	{"xargsarg-file", "FILE"},
 }

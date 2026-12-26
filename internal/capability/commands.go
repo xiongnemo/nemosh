@@ -172,11 +172,11 @@ var commands = []Command{
 	{Name: "httpd", Short: "fvpha", ValueShort: "pha", Operand: Directory},
 	{Name: "ftpget", Short: "cvupP", ValueShort: "upP", Operand: AnyPath},
 	{Name: "ftpput", Short: "cvupP", ValueShort: "upP", Operand: AnyPath},
-	{Name: "seq", Short: "ws", ValueShort: "s", Operand: AnyPath},
+	{Name: "seq", Short: "wsf", ValueShort: "sf", Long: []string{"equal-width", "format", "separator"}, ValueLong: []string{"format", "separator"}, Operand: AnyPath},
 	{Name: "sleep", Operand: AnyPath},
 	{Name: "sort", Short: "nghMVucszbrdfimRSTokt", ValueShort: "STokt", Operand: AnyPath},
 	{Name: "stat", Short: "tLfc", ValueShort: "c", Long: []string{"format", "printf", "terse", "dereference", "file-system"}, ValueLong: []string{"format", "printf"}, Operand: AnyPath},
-	{Name: "split", Short: "lba", ValueShort: "lba", Operand: AnyPath},
+	{Name: "split", Short: "lbadxen", ValueShort: "lban", Long: []string{"lines", "bytes", "suffix-length", "number", "elide-empty-files", "numeric-suffixes", "hex-suffixes", "additional-suffix"}, ValueLong: []string{"lines", "bytes", "suffix-length", "number", "additional-suffix"}, Operand: AnyPath},
 	// su's operand is a user name rather than a path, and the only name it takes
 	// is `root`. AnyPath anyway: completion offering a file there is harmless,
 	// and there is no kind for "one fixed word".

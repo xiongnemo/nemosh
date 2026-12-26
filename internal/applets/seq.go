@@ -2,6 +2,7 @@ package applets
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -18,6 +19,7 @@ import (
 //
 // It read integers alone, so `seq 1 0.5 2` was refused, and took no options, so `seq -w 8 10`
 // and `seq -s, 3` were bad numbers. A zero INC is still refused, where busybox counts forever.
+// GNU's -f FORMAT is taken as well, and its long names; see seqDirective.
 func newSeqApplet() Applet {
 	return simpleApplet{name: "seq", runContext: func(ctx context.Context, args []string, _ io.Reader, stdout, _ io.Writer) error {
 		split := len(args)
@@ -27,9 +29,20 @@ func newSeqApplet() Applet {
 				break
 			}
 		}
-		options, operands, err := parseAppletOptionsInOrder(args[:split], "w", "s")
+		options, operands, err := parseAppletLongOptionsInOrder(args[:split], "equal-width=w format=f separator=s", "w", "fs")
 		if err != nil {
 			return err
+		}
+		var directive *seqDirective
+		if options.has('f') {
+			if options.has('w') {
+				return errors.New("format string may not be specified when printing equal width strings")
+			}
+			parsed, err := parseSeqDirective(options.value('f'))
+			if err != nil {
+				return err
+			}
+			directive = &parsed
 		}
 		operands = append(operands, args[split:]...)
 		switch {
@@ -61,15 +74,22 @@ func newSeqApplet() Applet {
 		if options.has('s') {
 			separator = options.value('s')
 		}
+		render := func(line []byte, value float64) []byte {
+			return fmt.Appendf(line, "%0*.*f", width, decimals, value)
+		}
+		if directive != nil {
+			render = directive.appendTo
+		}
 		writer := bufio.NewWriter(stdout)
 		count := 0
+		var line, previous []byte
 		for ; ; count++ {
 			value := first + float64(count)*increment
 			more := value >= last
 			if increment >= 0 {
 				more = value <= last
 			}
-			if !more {
+			if !more && (directive == nil || count == 0) {
 				break
 			}
 			if count%4096 == 0 {
@@ -77,13 +97,24 @@ func newSeqApplet() Applet {
 					return err
 				}
 			}
+			line = render(line[:0], value)
+			// GNU's, under its -f: the number just past LAST is printed too if it prints as LAST
+			// and not as the one before it, so `seq -f %g 0.1 0.2 0.3` ends at 0.3 as it says.
+			if !more && (!directive.printsAs(line, last) || bytes.Equal(line, previous)) {
+				break
+			}
 			if count > 0 {
 				writer.WriteString(separator)
 			}
 			// A reader that has gone, `seq inf | head -1`, ends it.
-			if _, err := fmt.Fprintf(writer, "%0*.*f", width, decimals, value); err != nil {
+			if _, err := writer.Write(line); err != nil {
 				return err
 			}
+			if !more {
+				count++
+				break
+			}
+			line, previous = previous, line
 		}
 		if count > 0 {
 			writer.WriteString("\n")

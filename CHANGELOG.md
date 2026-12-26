@@ -83,6 +83,12 @@ patch number is the commits since that tag.
   asking for the rest with a `Range` and appending it, and starts over with busybox's
   `restart failed` when the server sends the whole file; `-o FILE` writes wget's messages, and
   its failure, to FILE, as busybox's does.
+- **`seq -f FORMAT`, `split -n CHUNKS` and `split -d` were unknown options.** They are GNU's,
+  which busybox's have not. `seq -f '%03g'` prints with one floating directive, `%g` with C's six
+  digits, and like GNU's ends `seq -f %g 0.1 0.2 0.3` at the 0.3 a double sum steps past.
+  `split -n 4`, `l/4`, `r/4` and `K/4` split as coreutils 9.7 does. `-d` and `-x` name the pieces
+  with digits, from `--numeric-suffixes=FROM`, widening past x89 to x9000. `-e`,
+  `--additional-suffix` and the long names of both are taken too.
 - **`ls --sort=WORD`, `ls --time=WORD`, `ls -U` and `stat --printf` were unknown options.** They
   are GNU's, which busybox's have not, with the long names of the letters ls and stat have:
   `ls --sort=size` is `-S`, `--time=ctime` is `-c`, and `stat --printf` is `-c` with its escapes

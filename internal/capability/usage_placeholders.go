@@ -116,10 +116,6 @@ var valuePlaceholderTable = [...]placeholderRow{
 	{"hexdumpe", "FORMAT"},
 	{"hde", "FORMAT"},
 	{"statc", "FORMAT"},
-	{"statformat", "FORMAT"},
-	{"statprintf", "FORMAT"},
-	{"lssort", "WORD"},
-	{"lstime", "WORD"},
 	{"base64w", "COLUMN"},
 	{"base32w", "COLUMN"},
 	{"tops", "COLUMN"},
@@ -236,13 +232,6 @@ var valuePlaceholderTable = [...]placeholderRow{
 	{"suc", "COMMAND"},
 	{"xargsI", "REPLACE"},
 	{"xargsE", "WORD"},
-	{"xargsd", "DELIM"},
-	{"xargsdelimiter", "DELIM"},
-	{"xargsL", "LINES"},
-	{"xargsmax-args", "COUNT"},
-	{"xargsmax-chars", "BYTES"},
-	{"xargsmax-procs", "COUNT"},
-	{"xargsarg-file", "FILE"},
 }
 
 // valuePlaceholders is the name of key's argument, if the table has one.

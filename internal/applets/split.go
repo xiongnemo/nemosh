@@ -9,7 +9,6 @@ import (
 	"math"
 	"os"
 	"strconv"
-	"strings"
 )
 
 // split is busybox's (coreutils/split.c): `split [-l N | -b N[b|k|m|g]] [-a N] [INPUT [PREFIX]]`.
@@ -22,13 +21,32 @@ import (
 //
 // It took -l alone, joined each file's lines with a newline, so a CRLF file came out LF and an
 // unterminated last line terminated, and read the whole of INPUT before writing a file.
+//
+// GNU's options are taken too, which busybox's split has not got: -n CHUNKS (splitChunks), -d
+// and -x for digits rather than letters, from --numeric-suffixes=FROM or --hex-suffixes=FROM
+// (splitNamer), -e, --additional-suffix, and GNU's long names for the letters. -n with -l or -b
+// is refused, as GNU refuses it; -l with -b stays busybox's, the last given counted as -b says.
 func newSplitApplet() Applet {
 	return simpleApplet{name: "split", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, _ io.Writer) error {
-		options, operands, err := parseAppletOptions(ctx, args, "", "lba")
+		args, gnu, err := splitLongOptions(args)
 		if err != nil {
 			return err
 		}
-		spec := splitSpec{prefix: "x", suffixLen: 2, count: 1000, byBytes: options.has('b')}
+		options, operands, err := parseAppletLongOptions(ctx, args, splitLongNames, "dxe", "lban")
+		if err != nil {
+			return err
+		}
+		spec := splitSpec{prefix: "x", suffixLen: 2, count: 1000, byBytes: options.has('b'), start: gnu.start, extra: gnu.extra, elide: options.has('e')}
+		if options.has('n') {
+			if options.has('l') || options.has('b') {
+				return errors.New("cannot split in more than one way")
+			}
+			chunks, err := parseSplitChunks(options.value('n'))
+			if err != nil {
+				return err
+			}
+			spec.chunks = &chunks
+		}
 		if letter := options.last("lb"); letter != 0 {
 			if spec.count, err = splitCount(options.value(letter), spec.byBytes); err != nil {
 				return err
@@ -38,6 +56,9 @@ func newSplitApplet() Applet {
 			if spec.suffixLen, err = positiveNumber(options.value('a')); err != nil {
 				return err
 			}
+		}
+		if err := spec.gnuSuffix(options, options.has('a')); err != nil {
+			return err
 		}
 		if len(operands) > 2 {
 			return fmt.Errorf("extra operand '%s'", operands[2])
@@ -58,6 +79,9 @@ func newSplitApplet() Applet {
 		if err != nil {
 			return cannotOpen(source, err)
 		}
+		if spec.chunks != nil {
+			return errors.Join(splitInChunks(ctx, view, input, stdout, spec), input.Close())
+		}
 		return errors.Join(splitInput(ctx, view, input, spec), input.Close())
 	}}
 }
@@ -67,6 +91,13 @@ type splitSpec struct {
 	suffixLen int
 	count     uint64
 	byBytes   bool
+	// GNU's: the suffix's digits, or busybox's letters for none; whether they widen; FROM;
+	// --additional-suffix; -e; and -n.
+	alphabet     string
+	auto         bool
+	start, extra string
+	elide        bool
+	chunks       *splitChunks
 }
 
 // splitCount is busybox's reading of -l's number, digits up to 2^63-1, and of -b's, digits and
@@ -109,8 +140,7 @@ func splitCount(text string, byBytes bool) (uint64, error) {
 // only once there is something to put in it. The context is asked before each file, which is
 // where a long split is stopped: -l 1 over a large INPUT writes a file a line.
 func splitInput(ctx context.Context, view ProcessView, input io.Reader, spec splitSpec) error {
-	name := []byte(spec.prefix + strings.Repeat("a", spec.suffixLen))
-	named := true
+	names := newSplitNamer(spec)
 	var piece *os.File
 	remaining := uint64(0)
 	buffer := make([]byte, 16*1024)
@@ -121,11 +151,10 @@ func splitInput(ctx context.Context, view ProcessView, input io.Reader, spec spl
 		n, readErr := input.Read(buffer)
 		for chunk := buffer[:n]; len(chunk) > 0; {
 			if remaining == 0 {
-				next, err := openSplitPiece(ctx, view, piece, name, named)
+				next, err := openSplitPiece(ctx, view, piece, names)
 				if piece = next; err != nil {
 					return closeSplitPiece(piece, err)
 				}
-				named = nextSplitName(name, spec.suffixLen)
 				remaining = spec.count
 			}
 			write := len(chunk)
@@ -150,10 +179,11 @@ func splitInput(ctx context.Context, view ProcessView, input io.Reader, spec spl
 	}
 }
 
-// openSplitPiece closes the file before, if there is one, and begins the next, named name.
-func openSplitPiece(ctx context.Context, view ProcessView, before *os.File, name []byte, named bool) (*os.File, error) {
-	if !named {
-		return before, errors.New("suffixes exhausted")
+// openSplitPiece closes the file before, if there is one, and begins the next names gives.
+func openSplitPiece(ctx context.Context, view ProcessView, before *os.File, names *splitNamer) (*os.File, error) {
+	name, err := names.next()
+	if err != nil {
+		return before, err
 	}
 	if err := ctx.Err(); err != nil {
 		return before, err
@@ -161,13 +191,17 @@ func openSplitPiece(ctx context.Context, view ProcessView, before *os.File, name
 	if err := closeSplitPiece(before, nil); err != nil {
 		return nil, err
 	}
-	native, err := resolveHostPath(view, string(name))
+	return createSplitFile(view, name)
+}
+
+func createSplitFile(view ProcessView, name string) (*os.File, error) {
+	native, err := resolveHostPath(view, name)
 	if err != nil {
 		return nil, err
 	}
 	file, err := createFile(view, native)
 	if err != nil {
-		return nil, cannotOpen(string(name), err)
+		return nil, cannotOpen(name, err)
 	}
 	return file, nil
 }
@@ -177,20 +211,4 @@ func closeSplitPiece(piece *os.File, err error) error {
 		return err
 	}
 	return errors.Join(err, piece.Close())
-}
-
-// nextSplitName is busybox's next_file: the suffix's last letter counted up, a z carrying into
-// the letter before it, and false once every letter is z. With -a 0 it counts up PREFIX's last
-// character, as busybox's does.
-func nextSplitName(name []byte, suffixLen int) bool {
-	for at := 1; ; at++ {
-		if name[len(name)-at] < 'z' {
-			name[len(name)-at]++
-			return true
-		}
-		if at+1 > suffixLen {
-			return false
-		}
-		name[len(name)-at] = 'a'
-	}
 }
