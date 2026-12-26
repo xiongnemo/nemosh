@@ -40,9 +40,10 @@ type functionDefinition struct {
 	exported bool
 	// refused is a name with an expansion or quoting in it, read in bash mode and held as
 	// written: the definition is refused when it runs, as bash refuses it, saying the line it
-	// ends on, line. See parser_bash.go.
+	// ends on. See parser_bash.go.
 	refused bool
-	line    int
+	// line is where the definition is, and a refused one's end; see extdebug.go.
+	line int
 }
 
 func (functionDefinition) programNode() {}

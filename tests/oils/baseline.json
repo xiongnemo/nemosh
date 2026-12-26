@@ -30,7 +30,6 @@
     },
     "assign-extended.test.sh": {
       "declare": "fail",
-      "declare -F with shopt -s extdebug and main file": "fail",
       "declare -F with shopt -s extdebug prints more info": "fail",
       "declare -p": "fail",
       "declare -p UNDEF (and typeset) -- prints something to stderr": "fail",

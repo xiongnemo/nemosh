@@ -96,7 +96,6 @@
     "assign-extended.test.sh": {
       "ble.sh: eval -- \"$(declare -p var arr)\"": "fail",
       "declare": "fail",
-      "declare -F with shopt -s extdebug and main file": "fail",
       "declare -F with shopt -s extdebug prints more info": "fail",
       "declare -p": "fail",
       "declare -p UNDEF (and typeset) -- prints something to stderr": "fail",

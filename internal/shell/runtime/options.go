@@ -71,6 +71,8 @@ type shellOptions struct {
 	// localVarUnset is `shopt -s localvar_unset`: unset of a caller's local leaves it unset,
 	// as busybox has it, rather than taking it away; on but in bash mode. See dynamic_unset.go.
 	localVarUnset bool
+	// extDebug is `shopt -s extdebug`; see extdebug.go.
+	extDebug bool
 	// patsubReplacement is `shopt -s patsub_replacement`; see parameter_replace_match.go.
 	patsubReplacement bool
 	// sourcePath is `shopt -s sourcepath`, on in a new shell: `. name` looks on PATH; see

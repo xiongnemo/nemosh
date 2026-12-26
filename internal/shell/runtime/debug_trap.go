@@ -32,7 +32,7 @@ func (r Runtime) debugTrap(ctx context.Context, savedStatus int) (lineResult, bo
 	case flowExit, flowAbort, flowExec:
 		return result, true
 	}
-	return lineResult{}, false
+	return r.debugVerdict(result.status)
 }
 
 // debugTrapHead is the trap for a compound command's head, which is $BASH_COMMAND while it

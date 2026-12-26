@@ -75,10 +75,11 @@ func (r Runtime) executeArithmeticFor(ctx context.Context, node loopNode, savedS
 	r.loops.enter()
 	defer r.loops.leave()
 	// Each of the three parts is a command of its own to the DEBUG trap, on the loop's line.
-	if result, ended := r.debugTrapHead(ctx, node.line, arithmeticHead(node.arith.initialize), savedStatus); ended {
+	if result, ended := r.debugTrapHead(ctx, node.line, arithmeticHead(node.arith.initialize), savedStatus); ended && result.control != flowNone {
 		return result
-	}
-	if _, err := r.evaluateArithmetic(r.arithmeticForPart(ctx, node.arith.initialize, savedStatus)); err != nil {
+	} else if ended {
+		// Passed over, as a turn is; see extdebug.go.
+	} else if _, err := r.evaluateArithmetic(r.arithmeticForPart(ctx, node.arith.initialize, savedStatus)); err != nil {
 		return r.arithmeticForFailure(err)
 	}
 	status := 0
@@ -121,8 +122,10 @@ func (r Runtime) executeArithmeticFor(ctx context.Context, node loopNode, savedS
 			return lineResult{status: status, control: control}
 		}
 		r.enterLine(node.line)
-		if result, ended := r.debugTrapHead(ctx, node.line, arithmeticHead(node.arith.step), savedStatus); ended {
+		if result, ended := r.debugTrapHead(ctx, node.line, arithmeticHead(node.arith.step), savedStatus); ended && result.control != flowNone {
 			return result
+		} else if ended {
+			continue
 		}
 		if _, err := r.evaluateArithmetic(r.arithmeticForPart(ctx, node.arith.step, savedStatus)); err != nil {
 			return r.arithmeticForFailure(err)

@@ -65,7 +65,7 @@ func parseFunctionDefinition(line string, budget *parseBudget, depth int) (funct
 	if err != nil {
 		return functionDefinition{}, true, err
 	}
-	return functionDefinition{name: name, body: body}, true, nil
+	return functionDefinition{name: name, body: body, line: budget.line()}, true, nil
 }
 
 // functionHeaderBeforeCompound finds `name() if ...`, a function whose body is a keyword
@@ -222,5 +222,5 @@ func parseKeywordFunction(line string, budget *parseBudget, depth int) (function
 	if err != nil {
 		return functionDefinition{}, true, err
 	}
-	return functionDefinition{name: name, body: body}, true, nil
+	return functionDefinition{name: name, body: body, line: budget.line()}, true, nil
 }

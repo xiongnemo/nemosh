@@ -91,7 +91,7 @@ var shoptOptions = []shoptOption{
 	fixed("execfail", false, "an exec that cannot run its command ends a script"),
 	// On in a new shell, script or prompt, as busybox expands aliases in both.
 	actsOn("expand_aliases", func(o *shellOptions) *bool { return &o.expandAliases }),
-	fixed("extdebug", false, "there is no debugger support"),
+	acts("extdebug", func(o *shellOptions) *bool { return &o.extDebug }),
 	fixed("extglob", true, "the matcher knows ?() *() +() @() !() whether or not it is asked to"),
 	fixed("extquote", false, "$'...' inside a double-quoted ${...} stays as written, as it does in busybox"),
 	acts("failglob", func(o *shellOptions) *bool { return &o.failGlob }),

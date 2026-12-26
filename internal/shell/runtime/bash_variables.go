@@ -20,6 +20,12 @@ func (r Runtime) computedArray(name string) ([]string, bool) {
 		return append([]string{r.WorkingDirectory()}, r.dirStack.below...), true
 	case "GROUPS":
 		return []string{strconv.Itoa(applets.CurrentGroupID())}, true
+	case "BASH_ARGC":
+		counts, _ := r.callArguments()
+		return counts, true
+	case "BASH_ARGV":
+		_, values := r.callArguments()
+		return values, true
 	}
 	return r.callStackArray(name)
 }

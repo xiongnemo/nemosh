@@ -24,6 +24,9 @@ type callFrame struct {
 	// line is the line in the frame outside this one where this one was entered.
 	line  int
 	outer *callFrame
+	// arguments are the call's, kept where counted says so; see extdebug.go.
+	arguments []string
+	counted   bool
 }
 
 // SetScriptFile names the file the shell runs, which is $BASH_SOURCE at the top. A command

@@ -27,6 +27,9 @@ func (r Runtime) SetArguments(name string, positional []string) {
 	r.params.name = name
 	r.params.values = append(r.params.values[:0], positional...)
 	r.params.getopts = getoptsState{}
+	if r.special != nil {
+		r.special.arguments = append([]string(nil), positional...)
+	}
 }
 
 func (r Runtime) shift(args []string) int {

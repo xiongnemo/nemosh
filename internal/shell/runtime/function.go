@@ -115,6 +115,9 @@ func (r Runtime) callFunctionWith(ctx context.Context, definition functionDefini
 		frame:  callFrame{name: definition.name.value, file: definition.file, line: r.currentLine(), outer: r.frames},
 		params: parameters{name: r.params.name, values: append([]string(nil), args...), function: definition.name.value},
 	}
+	if r.options.extDebug {
+		record.frame.arguments, record.frame.counted = record.params.values, true
+	}
 	r.frames, r.params = &record.frame, &record.params
 	r.functionDepth++
 	// A call gets its own local scope, and whatever `local` shadowed inside it

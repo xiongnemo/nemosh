@@ -59,6 +59,10 @@ func (r Runtime) dotResult(ctx context.Context, args []string, savedStatus int, 
 		return lineResult{status: 2, control: flowAbort}
 	}
 	child := r.enterFrame("source", args[0])
+	if r.options.extDebug {
+		// With no arguments of its own the file is one, as bash counts it.
+		child.frames.arguments, child.frames.counted = args[min(1, len(args)-1):], true
+	}
 	child.sourceDepth++
 	defer child.tracingDeeper()()
 	return child.withDotArguments(args[1:], func() lineResult {

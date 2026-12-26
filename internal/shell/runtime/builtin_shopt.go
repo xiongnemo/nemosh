@@ -140,6 +140,8 @@ func (r Runtime) setShopt(name string, value bool) error {
 	switch {
 	case !known:
 		return fmt.Errorf("%s: invalid shell option name", name)
+	case name == "extdebug":
+		r.setExtDebug(value)
 	case option.kind == shoptActs || option.kind == shoptRecorded:
 		*option.field(r.options) = value
 	case option.kind == shoptFixed && value != option.on:

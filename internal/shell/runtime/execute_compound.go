@@ -120,6 +120,10 @@ func (r Runtime) executeTypedFor(ctx context.Context, node loopNode, savedStatus
 	for _, value := range values {
 		// Each turn is a command of its own to the DEBUG trap, on the loop's line.
 		if result, ended := r.debugTrapHead(ctx, node.line, loopHead(node), savedStatus); ended {
+			if result.control == flowNone {
+				// A turn passed over; see extdebug.go.
+				continue
+			}
 			return result
 		}
 		r.traceHead(ctx, loopHead(node), savedStatus)
@@ -242,6 +246,10 @@ func (r Runtime) executeForOverArguments(ctx context.Context, node loopNode, sav
 			return lineResult{status: contextStatus(ctx)}
 		}
 		if result, ended := r.debugTrapHead(ctx, node.line, loopHead(node), savedStatus); ended {
+			if result.control == flowNone {
+				// A turn passed over; see extdebug.go.
+				continue
+			}
 			return result
 		}
 		r.traceHead(ctx, loopHead(node), savedStatus)

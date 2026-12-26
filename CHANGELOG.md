@@ -40,6 +40,8 @@ patch number is the commits since that tag.
   reads as well as nemosh, and a shell in bash mode takes such a function when it starts,
   refusing one with anything after it, shellshock's shape. `declare -fx` exports too. As
   nemosh or sh, -f stays busybox's illegal option, which ends the script.
+- **`shopt -s extdebug`**, bash's: a DEBUG trap that fails passes over the command, `declare -F name`
+  says the line and file, and `BASH_ARGC` and `BASH_ARGV` hold each call's arguments.
 - **`mapfile -C CALLBACK -c N`**, bash's, which was refused: CALLBACK runs before every Nth line is
   assigned, with the index it will have and the line.
 - **bash's `$BASH`, `$BASH_ARGV0`, `$HOSTTYPE`, `$MACHTYPE`, `$DIRSTACK`, `$GROUPS` and

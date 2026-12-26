@@ -42,6 +42,8 @@ type specialState struct {
 	// A job process is given its shell's (job_state.go): `$$` in a job is the shell's pid
 	// in both references, and only `$BASHPID` is the job's own.
 	pid, ppid int
+	// arguments are the script's own, for BASH_ARGV.
+	arguments []string
 	// subshells is each subshell's $BASHPID; see subshell_pid.go.
 	subshells subshellPIDs
 	// commands is how many commands the shell has read and run at its top level, a script's

@@ -176,7 +176,7 @@ func wrapCompoundAfterOperator(node programNode, prefix, operator string, budget
 		// compound, which runs it the same and is how a compound stands where a command
 		// is expected everywhere else.
 		name, _ := newFunctionName(prefix)
-		return functionDefinition{name: name, body: braceGroup{body: Script{program: []programNode{node}}}}, nil
+		return functionDefinition{name: name, line: budget.line(), body: braceGroup{body: Script{program: []programNode{node}}}}, nil
 	case "coproc":
 		// The prefix is the coprocess's name; see splitCompoundAfterPrefix.
 		return coprocNode{name: prefix, body: node}, nil

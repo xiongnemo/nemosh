@@ -176,8 +176,13 @@ func (r Runtime) declareFunctionNames(names []string) int {
 	status := 0
 	for _, name := range names {
 		parsed, ok := newFunctionName(name)
-		if _, found := r.functions[parsed]; !ok || !found {
+		definition, found := r.functions[parsed]
+		if !ok || !found {
 			status = 1
+			continue
+		}
+		if r.options.extDebug {
+			fmt.Fprintf(r.streams.Stdout, "%s %d %s\n", name, definition.line, definition.file)
 			continue
 		}
 		fmt.Fprintln(r.streams.Stdout, name)
