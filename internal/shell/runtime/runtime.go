@@ -234,7 +234,7 @@ func (r Runtime) runBuiltinOrProgram(ctx context.Context, args []string) int {
 	case "unset":
 		return r.unset(ctx, args[1:])
 	case "mapfile", "readarray":
-		return r.mapfile(ctx, args[0], args[1:])
+		return r.mapfile(ctx, args[0], args[1:]).status
 	case "pushd", "popd", "dirs":
 		return r.directoryStackBuiltin(args)
 	case "title":

@@ -43,14 +43,27 @@ type mapfileOptions struct {
 	delimiter byte
 	// descriptor is -u.
 	descriptor int
+	// callback is -C, run before every quantum-th line is assigned, -c.
+	callback string
+	quantum  int
 }
 
-func (r Runtime) mapfile(ctx context.Context, name string, args []string) int {
+// mapfileQuantum is -c's where it is not given.
+const mapfileQuantum = 5000
+
+func (r Runtime) mapfile(ctx context.Context, name string, args []string) lineResult {
 	options, err := parseMapfileOptions(args)
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%s%s: %v\n", r.diagnosticPrefix(), name, err)
-		return 2
+		return lineResult{status: 2}
 	}
+	if options.callback != "" {
+		return r.mapfileCalling(ctx, name, options)
+	}
+	return lineResult{status: r.mapfileWhole(ctx, name, options)}
+}
+
+func (r Runtime) mapfileWhole(ctx context.Context, name string, options mapfileOptions) int {
 	if r.isReadonly(options.name) {
 		fmt.Fprintf(r.streams.Stderr, "%s%s: %s: is read only\n", r.diagnosticPrefix(), name, options.name)
 		return 1
@@ -60,7 +73,11 @@ func (r Runtime) mapfile(ctx context.Context, name string, args []string) int {
 		fmt.Fprintf(r.streams.Stderr, "%s%s: %v\n", r.diagnosticPrefix(), name, err)
 		return 1
 	}
-	lines, err := readMapfileLines(ctx, input, options)
+	lines := make([]string, 0, 16)
+	err = readMapfileLines(ctx, input, options, func(line string) bool {
+		lines = append(lines, line)
+		return true
+	})
 	if err != nil {
 		if ctx.Err() != nil {
 			return contextStatus(ctx)
@@ -83,13 +100,12 @@ func (r Runtime) mapfile(ctx context.Context, name string, args []string) int {
 	return 0
 }
 
-// readMapfileLines reads until the count is met or the stream ends.
-func readMapfileLines(ctx context.Context, input io.Reader, options mapfileOptions) ([]string, error) {
+// readMapfileLines gives take each line until the count is met, the stream ends or take is done.
+func readMapfileLines(ctx context.Context, input io.Reader, options mapfileOptions, take func(string) bool) error {
 	reader := bufio.NewReader(input)
-	lines := make([]string, 0, 16)
-	for read := 0; options.count == 0 || len(lines) < options.count; read++ {
+	for read := 0; options.count == 0 || read < options.skip+options.count; read++ {
 		if err := ctx.Err(); err != nil {
-			return nil, err
+			return err
 		}
 		chunk, err := reader.ReadString(options.delimiter)
 		if chunk == "" && err != nil {
@@ -99,7 +115,7 @@ func readMapfileLines(ctx context.Context, input io.Reader, options mapfileOptio
 			if err == io.EOF {
 				break
 			}
-			return nil, err
+			return err
 		}
 		if read < options.skip {
 			continue
@@ -112,16 +128,15 @@ func readMapfileLines(ctx context.Context, input io.Reader, options mapfileOptio
 		if before, _, cut := strings.Cut(chunk, "\x00"); cut {
 			chunk = before
 		}
-		lines = append(lines, chunk)
-		if err != nil {
+		if !take(chunk) || err != nil {
 			break
 		}
 	}
-	return lines, nil
+	return nil
 }
 
 func parseMapfileOptions(args []string) (mapfileOptions, error) {
-	options := mapfileOptions{delimiter: '\n', descriptor: 0}
+	options := mapfileOptions{delimiter: '\n', quantum: mapfileQuantum}
 	index := 0
 	for ; index < len(args); index++ {
 		arg := args[index]
@@ -136,7 +151,7 @@ func parseMapfileOptions(args []string) (mapfileOptions, error) {
 		// The valued options take the rest of the word or the next one, which is how
 		// `-n3` and `-n 3` both work in bash.
 		value := arg[2:]
-		needsValue := strings.ContainsRune("ndOsu", rune(letter))
+		needsValue := strings.ContainsRune("ndOsuCc", rune(letter))
 		if needsValue && value == "" {
 			index++
 			if index >= len(args) {
@@ -169,11 +184,14 @@ func parseMapfileOptions(args []string) (mapfileOptions, error) {
 			case 'u':
 				options.descriptor = number
 			}
-		case 'C', 'c':
-			// bash runs a callback every N lines. Refused rather than ignored: a
-			// script that passes -C expects its function to run, and silently not
-			// running it is the quiet wrongness this project refuses elsewhere.
-			return options, fmt.Errorf("-%c: callbacks are not implemented", letter)
+		case 'C':
+			options.callback = value
+		case 'c':
+			quantum, err := strconv.Atoi(value)
+			if err != nil || quantum <= 0 {
+				return options, fmt.Errorf("%s: invalid callback quantum", value)
+			}
+			options.quantum = quantum
 		default:
 			return options, fmt.Errorf("-%c: invalid option", letter)
 		}

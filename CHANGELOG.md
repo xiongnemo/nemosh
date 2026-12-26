@@ -40,6 +40,8 @@ patch number is the commits since that tag.
   reads as well as nemosh, and a shell in bash mode takes such a function when it starts,
   refusing one with anything after it, shellshock's shape. `declare -fx` exports too. As
   nemosh or sh, -f stays busybox's illegal option, which ends the script.
+- **`mapfile -C CALLBACK -c N`**, bash's, which was refused: CALLBACK runs before every Nth line is
+  assigned, with the index it will have and the line.
 - **bash's `$BASH`, `$BASH_ARGV0`, `$HOSTTYPE`, `$MACHTYPE`, `$DIRSTACK`, `$GROUPS` and
   `$HISTCMD`**, which were unset; `$BASH` in bash mode only.
 - **`for ((i=0;i<3;i++)) { ...; }`**, and `for` and `select` over words with a body in braces, which

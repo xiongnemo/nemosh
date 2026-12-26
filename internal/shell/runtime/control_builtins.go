@@ -23,6 +23,14 @@ func (r Runtime) controlFlowBuiltin(ctx context.Context, args []string, assignme
 	case "exit", "logout", "exec", "return", "break", "continue", "eval", ".", "source":
 	case "fc":
 		return r.fcCommand(ctx, args[1:], assignments, operations, savedStatus), true
+	case "mapfile", "readarray":
+		// For its callback, which may exit the shell; see builtin_mapfile_callback.go.
+		if len(assignments) > 0 || !r.mapfileCalls(args) {
+			return lineResult{}, false
+		}
+		return r.withAppliedRedirectsFor(true, operations, func(redirected Runtime) lineResult {
+			return redirected.mapfile(ctx, args[0], args[1:])
+		}), true
 	default:
 		return lineResult{}, false
 	}

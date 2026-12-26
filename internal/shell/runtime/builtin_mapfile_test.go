@@ -156,7 +156,8 @@ func TestMapfile_refusals(t *testing.T) {
 		script string
 		says   string
 	}{
-		{name: "a callback", script: `mapfile -C handler -c 2 x < /dev/null`, says: "callbacks are not implemented"},
+		{name: "a quantum of nothing", script: `mapfile -c 0 x < /dev/null`, says: "0: invalid callback quantum"},
+		{name: "a quantum that is no number", script: `mapfile -c x x < /dev/null`, says: "x: invalid callback quantum"},
 		{name: "an option that is not one", script: `mapfile -Z x < /dev/null`, says: "invalid option"},
 		{name: "two names", script: `mapfile x y < /dev/null`, says: "too many arguments"},
 		{name: "a count that is not a number", script: `mapfile -n abc x < /dev/null`, says: "invalid number"},
