@@ -40,6 +40,8 @@ patch number is the commits since that tag.
   reads as well as nemosh, and a shell in bash mode takes such a function when it starts,
   refusing one with anything after it, shellshock's shape. `declare -fx` exports too. As
   nemosh or sh, -f stays busybox's illegal option, which ends the script.
+- **bash's `$BASH`, `$BASH_ARGV0`, `$HOSTTYPE`, `$MACHTYPE`, `$DIRSTACK`, `$GROUPS` and
+  `$HISTCMD`**, which were unset; `$BASH` in bash mode only.
 - **`for ((i=0;i<3;i++)) { ...; }`**, and `for` and `select` over words with a body in braces, which
   bash takes and busybox does not. `for ((...)) do { ...; }; done` was `missing }`.
 - **`read -e` and `-i TEXT`**, bash's: at a terminal the line is edited with the prompt's keys, TEXT
@@ -115,6 +117,9 @@ patch number is the commits since that tag.
 - **The prompt drew options that work as mistakes**: `cut -f1`, `head -5`, `sed -i.bak`, `set -e`,
   `kill -9`, `test -f`, `find -name` and `ls --help` among them. What follows a letter with a value
   is the value now, and nothing is said of a command whose options are not listed.
+- **`kill $BASHPID` in a subshell ended the whole shell**, a subshell's `$BASHPID` being the shell's
+  pid. Each subshell, substitution and pipeline stage has a number of its own there now, which
+  the shell's `kill` takes, so `[ $BASHPID != $$ ]` tells one as in bash.
 - **Ctrl-C at a `read` did not stop the script.** After `read -p "Continue? "` it went on to the next
   command, its INT trap not run, and so did one with `x=$(cat)`: the console ends the read a moment
   before the interrupt is heard of, and that was taken for the end of the input. It stops now, as

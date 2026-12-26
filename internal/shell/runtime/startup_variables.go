@@ -55,6 +55,7 @@ func (r Runtime) setIdentityVariables() {
 	if _, set := r.vars["OSTYPE"]; !set {
 		r.vars["OSTYPE"] = operatingSystemType()
 	}
+	r.setMachineVariables()
 }
 
 // operatingSystemType is OSTYPE for Windows, as Git for Windows' bash names it.
@@ -71,6 +72,7 @@ func (r Runtime) SetBashVersion() {
 	r.vars["BASH_VERSION"] = "5.2.37(1)-release"
 	r.arrays.set("BASH_VERSINFO", []string{"5", "2", "37", "1", "release", bashMachine() + "-pc-msys"})
 	r.readonly["BASH_VERSINFO"] = struct{}{}
+	r.setBashPath()
 }
 
 // bashMachine is the processor as bash's MACHTYPE names it.

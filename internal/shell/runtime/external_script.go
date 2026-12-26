@@ -136,6 +136,9 @@ func unixInterpreterPath(path string) bool {
 // the script becomes its first operand. A command named sh or bash that is this
 // binary is told which it is; see asShell.
 func (r Runtime) externalLaunchTarget(name, executable string, args []string) (string, []string, error) {
+	if r.runsAsBash(name) {
+		name = "bash"
+	}
 	if named, ok := asShell(name, executable, args); ok {
 		return executable, named, nil
 	}

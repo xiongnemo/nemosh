@@ -14,11 +14,14 @@ import (
 type shellState struct {
 	// lineEditor is what read -e reads with; see builtin_read_edit.go.
 	lineEditor LineEditor
-	initErr    error
-	registry   applets.Registry
-	functions  map[functionName]functionDefinition
-	vars       map[string]string
-	traps      map[trapName]string
+	// self is the subshell, substitution or pipeline's stage this is, and nil in the shell
+	// itself; see subshell_pid.go.
+	self      *subshellSelf
+	initErr   error
+	registry  applets.Registry
+	functions map[functionName]functionDefinition
+	vars      map[string]string
+	traps     map[trapName]string
 	// listedTraps are the shell's traps a subshell does not inherit, DEBUG and ERR, which it
 	// lists all the same until it sets or resets them; see trap_listed.go.
 	listedTraps map[trapName]string

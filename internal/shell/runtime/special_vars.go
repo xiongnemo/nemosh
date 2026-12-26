@@ -42,6 +42,8 @@ type specialState struct {
 	// A job process is given its shell's (job_state.go): `$$` in a job is the shell's pid
 	// in both references, and only `$BASHPID` is the job's own.
 	pid, ppid int
+	// subshells is each subshell's $BASHPID; see subshell_pid.go.
+	subshells subshellPIDs
 	// commands is how many commands the shell has read and run at its top level, a script's
 	// lines or a session's, which a prompt's \# numbers; see promptFacts. Atomic, since a job
 	// may draw a prompt while the shell counts on.
@@ -87,9 +89,9 @@ func (r Runtime) dynamicParameter(name string) (string, bool) {
 		return strconv.Itoa(r.special.ppid), true
 	case "BASHPID":
 		// The process running this, where `$$` is the shell's: bash's, which busybox has
-		// not got. A job that is a process has its own. A subshell, and a job that is a
-		// goroutine, are this process, so theirs is the shell's, where bash's differs.
-		return strconv.Itoa(os.Getpid()), true
+		// not got. A job that is a process has its own, and a subshell a number; see
+		// subshell_pid.go.
+		return strconv.Itoa(r.processID()), true
 	case "FUNCNAME":
 		// The function running now, which is busybox's `$FUNCNAME` and the first
 		// element of bash's array; empty, and so unset, outside one. It used to be
@@ -128,7 +130,7 @@ func (r Runtime) dynamicParameter(name string) (string, bool) {
 		// came to work inside `${...}` and not on its own.
 		return strconv.Itoa(r.special.pid), true
 	}
-	return "", false
+	return r.bashParameter(name)
 }
 
 // assignSpecialVar intercepts a write to one of the computed names, and reports
@@ -145,6 +147,13 @@ func (r Runtime) assignSpecialVar(name, value string) bool {
 		return false
 	}
 	switch name {
+	case "BASH_ARGV0":
+		// bash's way to change $0.
+		if r.params == nil {
+			return false
+		}
+		r.params.name = value
+		return true
 	case "RANDOM":
 		seed, err := strconv.ParseUint(value, 10, 64)
 		if err != nil {

@@ -543,7 +543,11 @@ AGENTS.md singles out.
 read-only integers, the uid `id -u` answers: 0 only when the shell is elevated, and
 busybox-w32's 4095 otherwise, so `[ "$EUID" -ne 0 ]` asks what it asks on Linux. `OSTYPE` is
 `msys`, the value scripts test to know Git Bash (whose bash 2.55 says `cygwin`); one already
-set is kept. None is exported.
+set is kept. None is exported. `HOSTTYPE` and `MACHTYPE` are the processor and
+`x86_64-pc-msys`, `DIRSTACK` what `dirs` prints, `GROUPS` the one group `id -g` answers,
+`HISTCMD` the line's number in the history, and setting `BASH_ARGV0` sets `$0`; a script's own
+variable by one of these names is its own. `BASH` is this program's file in bash mode alone,
+since a script asks after it to know bash, and a command that is `$BASH` runs as bash.
 
 **`sh` and `bash` are this shell**, as both are busybox-w32's names for its own, applets there
 and so run before `PATH` is asked: `sh -c ...`, `bash build.sh`, and a script that begins
@@ -917,8 +921,11 @@ so `~/.bash_history` named as `HISTFILE` loads its commands and not its timestam
 all take the pid. The pid variables answer as bash's do. `$$` and `$PPID` inside a job are
 still the shell's. `$BASHPID` is the job's own pid, the same one `$!` names; busybox has no
 `$BASHPID`. `jobs -l` adds each job's pid (`[1] 12345 Running`), and `jobs -p` prints the
-pids alone. A subshell is not a process of its own here, so its `$BASHPID` is the shell's,
-where bash's differs.
+pids alone. A subshell, a substitution and a pipeline's stage are not processes of their own
+here, and each has a number for `$BASHPID` that is no process's, since every pid of Windows'
+is a multiple of four and it is not. The shell's `kill` knows whose it is: `kill $BASHPID` in a
+subshell ends the subshell, 143, or runs the trap it has set, as in bash. Until 2026-12-27 it
+was the shell's own pid, and the kill ended the shell.
 
 **A job outlives the shell that started it**, as in both references: after `exit`, or at
 the end of a script, it runs on, and a console window stays open until the jobs attached

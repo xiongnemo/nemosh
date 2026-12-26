@@ -1937,5 +1937,11 @@
     "stdout": "",
     "status": 2,
     "reference": "busybox-w32"
+  },
+  {
+    "script": "[ \"$BASHPID\" = \"$$\" ] && echo same; ( [ \"$BASHPID\" != \"$$\" ] && echo differs )",
+    "stdout": "same\ndiffers\n",
+    "status": 0,
+    "reference": "bash-5.3"
   }
 ]

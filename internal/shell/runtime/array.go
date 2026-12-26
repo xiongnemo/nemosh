@@ -172,11 +172,12 @@ func (r Runtime) elementsFor(ctx context.Context, reference arrayReference) ([]s
 	span := int64(0)
 	if !isArray {
 		value, exists := r.vars[reference.name]
-		switch stack, isStack := r.callStackArray(reference.name); {
+		switch stack, isStack := r.computedArray(reference.name); {
 		case exists:
 			elements = []string{value}
 		case isStack:
-			// FUNCNAME, BASH_SOURCE, BASH_LINENO: computed, behind anything the script set.
+			// FUNCNAME, BASH_SOURCE, BASH_LINENO, DIRSTACK and GROUPS: computed, behind anything
+			// the script set.
 			elements, span = stack, int64(len(stack))
 		default:
 			return nil, false

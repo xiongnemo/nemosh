@@ -1,7 +1,7 @@
 [
   {
-    "script": "[ \"$BASHPID\" = \"$$\" ] && echo same; ( [ \"$BASHPID\" != \"$$\" ] && echo differs )",
-    "stdout": "same\ndiffers\n",
+    "script": "shopt -s extdebug 2>/dev/null; g() { echo \"${BASH_ARGC[0]}\"; }; g 1 2 3",
+    "stdout": "3\n",
     "status": 0,
     "reference": "bash-5.3"
   }

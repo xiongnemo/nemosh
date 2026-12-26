@@ -709,7 +709,6 @@
       "Braced block inside ${}": "fail"
     },
     "vars-special.test.sh": {
-      "$BASHPID DOES change with subshell and command sub": "fail",
       "$PATH is set if unset at startup": "fail",
       "$_ is not undefined on first use": "fail",
       "$_ with pipeline and subshell": "fail",

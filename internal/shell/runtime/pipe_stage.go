@@ -67,11 +67,16 @@ func (r Runtime) ownStage(ctx context.Context, top bool) (context.Context, Runti
 	stage := &pipeStage{abandon: abandon}
 	stage.dispose(r.pipeDispositionFor(top))
 	r.pipeStage = stage
+	forget := func() {}
+	if !top {
+		r, forget = r.asSubshell(abandon)
+	}
 	restores := r.fds.answerTo(stage, top)
 	return ctx, r, func() {
 		for _, restore := range restores {
 			restore()
 		}
+		forget()
 		abandon(nil)
 	}
 }

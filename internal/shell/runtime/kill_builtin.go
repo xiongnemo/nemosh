@@ -89,6 +89,9 @@ func (r Runtime) killOne(operand string, signal int) error {
 		}
 		return err
 	}
+	if r.special != nil && r.special.subshells.signal(pid, signal) {
+		return nil
+	}
 	if pid == os.Getpid() && signal != 0 && r.killSelf(signal) {
 		return nil
 	}

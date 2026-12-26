@@ -80,6 +80,7 @@ func (r Runtime) clone(ctx context.Context, privateJobs bool) (Runtime, error) {
 	traps := r.inheritedTraps()
 	state := &shellState{
 		lineEditor:  r.lineEditor,
+		self:        r.self,
 		initErr:     r.initErr,
 		registry:    r.registry,
 		functions:   cloneMap(r.functions),

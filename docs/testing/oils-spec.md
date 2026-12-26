@@ -9,12 +9,12 @@ Measured on Windows, with the cases of Oils `15de8fd` (2026-05-30), against
 - bash: GNU bash, version 5.3.15(2)-release (x86_64-pc-cygwin)
 - busybox: BusyBox v1.38.0-FRP-6075-g169694ebd (2026-05-06 12:57:04 UTC)
 
-**nemosh passes 2414 of the 2548 cases bash passes: 94.7%.**
+**nemosh passes 2415 of the 2548 cases bash passes: 94.8%.**
 
-Of the other 134, it does 16 the way the files record of ash, which may be busybox's
-way, and 118 neither way.
+Of the other 133, it does 16 the way the files record of ash, which may be busybox's
+way, and 117 neither way.
 
-Run as sh, busybox's name for its ash, it passes 2118 of them and does 119 the way the
+Run as sh, busybox's name for its ash, it passes 2119 of them and does 119 the way the
 files record of ash: `tests/oils/baseline-sh.json`, which `NEMOSH_OILS_AS=sh` compares
 with, holds that name to what it does while the bash name follows bash where the two
 references part.
@@ -26,7 +26,7 @@ references part.
 | left out on Windows | 70 |
 | measured | 2665 |
 | that bash passes | 2548 |
-| that nemosh passes of those | 2414 |
+| that nemosh passes of those | 2415 |
 
 Left out on Windows, as cases no shell can be measured on there, for the reasons
 `tests/oils/exclusions.json` gives:
@@ -172,10 +172,10 @@ busybox does the way the file records of ash.
 | var-sub-quote.test.sh | 41 | 41 | 41 | 100.0% | 0 | 41 | 37 |
 | var-sub.test.sh | 6 | 6 | 5 | 83.3% | 0 | 4 | 4 |
 | vars-bash.test.sh | 1 | 1 | 1 | 100.0% | 0 | 1 | 0 |
-| vars-special.test.sh | 41 | 39 | 36 | 92.3% | 0 | 34 | 19 |
+| vars-special.test.sh | 41 | 39 | 37 | 94.9% | 0 | 35 | 19 |
 | whitespace.test.sh | 5 | 0 | 0 | - | 0 | 0 | 0 |
 | word-eval.test.sh | 8 | 7 | 7 | 100.0% | 0 | 7 | 6 |
 | word-split.test.sh | 55 | 53 | 51 | 96.2% | 1 | 47 | 53 |
 | xtrace.test.sh | 19 | 17 | 12 | 70.6% | 0 | 12 | 9 |
 | zsh-idioms.test.sh | 3 | 3 | 3 | 100.0% | 0 | 2 | 2 |
-| all | 2665 | 2548 | 2414 | 94.7% | 16 | 2118 | 1447 |
+| all | 2665 | 2548 | 2415 | 94.8% | 16 | 2119 | 1447 |

@@ -104,6 +104,9 @@ func CurrentUserName() string {
 // has it. Exported because the prompt's \$ is # for it.
 func CurrentUserID() int { return currentUserID() }
 
+// CurrentGroupID is the group id -g answers with.
+func CurrentGroupID() int { return currentIdentity().gid }
+
 // identityName is the mapping on its own, so it can be checked without being
 // elevated -- which is the only part of this a test could not otherwise reach.
 func identityName(uid int, account string) string {

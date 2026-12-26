@@ -132,6 +132,9 @@ func (r Runtime) setTrap(name trapName, action string) {
 	} else {
 		r.traps[name] = action
 	}
+	if action != "-" {
+		r.ownSignals()
+	}
 	r.signals.catch(name, action != "-")
 	if name == trapPIPE {
 		r.pipeStage.dispose(dispositionOf(action))

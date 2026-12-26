@@ -110,6 +110,13 @@ func (r Runtime) commandSubstitutionScript(ctx context.Context, script Script, s
 		return ""
 	}
 	child = child.withFDTable(table)
+	outer := ctx
+	ctx, end := context.WithCancelCause(ctx)
+	child, forget := child.asSubshell(end)
+	defer func() {
+		forget()
+		end(nil)
+	}()
 	// One that runs nothing, `` or $( ), exits 0, as in both references: `false; a=$()` leaves
 	// 0. It left the status before it, which the empty script began with.
 	var status int
@@ -118,6 +125,7 @@ func (r Runtime) commandSubstitutionScript(ctx context.Context, script Script, s
 	} else if len(script.program) > 0 {
 		status, _ = child.executeTypedScriptFrom(ctx, script, savedStatus)
 	}
+	status = abandonedStatus(outer, ctx, status)
 	status = child.runOwnExitTrap(ctx, r.traps[trapExit], status)
 	// The status was discarded here, which is where `out=$(false) || handler` lost its failure.
 	// The child runs with its own expansion state, so it is recorded on the parent's.
