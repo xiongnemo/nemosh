@@ -18,14 +18,15 @@ func runLess(ctx context.Context, screen tcell.Screen, files []*lessFile, start 
 	defer pager.stopFeeds()
 	pager.switchTo(0)
 	feed := pager.feed
-	rows, known := lessTextRows(stdout)
+	columns, rows, known := lessTextRows(stdout)
+	pager.width = columns
 	if settings.quitIfOne && known {
 		// -F with the terminal's size known: a text that fits is written without the screen
 		// being taken at all; see less_gnu.go.
 		if err := feed.waitFor(ctx, rows); err != nil {
 			return err
 		}
-		if pager.pull(); !pager.waiting && len(pager.lines) <= rows {
+		if pager.pull(); !pager.waiting && pager.rowsUpTo(rows) <= rows {
 			return writeLessPlainly(stdout, pager.lines, settings)
 		}
 	}
@@ -44,7 +45,7 @@ func runLess(ctx context.Context, screen tcell.Screen, files []*lessFile, start 
 		if err := feed.waitFor(ctx, pager.textRows()); err != nil {
 			return err
 		}
-		if pager.pull(); !pager.waiting && len(pager.lines) <= pager.textRows() {
+		if pager.pull(); !pager.waiting && pager.rowsUpTo(pager.textRows()) <= pager.textRows() {
 			screen.Fini()
 			return writeLessPlainly(stdout, pager.lines, settings)
 		}
@@ -95,6 +96,6 @@ func (p *lessPager) pull() {
 	}
 	if p.following {
 		// F keeps the last line on the screen as lines come.
-		p.top = len(p.lines)
+		p.goTo(len(p.lines))
 	}
 }

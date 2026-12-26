@@ -69,17 +69,17 @@ func lessIgnoresCase(settings lessOptions, pattern string) bool {
 	return settings.ignoreCase || settings.smartCase && strings.IndexFunc(pattern, unicode.IsUpper) < 0
 }
 
-// lessTextRows is how many rows of text the terminal at stdout has, asked before the screen is
+// lessTextRows is how many columns and rows of text the terminal at stdout has, asked before the screen is
 // taken, so that -F can write a text that fits without taking it at all: no alternate screen
 // entered and left, and under -X nothing cleared, as GNU's less has done since 530.
-func lessTextRows(stdout io.Writer) (int, bool) {
+func lessTextRows(stdout io.Writer) (int, int, bool) {
 	file := stdoutFile(stdout)
 	if file == nil {
-		return 0, false
+		return 0, 0, false
 	}
-	_, rows, err := term.GetSize(int(file.Fd()))
+	columns, rows, err := term.GetSize(int(file.Fd()))
 	if err != nil || rows < 2 {
-		return 0, false
+		return 0, 0, false
 	}
-	return rows - 1, true
+	return columns, rows - 1, true
 }

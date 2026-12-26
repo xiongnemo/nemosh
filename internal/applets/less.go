@@ -27,6 +27,7 @@ import (
 type lessOptions struct {
 	numbers    bool
 	chop       bool
+	noTildes   bool
 	ignoreCase bool
 	quitAtEOF  bool
 	quitIfOne  bool
@@ -40,9 +41,8 @@ type lessOptions struct {
 
 func newLessApplet() Applet {
 	return simpleApplet{name: "less", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
-		// The options busybox takes, and GNU's -X, -K, -r and -i. `-M`, `-m` and `-~` are
-		// accepted and change nothing: the first two pick between two prompt styles this has
-		// one of, and the last describes drawing this does not do differently.
+		// The options busybox takes, and GNU's -X, -K, -r and -i. `-M` and `-m` are accepted and
+		// change nothing: they ask for the lines and the percentage the prompt always has.
 		options, operands, err := parseAppletOptions(ctx, args, "EFIMmNSRh~XKri", "")
 		if err != nil {
 			return err
@@ -67,6 +67,7 @@ func newLessApplet() Applet {
 		settings := lessOptions{
 			numbers:    options.has('N'),
 			chop:       options.has('S'),
+			noTildes:   options.has('~'),
 			ignoreCase: options.has('I'),
 			quitAtEOF:  options.has('E'),
 			quitIfOne:  options.has('F'),
@@ -115,6 +116,8 @@ func lessFromEnvironment(settings lessOptions, value string) lessOptions {
 				settings.numbers = true
 			case 'S':
 				settings.chop = true
+			case '~':
+				settings.noTildes = true
 			case 'I':
 				settings.ignoreCase = true
 			case 'E':
@@ -247,7 +250,8 @@ func writeLessHelp(out io.Writer) error {
 		"  n, N             repeat the search, forward or back",
 		"  F                follow: stay at the end as the text grows; ^C stops",
 		"  :n, :p, :x       the next FILE, the one before, the first",
-		"  -N               show line numbers",
+		"  LEFT, RIGHT      the text half a screen to the side, its lines cut",
+		"  -S, -N, -I, -~   turn round: cut lines, number them, ignore case, no ~ past the end",
 		"  q                quit",
 		"",
 		"  +G, +/PATTERN, +N and +F before the FILEs start at the end, a match, line N, or following.",

@@ -108,7 +108,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `cut --complement` | works | |
 | `diff -u`, `-r`, `-q`; `patch -p1` | works | |
 | `diff -y`, `diff --color`, `diff --brief` and GNU's other long names | works | GNU's layout and colours, byte for byte |
-| `less -N`, `less -S` | works | |
+| `less -N`, `less -S`, `less` of a line wider than the screen, `-S` typed in it | works | until 2026-12-27 a long line was always cut |
 | `less -R` | works | colour drawn, as GNU's; busybox's strips it |
 | `less -X`, `less -FRX`, `less -K`, `less -i` | works | GNU's; the last screen left on the terminal; until 2026-12-27 unknown options |
 | `less +F`, `+G`, `+/pattern`, `+120`; `F` | works | a FILE followed as it grows |

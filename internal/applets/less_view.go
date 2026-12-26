@@ -3,7 +3,6 @@ package applets
 import (
 	"context"
 	"fmt"
-	"unicode/utf8"
 
 	"github.com/gdamore/tcell/v2"
 )
@@ -22,8 +21,12 @@ type lessPager struct {
 	// see less_feed.go. A pager given its lines outright has no feed and waits for nothing.
 	feed    *lessFeed
 	waiting bool
-	// top is the index of the first line on the screen.
-	top int
+	// top is the index of the first line on the screen, sub the first of its rows there and shift
+	// how many columns the text is moved left; see less_wrap.go. wrapped is rows worked out before.
+	top, sub, shift int
+	wrapped         map[int]lessRows
+	// last is the line after the last the screen has the whole of, as it was drawn.
+	last int
 	// message is the bottom line: the prompt, or what a failed search had to say.
 	message string
 	// pattern is the last search, which `n` and `N` repeat.
@@ -45,6 +48,8 @@ type lessPager struct {
 	start     lessStart
 	following bool
 	colon     bool
+	// option is a `-` waiting for the letter of the option it changes.
+	option bool
 	// interrupted is -K's ^C, which leaves with status 2; see less_gnu.go.
 	interrupted bool
 }
@@ -63,15 +68,18 @@ func (p *lessPager) textRows() int {
 // line sits on the bottom row, so paging forward at the end does nothing rather than
 // scrolling into blank space.
 func (p *lessPager) clampTop() {
-	highest := len(p.lines) - p.textRows()
-	if highest < 0 {
-		highest = 0
-	}
-	if p.top > highest {
-		p.top = highest
-	}
 	if p.top < 0 {
-		p.top = 0
+		p.goTo(0)
+	}
+	if p.top < len(p.lines) && p.sub >= len(p.rowsOf(p.top)) {
+		p.sub = 0
+	}
+	// Nowhere near the end there is nothing to ask of it.
+	if len(p.lines)-p.top > p.textRows() {
+		return
+	}
+	if line, row := p.lastTop(); p.top > line || p.top == line && p.sub > row {
+		p.top, p.sub = line, row
 	}
 }
 
@@ -79,23 +87,34 @@ func (p *lessPager) draw() {
 	p.clampTop()
 	p.screen.Clear()
 	style := tcell.StyleDefault
+	index, sub, matched := p.top, p.sub, -1
+	var spans [][2]int
 	for row := 0; row < p.textRows(); row++ {
-		index := p.top + row
 		if index >= len(p.lines) {
 			// Past the end less draws a tilde, which is how a reader tells "the file
-			// ended" from "the screen is short".
-			p.drawText(0, row, "~", style.Foreground(tcell.ColorBlue))
+			// ended" from "the screen is short", but under -~.
+			if !p.settings.noTildes {
+				p.drawText(0, row, "~", style.Foreground(tcell.ColorBlue))
+			}
 			continue
 		}
-		prefix := ""
-		if p.settings.numbers {
-			prefix = fmt.Sprintf("%6d  ", index+1)
+		if p.settings.numbers && sub == 0 {
+			p.putPlain(row, 0, fmt.Sprintf("%6d", index+1), style)
 		}
-		// The spans are found in the line itself and then shifted past the line number,
-		// so `-N` moves the highlight without changing what matched. A line is cut at the
-		// screen's edge, by the columns it takes rather than its bytes; see less_render.go.
-		p.drawLine(row, prefix, p.lines[index], p.matchSpans(p.searched(p.lines[index]), utf8.RuneCountInString(prefix)))
+		if matched != index {
+			spans, matched = p.matchSpans(p.searched(p.lines[index]), 0), index
+		}
+		rows := p.rowsOf(index)
+		end := len(p.lines[index])
+		if sub+1 < len(rows) {
+			end = rows[sub+1].at
+		}
+		p.drawLine(row, p.lines[index][rows[sub].at:end], rows[sub], spans)
+		if sub++; sub == len(rows) {
+			index, sub = index+1, 0
+		}
 	}
+	p.last = index
 	p.drawText(0, p.height-1, p.prompt(), style.Reverse(true))
 	p.screen.Show()
 }
@@ -132,16 +151,21 @@ func (p *lessPager) prompt() string {
 	if len(p.lines) == 0 {
 		return p.name + " (empty)"
 	}
-	last := p.top + p.textRows()
-	if last > len(p.lines) {
-		last = len(p.lines)
-	}
+	// The last line of which there is any on the screen.
+	last := min(max(p.last, p.top+1), len(p.lines))
 	return fmt.Sprintf("%s lines %d-%d/%d %d%%", p.name, p.top+1, last, len(p.lines),
 		last*100/len(p.lines))
 }
 
 func (p *lessPager) atEnd() bool {
-	return len(p.lines) == 0 || p.top+p.textRows() >= len(p.lines)
+	if len(p.lines) == 0 {
+		return true
+	}
+	if len(p.lines)-p.top > p.textRows() {
+		return false
+	}
+	line, row := p.lastTop()
+	return p.top > line || p.top == line && p.sub >= row
 }
 
 func (p *lessPager) handle(event tcell.Event) {
@@ -163,32 +187,16 @@ func (p *lessPager) handle(event tcell.Event) {
 	}
 }
 
-// typeSearch collects the pattern after a `/` or `?`.
-func (p *lessPager) typeSearch(event *tcell.EventKey) {
-	switch event.Key() {
-	case tcell.KeyEnter:
-		direction := p.searching
-		p.searching = 0
-		if p.pending != "" {
-			p.pattern = p.pending
-		}
-		p.pending = ""
-		p.runSearch(direction == '/', p.top+1)
-	case tcell.KeyEscape, tcell.KeyCtrlC:
-		p.searching, p.pending = 0, ""
-	case tcell.KeyBackspace, tcell.KeyBackspace2:
-		if p.pending != "" {
-			p.pending = p.pending[:len(p.pending)-1]
-		}
-	case tcell.KeyRune:
-		p.pending += string(event.Rune())
-	}
-}
-
 func (p *lessPager) command(event *tcell.EventKey) {
 	p.message = ""
 	// A key the reader presses takes over from +CMD, and ^C stops F rather than less.
 	p.start.kind = 0
+	if p.option {
+		p.option = false
+		p.toggle(event.Rune())
+		p.clampTop()
+		return
+	}
 	if p.colon {
 		p.colon = false
 		p.colonCommand(event)
@@ -203,17 +211,21 @@ func (p *lessPager) command(event *tcell.EventKey) {
 	}
 	switch event.Key() {
 	case tcell.KeyDown, tcell.KeyEnter:
-		p.top++
+		p.down(1)
 	case tcell.KeyUp:
-		p.top--
+		p.down(-1)
 	case tcell.KeyPgDn:
-		p.top += p.textRows()
+		p.down(p.textRows())
 	case tcell.KeyPgUp:
-		p.top -= p.textRows()
+		p.down(-p.textRows())
+	case tcell.KeyRight:
+		p.sideways(p.width / 2)
+	case tcell.KeyLeft:
+		p.sideways(-p.width / 2)
 	case tcell.KeyHome:
-		p.top = 0
+		p.goTo(0)
 	case tcell.KeyEnd:
-		p.top = len(p.lines)
+		p.goTo(len(p.lines))
 	case tcell.KeyCtrlC:
 		p.quit = true
 	case tcell.KeyRune:
@@ -227,25 +239,28 @@ func (p *lessPager) runeCommand(key rune) {
 	case 'q', 'Q':
 		p.quit = true
 	case ' ', 'f':
-		p.top += p.textRows()
+		p.down(p.textRows())
+		p.clampTop()
 		if p.settings.quitAtEOF && p.atEnd() && !p.waiting {
 			// -E: a page forward at the end leaves, rather than sitting on (END).
 			p.quit = true
 		}
 	case 'b':
-		p.top -= p.textRows()
+		p.down(-p.textRows())
 	case 'j':
-		p.top++
+		p.down(1)
 	case 'k':
-		p.top--
+		p.down(-1)
 	case 'd':
-		p.top += p.textRows() / 2
+		p.down(p.textRows() / 2)
 	case 'u':
-		p.top -= p.textRows() / 2
+		p.down(-p.textRows() / 2)
 	case 'g':
-		p.top = 0
+		p.goTo(0)
 	case 'G':
-		p.top = len(p.lines)
+		p.goTo(len(p.lines))
+	case '-':
+		p.option = true
 	case '/', '?':
 		p.searching, p.pending = byte(key), ""
 	case 'n':
@@ -257,38 +272,4 @@ func (p *lessPager) runeCommand(key rune) {
 	case ':':
 		p.colon = true
 	}
-}
-
-// runSearch moves to the next line matching the pattern, in the given direction.
-//
-// It does **not** wrap, and says so when it runs out: a pager that wrapped would take a
-// reader back to the top without their noticing, and the message is the only way to tell
-// "no more" from "none at all".
-func (p *lessPager) runSearch(forward bool, from int) {
-	if p.pattern == "" {
-		p.message = "no previous pattern"
-		return
-	}
-	if _, ok := p.compiledPattern(); !ok {
-		p.message = "bad pattern: " + p.pattern
-		return
-	}
-	if index := p.find(forward, from); index >= 0 {
-		p.top = index
-		p.clampTop()
-		return
-	}
-	p.message = "pattern not found: " + p.pattern
-}
-
-// lessSearchFrom is the search on its own, so a test can check where it lands without a
-// screen. It answers the line it found, or -1.
-func lessSearchFrom(lines []string, pattern string, from int, forward, ignoreCase bool) int {
-	pager := &lessPager{lines: lines, pattern: pattern, height: 2}
-	pager.settings.ignoreCase = ignoreCase
-	pager.runSearch(forward, from)
-	if pager.message != "" {
-		return -1
-	}
-	return pager.top
 }

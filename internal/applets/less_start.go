@@ -44,9 +44,10 @@ func (p *lessPager) settle() {
 	case 0:
 		return
 	case 'g':
-		p.top, p.start.kind = 0, 0
+		p.goTo(0)
+		p.start.kind = 0
 	case 'G':
-		p.top = len(p.lines)
+		p.goTo(len(p.lines))
 		if !p.waiting {
 			p.start.kind = 0
 		}
@@ -55,7 +56,8 @@ func (p *lessPager) settle() {
 		p.start.kind = 0
 	case 'l':
 		if len(p.lines) >= p.start.line || !p.waiting {
-			p.top, p.start.kind = p.start.line-1, 0
+			p.goTo(p.start.line - 1)
+			p.start.kind = 0
 		}
 	case '/', '?':
 		p.pattern = p.start.pattern
@@ -68,7 +70,8 @@ func (p *lessPager) settle() {
 			from = len(p.lines) - 1
 		}
 		if index := p.find(forward, from); index >= 0 {
-			p.top, p.start.kind = index, 0
+			p.goTo(index)
+			p.start.kind = 0
 		} else if !p.waiting {
 			p.message, p.start.kind = "pattern not found: "+p.pattern, 0
 		}

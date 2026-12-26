@@ -12,6 +12,9 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`less` goes on with a long line in the rows below**, as every less does, and `-S` cuts it. Every line was
+  cut, and the end of a long one could not be seen. The arrows move the text sideways, and `-S`, `-N`, `-I`
+  and `-~` typed in it turn round.
 - **`sed`'s `e`, `dc`'s `?` and `!`** run commands, GNU's, through `sh -c`.
 - `free`'s free column is what nothing is in; it was the available column over again.
 - **`chown`, `chgrp`, `getconf` and `locale`**, Debian's: a file's owner on Windows is set and shown, and a

@@ -75,7 +75,8 @@ func (p *lessPager) switchTo(index int) {
 			file.feed.attach(p.screen)
 		}
 	}
-	p.feed, p.top, p.name = file.feed, file.top, file.name
+	p.feed, p.name, p.wrapped = file.feed, file.name, nil
+	p.goTo(file.top)
 	if len(p.files) > 1 {
 		p.name = fmt.Sprintf("%s (file %d of %d)", file.name, index+1, len(p.files))
 	}

@@ -21,14 +21,19 @@ import (
 // A match is reversed by the rune it starts and ends at, which matchSpans counts, so a match
 // after a tab or a wide character is reversed where it is drawn.
 
-// drawLine draws text from column 0 of row, prefix plain before it, reversing what spans
-// cover. It stops at the screen's edge.
-func (p *lessPager) drawLine(row int, prefix, text string, spans [][2]int) {
-	plain := tcell.StyleDefault
-	column := p.putPlain(row, 0, prefix, plain)
-	runeIndex := len([]rune(prefix))
+// drawLine draws one row of a line, text from where from says, past the line number's columns and
+// reversing what spans cover. It stops at the screen's edge, and with the text moved sideways begins
+// that much into it.
+func (p *lessPager) drawLine(row int, text string, from lessRow, spans [][2]int) {
+	plain, runeIndex, left := from.style, from.runes, p.numberWidth()
 	state := -1
-	for rest := text; rest != "" && column < p.width; {
+	put := func(column int, cell string, style tcell.Style) {
+		if column >= p.shift {
+			p.screen.Put(left+column-p.shift, row, cell, style)
+		}
+	}
+	edge, column := p.shift+p.width-left, 0
+	for rest := text; rest != "" && column < edge; {
 		// Under -R a colour sequence is the style of what follows, and neither a column nor a
 		// rune of what a search matched; see less_colour.go.
 		if length, params := lessSGRAt(rest); p.settings.raw && length > 0 {
@@ -42,23 +47,23 @@ func (p *lessPager) drawLine(row int, prefix, text string, spans [][2]int) {
 		first := []rune(cluster)[0]
 		switch {
 		case first == '\t':
-			for stop := (column/8 + 1) * 8; column < stop && column < p.width; column++ {
-				p.screen.Put(column, row, " ", style)
+			for stop := (column/8 + 1) * 8; column < stop && column < edge; column++ {
+				put(column, " ", style)
 			}
 		case first < 0x20 || first == 0x7f || first == 0x9b:
 			// Reversed against whatever the cell would have been: a control character inside a
 			// match comes out plain, which is how print_hilite inside a highlight reads too.
-			p.screen.Put(column, row, lessControlLetter(first), style.Reverse(style == plain))
+			put(column, lessControlLetter(first), style.Reverse(style == plain))
 			column++
 		default:
 			width := boundaries >> uniseg.ShiftWidth
 			if width < 1 {
 				width = 1
 			}
-			if column+width > p.width {
+			if column+width > edge {
 				return
 			}
-			p.screen.Put(column, row, cluster, style)
+			put(column, cluster, style)
 			column += width
 		}
 	}
