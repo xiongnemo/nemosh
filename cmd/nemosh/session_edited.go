@@ -8,7 +8,6 @@ import (
 	"os"
 	"strings"
 
-	"github.com/xiongnemo/nemosh/internal/applets"
 	"github.com/xiongnemo/nemosh/internal/shell/runtime"
 )
 
@@ -25,7 +24,7 @@ import (
 // the same work, and is shared through runEditedLine.
 func (c command) runInteractiveEdited(ctx context.Context, controller *interruptController,
 	editor *lineEditor, terminal *os.File) (runErr error) {
-	rt := runtime.New(applets.DefaultRegistry, runtime.Streams{Stdin: c.stdin, Stdout: c.stdout, Stderr: c.stderr})
+	rt := c.newRuntime()
 	if err := c.startSession(ctx, rt); err != nil {
 		return err
 	}

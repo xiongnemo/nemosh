@@ -127,6 +127,9 @@ type lineEditor struct {
 	// which tells a lone Escape from the start of a sequence there; see lineedit_vi.go.
 	vi           viState
 	inputWaiting func(time.Duration) bool
+	// plain is a line that is no command, read -e's, and Tab's then a file's name; see
+	// lineedit_read.go.
+	plain bool
 }
 
 // defaultTerminalColumns is used when the terminal will not say. Eighty is the

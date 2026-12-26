@@ -30,6 +30,9 @@ func (r Runtime) read(ctx context.Context, args []string) int {
 	if err != nil {
 		return r.refuseReadDescriptor(options.descriptor, err)
 	}
+	if status, handled := r.readEdited(ctx, input, options); handled {
+		return status
+	}
 	r.writeReadPrompt(options, input)
 	// `-t 0` reads nothing; see read_ready.go.
 	if options.hasTimeout && options.timeout == 0 {

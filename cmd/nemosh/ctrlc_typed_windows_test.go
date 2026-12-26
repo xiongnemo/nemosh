@@ -141,6 +141,7 @@ func TestCtrlC_typedAtAReadStopsTheScript(t *testing.T) {
 	}{
 		{"read", `read -p 'ready? ' answer; echo WENT ON`, "\x03", false},
 		{"read with text typed", `read -p 'ready? ' answer; echo WENT ON`, "ye\x03", false},
+		{"read -e", `read -e -p 'ready? ' answer; echo WENT ON`, "ye\x03", false},
 		{"cat", `printf 'ready? '; cat; echo WENT ON`, "\x03", false},
 		{"cat in a substitution", `printf 'ready? '; x=$(cat); echo WENT ON`, "\x03", false},
 		{"the end of input", `printf 'ready? '; cat; echo WENT ON`, "\x1a\r", true},

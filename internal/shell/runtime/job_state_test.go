@@ -17,6 +17,7 @@ import (
 var jobStateCoverage = map[string]string{
 	"initErr":           "rebuilt: the child makes its own runtime and reports its own failure",
 	"registry":          "rebuilt: the same binary has the same applets",
+	"lineEditor":        "not inherited: a job in the background has no terminal to edit a line at",
 	"functions":         "encoded: Functions, printed, and FunctionFiles",
 	"streams":           "rebuilt: the child's descriptors are its own handles",
 	"fds":               "rebuilt: the child's descriptors are its own handles",

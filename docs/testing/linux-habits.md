@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 110  |
+| works   | 111  |
 | partial | 11   |
 | refused | 7    |
 | missing | 13   |
@@ -101,6 +101,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `dd ... status=progress` | partial | no progress shown |
 | `history`, `fc -l`, `env`, `printenv`, `export -p`, `type`, `command -v` | works | |
 | `xargs -d '\n'`, `xargs -L1`, `xargs --null`, `xargs --max-args=1` | works | GNU's, which busybox's lacks; until 2026-12-27 unknown options |
+| `read -e -p "Path: " -i "$HOME" dir` | works | bash's, which busybox's lacks: the prompt's own keys, and Tab for file names; until 2026-12-27 an illegal option |
 | `export -f fn; xargs bash -c fn` | works | in bash mode, as bash passes a function on; as nemosh or sh busybox's illegal option |
 | `which -a NAME` | works | every match, the one that runs first (bd3ce6a7) |
 | `time`, `timeout 5`, `timeout -s KILL`, `sleep 1m`, `seq -w`, `yes`, `tee -a` | works | |

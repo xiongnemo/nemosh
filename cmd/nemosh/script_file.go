@@ -79,7 +79,9 @@ func openFailureReason(err error) error {
 }
 
 func (c command) newRuntime() runtime.Runtime {
-	return runtime.New(applets.DefaultRegistry, runtime.Streams{Stdin: c.stdin, Stdout: c.stdout, Stderr: c.stderr})
+	rt := runtime.New(applets.DefaultRegistry, runtime.Streams{Stdin: c.stdin, Stdout: c.stdout, Stderr: c.stderr})
+	c.giveReadEditor(rt)
+	return rt
 }
 
 func (c command) runScriptAs(ctx context.Context, controller *interruptController, script string, invocation scriptInvocation) error {

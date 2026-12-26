@@ -105,6 +105,10 @@ func lastPromptLine(prompt string) string {
 // only what they share, and are listed: taking the user as far as the choice
 // actually is, without choosing for them.
 func (e *lineEditor) complete(prompt string) {
+	if e.plain {
+		e.completePlain(prompt)
+		return
+	}
 	// A `complete` specification for the command answers first, as bash's does; see
 	// complete_programmable.go.
 	if e.programmable != nil {

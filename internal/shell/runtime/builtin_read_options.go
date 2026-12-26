@@ -40,12 +40,16 @@ type readOptions struct {
 	timeout    time.Duration
 	hasTimeout bool
 	names      []string
+	// edit is -e and text -i, both bash's: a line edited as at the prompt, text in it to begin
+	// with. See builtin_read_edit.go.
+	edit bool
+	text string
 }
 
 // optionsTakingValue are the letters that consume an argument, either attached
 // (`-n3`) or as the next word (`-n 3`). bash allows both and `-rp 'x: '` is the
 // common spelling of the pair, so clustering has to work.
-const optionsTakingValue = "pandNut"
+const optionsTakingValue = "pandNuti"
 
 func parseReadOptions(args []string) (readOptions, error) {
 	options := readOptions{delimiter: '\n', limit: -1}
@@ -95,6 +99,10 @@ func (o *readOptions) apply(letter byte, value string) error {
 		o.raw = true
 	case 's':
 		o.silent = true
+	case 'e':
+		o.edit = true
+	case 'i':
+		o.text = value
 	case 'p':
 		o.prompt = value
 	case 'a':

@@ -2611,6 +2611,17 @@ standard input as `-`, and `-r` wins over `-s` whichever comes first. A `-` name
 is printed as `-` by `sum`, `cksum` and `crc32` alike; only standard input read
 for want of an operand goes without a name.
 
+### `read -e` and `-i`
+
+bash's, which busybox's read has not, and taken under every name. Where the input is a
+terminal the line is read by the prompt's own editor (`cmd/nemosh/lineedit_read.go`, which
+the runtime is given): its keys, `bind`'s and `set -o vi`'s among them, `-p`'s prompt before
+it and `-i`'s text in it to begin with. It is no command, so nothing is coloured or suggested,
+and Tab completes a file's name, as it is spelled, `read` taking no quoting off it. There is
+no history to walk. Ctrl-C there stops a script, its INT trap run, as at a plain read. From a
+file or a pipe neither option does anything, as in bash, and nor do they with `-s`, `-t`, `-n`,
+`-N` or `-d`, where bash's still edits.
+
 ### A lone `-` is standard input
 
 POSIX gives `-` that meaning for every utility taking file operands, and it is
