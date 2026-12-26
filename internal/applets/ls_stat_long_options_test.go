@@ -78,7 +78,8 @@ func TestStat_takesGNUsPrintf(t *testing.T) {
 		}
 	}
 	for _, pair := range [][2][]string{{{"--terse", "a.txt"}, {"-t", "a.txt"}}, {{"--dereference", "a.txt"}, {"-L", "a.txt"}},
-		{{"--file-system", "a.txt"}, {"-f", "a.txt"}}} {
+		// By a format of what does not change: a runner's disk had fewer blocks free in the second.
+		{{"--file-system", "-c", "%T %s %b %i", "a.txt"}, {"-f", "-c", "%T %s %b %i", "a.txt"}}} {
 		got, _, err := runSmall(t, dir, "", "stat", pair[0]...)
 		want, _, _ := runSmall(t, dir, "", "stat", pair[1]...)
 		if err != nil || got != want {
