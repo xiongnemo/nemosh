@@ -50,6 +50,9 @@ patch number is the commits since that tag.
 - **`*/` matched files**, so `for d in */` and `ls -d */` took `notes.txt/` with the
   directories: Windows looks a file up with a slash after it as the file. A trailing slash
   matches directories and links to them, as in busybox and bash.
+- **`tar xf a.tar.gz` needed the z**, and said `invalid tar archive: unexpected EOF` without
+  it. With no -z, -j or -J the data says how it is compressed, gzip, bzip2 or xz, as busybox's
+  tar reads it, from a pipe as well as a file.
 
 ## v1.9.0 - 2026-12-01
 

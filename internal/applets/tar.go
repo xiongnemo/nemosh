@@ -2,9 +2,6 @@ package applets
 
 import (
 	"archive/tar"
-	"bufio"
-	"compress/bzip2"
-	"compress/gzip"
 	"context"
 	"fmt"
 	"io"
@@ -108,37 +105,6 @@ func (r tarRequest) openArchiveInput(ctx context.Context, stdin io.Reader) (io.R
 		return nil, nil, cannotOpen(r.file, err)
 	}
 	return file, func() { file.Close() }, nil
-}
-
-// decompressed wraps the archive stream in whatever -z, -j, -J, --lzma or -a asked for.
-func (r tarRequest) decompressed(input io.Reader) (io.Reader, error) {
-	compressed := r.gzip
-	bunzip := r.bzip2
-	unxz, unlzma := r.xz, r.lzma
-	if r.autoDetect {
-		// -a decides from the name, which is the only information available
-		// before the first byte is read.
-		lowered := strings.ToLower(r.file)
-		compressed = compressed || strings.HasSuffix(lowered, ".gz") || strings.HasSuffix(lowered, ".tgz")
-		bunzip = bunzip || strings.HasSuffix(lowered, ".bz2") || strings.HasSuffix(lowered, ".tbz2")
-		unxz = unxz || strings.HasSuffix(lowered, "xz")
-		unlzma = unlzma || strings.HasSuffix(lowered, "lzma")
-	}
-	switch {
-	case bunzip:
-		return bzip2.NewReader(input), nil
-	case unxz:
-		return xzDecompressor(bufio.NewReader(input))
-	case unlzma:
-		return lzmaDecompressor(bufio.NewReader(input))
-	case compressed:
-		reader, err := gzip.NewReader(input)
-		if err != nil {
-			return nil, fmt.Errorf("invalid compressed data")
-		}
-		return reader, nil
-	}
-	return input, nil
 }
 
 func (r tarRequest) list(ctx context.Context, stdin io.Reader, stdout io.Writer) error {

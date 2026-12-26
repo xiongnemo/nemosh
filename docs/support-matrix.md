@@ -2153,7 +2153,11 @@ archive they do not trust, so hiding the hostile entry would defeat the purpose.
 need no second program, to write an archive or to read one. busybox's tar writes xz and lzma
 through an `xz` it finds on PATH, which a Windows machine has not got, and its own `xz`
 only reads. Under `-a` the name says which, gz, bz2, xz or lzma at its end, a `.tgz` as a
-`.tar.gz`, as busybox reads the name.
+`.tar.gz`, as busybox reads the name. With none of them the data says, as busybox's tar
+reads it: gzip's magic, bzip2's or xz's, so `tar xf a.tar.gz` needs no z. busybox reads the
+magic only from a file it can seek back in, and says `invalid tar magic` of a pipe; here a
+pipe is read the same way as a file. An archive that says `ustar` where a tar header does is
+plain, whatever its first name begins with.
 
 **What `tar` takes**, as busybox selects it. Listing and extracting take the
 FILEs named and what is under them, each a pattern matched against as many

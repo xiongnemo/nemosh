@@ -69,7 +69,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `mv -u` | works | |
 | `rm -I` | works | |
 | `cp --preserve=all`, `--no-preserve=mode`, `-a` keeping hard links | works | ownership as Windows keeps it; `context`, `xattr` by name refused |
-| `tar xzvf`, `czf`, `tf`, `xf -C`, `--exclude`, `cJf` | works | |
+| `tar xzvf`, `czf`, `tf`, `xf -C`, `--exclude`, `cJf`, `xf a.tar.gz` with no z | works | the data says how it is compressed, as busybox reads it; until 2026-12-27 a gzip without z was `unexpected EOF` |
 | `tar -I zstd` | refused | no zstd |
 | `sed -i`, `-i.bak`, `-n '10,20p'`, `-E`, `'/^#/d'` | works | |
 | `sed -z` | works | GNU's --null-data |
