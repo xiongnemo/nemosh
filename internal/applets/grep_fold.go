@@ -22,7 +22,7 @@ import (
 // busybox's takes 0.94. A byte of a character outside ASCII is no word character, as \W is that
 // character.
 type grepMatcher struct {
-	expr *regexp.Regexp
+	expr *posixRegex
 	// folded is the pattern lowered, or nil for the regexp alone.
 	folded []byte
 	// foldsOut is whether a letter of the pattern folds outside ASCII.
@@ -33,7 +33,7 @@ type grepMatcher struct {
 	word []byte
 }
 
-func newGrepMatcher(flags grepFlags, expr *regexp.Regexp) *grepMatcher {
+func newGrepMatcher(flags grepFlags, expr *posixRegex) *grepMatcher {
 	matcher := &grepMatcher{expr: expr}
 	if !flags.ignoreCase && !flags.wordMatch || len(flags.patterns) != 1 || flags.lineMatch {
 		return matcher

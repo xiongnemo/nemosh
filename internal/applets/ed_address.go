@@ -149,7 +149,7 @@ func (b *edBuffer) parseSearch(rest string) (int, string, bool, error) {
 		return 0, remainder, false, fmt.Errorf("no previous pattern")
 	}
 	b.lastPattern = pattern
-	compiled, err := compileAwkRegex(pattern)
+	compiled, err := compileSedPattern(pattern, false, rxOptions{})
 	if err != nil {
 		return 0, remainder, false, fmt.Errorf("invalid pattern")
 	}

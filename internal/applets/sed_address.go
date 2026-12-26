@@ -2,7 +2,6 @@ package applets
 
 import (
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -44,7 +43,7 @@ type sedAddress struct {
 type sedEndpoint struct {
 	line    int
 	last    bool
-	pattern *regexp.Regexp
+	pattern *posixRegex
 	// zero is the 0 of GNU's `0,/re/`, before the first line, which no line matches.
 	zero bool
 }
@@ -241,7 +240,7 @@ func parseSedEndpoint(script string, extended bool) (sedEndpoint, string, bool, 
 			return endpoint, "", false, err
 		}
 		// An address pattern has no i flag to carry, so it never folds case.
-		compiled, err := compileSedPattern(pattern, extended, false)
+		compiled, err := compileSedPattern(pattern, extended, rxOptions{})
 		if err != nil {
 			return endpoint, "", false, err
 		}
@@ -321,17 +320,8 @@ func readSedRegex(script string, delimiter byte) (string, string, error) {
 	return "", "", fmt.Errorf("unmatched '%c'", delimiter)
 }
 
-// compileSedPattern honours -E: without it the pattern is BRE and goes through
-// the translator sed_regex.go already has for `s///`.
-//
-// ignoreCase is the `s///i` flag. It is applied after any translation, so the
-// case-folding wraps the finished expression rather than a BRE that has not been
-// rewritten yet.
-func compileSedPattern(pattern string, extended, ignoreCase bool) (*regexp.Regexp, error) {
-	return compileRegex(pattern, extended, func(translated string) string {
-		if ignoreCase {
-			return "(?i)" + translated
-		}
-		return translated
-	})
+// compileSedPattern compiles a pattern of sed's, an extended one under -E, with sed's own escapes,
+// \n and \x41, read in a bracket as outside one.
+func compileSedPattern(pattern string, extended bool, options rxOptions) (*posixRegex, error) {
+	return compilePosix(pattern, rxSyntax{extended: extended, controls: true}, options)
 }

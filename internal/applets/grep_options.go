@@ -77,16 +77,11 @@ type grepFlags struct {
 // compile turns the patterns into one regular expression, honouring -F, -w and
 // -x.
 //
-// Several patterns are an alternation, and each is escaped and anchored
-// *separately* before being joined. Doing it the other way round is a real bug
-// rather than a style choice: `-F -e a.c -e b` escaped as one string would
-// escape the `|` this builds, and `-x -e a -e b` anchored as one alternation
-// would give `^a|b$`, which matches any line containing b.
-//
-// -F is likewise not "escape and carry on": with -w or -x the escaped pattern
-// still has to be anchored, so the escaping happens first and the anchors wrap
-// it.
-func (f grepFlags) compile() (*regexp.Regexp, error) {
+// Several patterns are an alternation, and -w and -x go around the whole of it, so
+// that -w's words are in one group: each pattern had a group of its own, and
+// `grep -ow -e foo -e bar` printed the foos alone. -P's patterns are Go's own syntax,
+// joined as text.
+func (f grepFlags) compile() (*posixRegex, error) {
 	if f.perl && f.fixedString {
 		return nil, errors.New("conflicting matchers specified")
 	}
@@ -94,54 +89,46 @@ func (f grepFlags) compile() (*regexp.Regexp, error) {
 		// No pattern matches nothing, which is what an empty -f file asks for.
 		// A regexp that cannot match is clearer here than a nil to guard at every
 		// use.
-		return regexp.Compile(`$.^`)
+		return &posixRegex{re: regexp.MustCompile(`$.^`)}, nil
+	}
+	options := rxOptions{fold: f.ignoreCase, line: f.lineMatch, word: f.wordMatch && !f.lineMatch}
+	if f.fixedString {
+		var trees []*rxNode
+		for _, pattern := range f.patterns {
+			tree := &rxNode{kind: rxConcat}
+			for _, char := range pattern {
+				tree.subs = append(tree.subs, &rxNode{kind: rxLiteral, char: char})
+			}
+			trees = append(trees, tree)
+		}
+		return compilePosixTrees(strings.Join(f.patterns, "|"), trees, 1, options)
+	}
+	if !f.perl {
+		// Each is read alone first, so the one refused is the one named.
+		return compilePosixAll(f.patterns, rxSyntax{extended: f.extended}, options)
 	}
 	parts := make([]string, 0, len(f.patterns))
 	for _, pattern := range f.patterns {
-		switch {
-		case f.fixedString:
-			pattern = regexp.QuoteMeta(pattern)
-		case f.perl:
-			if err := perlPatternRefusal(pattern); err != nil {
-				return nil, err
-			}
-		case !f.extended:
-			// A basic expression, translated as sed's is. Handed to Go as it was, `a+b`
-			// needed a+ where every grep matches the three characters, `x|y` was an
-			// alternation, `(` a syntax error, and `\(a\)` matched nothing.
-			translated, err := translateBasicRegex(pattern)
-			if err == nil {
-				_, err = regexp.Compile(translated)
-			}
-			if err != nil {
-				return nil, asBadRegex(pattern, err)
-			}
-			pattern = translated
-		default:
-			// Each is compiled alone first, so the one refused is the one named.
-			if _, err := regexp.Compile(pattern); err != nil {
-				return nil, asBadRegex(pattern, err)
-			}
+		if err := perlPatternRefusal(pattern); err != nil {
+			return nil, err
 		}
-		switch {
-		case f.lineMatch:
-			pattern = "^(?:" + pattern + ")$"
-		case f.wordMatch:
-			// GNU's definition: the match must not be adjacent to a word
-			// character on either side. \b would be close but is wrong for a
-			// pattern that starts or ends with a non-word character. The word is
-			// the group named grepWord, which is what -o prints; see grepWords.
-			pattern = `(?:\A|\W)(?P<` + grepWord + `>` + pattern + `)(?:\z|\W)`
-		default:
-			pattern = "(?:" + pattern + ")"
-		}
-		parts = append(parts, pattern)
+		parts = append(parts, "(?:"+pattern+")")
 	}
 	joined := strings.Join(parts, "|")
+	switch {
+	case options.line:
+		joined = "^(?:" + joined + ")$"
+	case options.word:
+		joined = `(?:\A|\W)(?P<` + grepWord + `>` + joined + `)(?:\z|\W)`
+	}
 	if f.ignoreCase {
 		joined = "(?i)" + joined
 	}
-	return regexp.Compile(joined)
+	re, err := regexp.Compile(joined)
+	if err != nil {
+		return nil, err
+	}
+	return &posixRegex{re: re, word: max(re.SubexpIndex(grepWord), 0)}, nil
 }
 
 // parseGrepFlags reads the letters this file adds, leaving the long options and

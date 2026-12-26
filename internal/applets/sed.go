@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -161,8 +160,8 @@ func (p *sedProgram) execute(stream *sedStream, stdout io.Writer) error {
 type sedSubstitute struct {
 	// pattern is compiled, not searched for. It used to be a literal needle handed to
 	// strings.Index; see sed_regex.go for what that cost.
-	pattern     *regexp.Regexp
-	replacement string
+	pattern     *posixRegex
+	replacement sedReplacement
 	global      bool
 	occurrence  int
 	// print is the p flag: the pattern space is written when a replacement was made.
@@ -195,7 +194,7 @@ func (s sedSubstitute) replace(line string) (string, bool) {
 			continue
 		}
 		out.WriteString(line[written:match[0]])
-		out.Write(s.pattern.ExpandString(nil, s.replacement, line, match))
+		s.replacement.expand(&out, line, match)
 		written, made = match[1], true
 		if !s.global {
 			break
@@ -225,7 +224,7 @@ func parseSedSubstituteCommand(script string, extended bool) (sedSubstitute, str
 		return sedSubstitute{}, "", fmt.Errorf("malformed sed substitute: s%c%s", delimiter, script[2:])
 	}
 	flags, rest := splitSedSubstituteFlags(rest)
-	substitute := sedSubstitute{replacement: translateReplacement(replacement)}
+	substitute := sedSubstitute{replacement: parseSedReplacement(replacement)}
 	// w FILE ends the flags, and the command: FILE runs to the end of the line.
 	if strings.HasPrefix(rest, "w") {
 		if substitute.writeName, rest, err = parseSedFileName(rest[1:]); err != nil {
@@ -236,7 +235,7 @@ func parseSedSubstituteCommand(script string, extended bool) (sedSubstitute, str
 	if err != nil {
 		return sedSubstitute{}, "", err
 	}
-	if substitute.pattern, err = compileSedPattern(pattern, extended, ignoreCase); err != nil {
+	if substitute.pattern, err = compileSedPattern(pattern, extended, rxOptions{fold: ignoreCase}); err != nil {
 		return sedSubstitute{}, "", err
 	}
 	return substitute, rest, nil

@@ -1,7 +1,6 @@
 package applets
 
 import (
-	"regexp"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -63,7 +62,7 @@ func (in *awkInterp) splitFor(text string, node awkBuiltinExpr) ([]string, error
 		if text == "" {
 			return nil, nil
 		}
-		return compiled.Split(text, -1), nil
+		return compiled.split(text), nil
 	}
 	separator, err := in.argText(node, 2)
 	if err != nil {
@@ -109,7 +108,7 @@ func (in *awkInterp) builtinSub(node awkBuiltinExpr, global bool) (awkValue, err
 }
 
 // awkSubstitute rewrites every match, or just the first, and reports how many there were.
-func awkSubstitute(compiled *regexp.Regexp, text, replacement string, global bool) (string, int) {
+func awkSubstitute(compiled *posixRegex, text, replacement string, global bool) (string, int) {
 	var spans [][]int
 	if global {
 		spans = compiled.FindAllStringIndex(text, -1)

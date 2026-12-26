@@ -3,7 +3,6 @@ package applets
 import (
 	"fmt"
 	"io"
-	"regexp"
 	"strconv"
 )
 
@@ -54,7 +53,7 @@ type grepPrinter struct {
 	// stderr is where a binary file's match is said, expr what a selected line's matches are
 	// coloured by, and color whether they are; see grep_binary.go and grep_color.go.
 	stderr io.Writer
-	expr   *regexp.Regexp
+	expr   *posixRegex
 	color  bool
 	flags  grepFlags
 	// wrote is whether anything has been written at all, so the first group is

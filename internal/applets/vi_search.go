@@ -1,7 +1,6 @@
 package applets
 
 import (
-	"regexp"
 	"strings"
 	"unicode/utf8"
 )
@@ -76,18 +75,11 @@ func (e *viEditor) searchAgain(dir int) bool {
 	return true
 }
 
-func (e *viEditor) compiledSearch() (*regexp.Regexp, error) {
+func (e *viEditor) compiledSearch() (*posixRegex, error) {
 	if e.searchCompiled != nil && e.searchIgnoringCase == e.ignoreCase {
 		return e.searchCompiled, nil
 	}
-	translated, err := translateBasicRegex(e.lastPattern)
-	if err != nil {
-		return nil, err
-	}
-	if e.ignoreCase {
-		translated = "(?i)" + translated
-	}
-	re, err := regexp.Compile(translated)
+	re, err := compileSedPattern(e.lastPattern, false, rxOptions{fold: e.ignoreCase})
 	if err == nil {
 		e.searchCompiled, e.searchIgnoringCase = re, e.ignoreCase
 	}
@@ -96,7 +88,7 @@ func (e *viEditor) compiledSearch() (*regexp.Regexp, error) {
 
 // findMatch is the first match after p going forward, or the last before it going back, and
 // whether the search went past the buffer's end to find it.
-func (e *viEditor) findMatch(re *regexp.Regexp, p viPos, dir int) (viPos, bool, bool) {
+func (e *viEditor) findMatch(re *posixRegex, p viPos, dir int) (viPos, bool, bool) {
 	count := len(e.lines)
 	for step := 0; step <= count; step++ {
 		row := ((p.row+dir*step)%count + count) % count
@@ -120,7 +112,7 @@ func (e *viEditor) findMatch(re *regexp.Regexp, p viPos, dir int) (viPos, bool, 
 }
 
 // matchStarts is where re matches in line, as rune indexes.
-func matchStarts(re *regexp.Regexp, line []rune) []int {
+func matchStarts(re *posixRegex, line []rune) []int {
 	text := string(line)
 	var starts []int
 	for _, match := range re.FindAllStringIndex(text, -1) {

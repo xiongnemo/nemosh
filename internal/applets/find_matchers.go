@@ -61,7 +61,7 @@ func (findQuit) eval(_ findCandidate, run *findRun) bool {
 }
 
 // findRegex is -regex, matched against the path as find prints it; see regexPredicate.
-type findRegex struct{ matcher *regexp.Regexp }
+type findRegex struct{ matcher *posixRegex }
 
 func (n findRegex) eval(c findCandidate, _ *findRun) bool {
 	return n.matcher.MatchString(filepath.ToSlash(c.display))

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"regexp"
 	"strings"
 	"time"
 
@@ -92,7 +91,7 @@ type viEditor struct {
 	// / was given. See vi_search.go.
 	lastPattern                    string
 	lastDirection                  int
-	searchCompiled                 *regexp.Regexp
+	searchCompiled                 *posixRegex
 	ignoreCase, searchIgnoringCase bool
 	searchInput                    string
 	// The options :set sets, beside ignoreCase and tabstop; see vi_set.go. savedCRLF is the

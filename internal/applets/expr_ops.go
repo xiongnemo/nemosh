@@ -2,9 +2,9 @@ package applets
 
 import (
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // expr's operations, split from its parser for the file-size ceiling. The
@@ -61,9 +61,9 @@ func compareExprValues(operator, left, right string) string {
 // one. With a capture group it yields the group's text instead of a count, which
 // is the form scripts use to pull a version number out of a string.
 func matchExpr(value, pattern string) (string, error) {
-	compiled, err := regexp.Compile("^(?:" + basicToGoRegexp(pattern) + ")")
+	compiled, err := compilePosix(pattern, rxSyntax{}, rxOptions{start: true})
 	if err != nil {
-		return "", fmt.Errorf("invalid regular expression: %s", pattern)
+		return "", err
 	}
 	found := compiled.FindStringSubmatch(value)
 	if found == nil {
@@ -75,34 +75,7 @@ func matchExpr(value, pattern string) (string, error) {
 	if len(found) > 1 {
 		return found[1], nil
 	}
-	return strconv.Itoa(len(found[0])), nil
-}
-
-// basicToGoRegexp translates the BRE spellings expr takes into Go's syntax:
-// `\(` and `\)` group, and a bare `(` is a literal.
-func basicToGoRegexp(pattern string) string {
-	var out strings.Builder
-	for index := 0; index < len(pattern); index++ {
-		if pattern[index] == '\\' && index+1 < len(pattern) {
-			switch pattern[index+1] {
-			case '(', ')', '{', '}':
-				out.WriteByte(pattern[index+1])
-				index++
-				continue
-			}
-			out.WriteByte(pattern[index])
-			out.WriteByte(pattern[index+1])
-			index++
-			continue
-		}
-		switch pattern[index] {
-		case '(', ')', '{', '}':
-			out.WriteString(regexp.QuoteMeta(string(pattern[index])))
-		default:
-			out.WriteByte(pattern[index])
-		}
-	}
-	return out.String()
+	return strconv.Itoa(utf8.RuneCountInString(found[0])), nil
 }
 
 func arithmetic(operator, left, right string) (string, error) {

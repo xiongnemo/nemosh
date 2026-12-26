@@ -1,7 +1,6 @@
 package applets
 
 import (
-	"regexp"
 	"strings"
 	"unicode/utf8"
 )
@@ -13,7 +12,7 @@ import (
 
 // viConfirm is a :s///c going on: where the search goes on from, and what it has done.
 type viConfirm struct {
-	re          *regexp.Regexp
+	re          *posixRegex
 	replacement string
 	global, all bool
 	row, last   int
@@ -23,7 +22,7 @@ type viConfirm struct {
 	lines       map[int]bool
 }
 
-func (e *viEditor) startConfirm(re *regexp.Regexp, replacement string, global bool, first, last int) {
+func (e *viEditor) startConfirm(re *posixRegex, replacement string, global bool, first, last int) {
 	e.confirming = &viConfirm{re: re, replacement: replacement, global: global, row: first - 1, last: last - 1,
 		lines: map[int]bool{}}
 	e.nextConfirm()

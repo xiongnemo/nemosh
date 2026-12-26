@@ -82,7 +82,7 @@ func newNlNumbering(options appletOptions) (*nlNumbering, error) {
 	case strings.HasPrefix(style, "n"):
 		numbering.numbered = func(string) bool { return false }
 	case strings.HasPrefix(style, "p"):
-		pattern, err := compileSedPattern(style[1:], false, false)
+		pattern, err := compilePosix(style[1:], rxSyntax{}, rxOptions{})
 		if err != nil {
 			return nil, err
 		}

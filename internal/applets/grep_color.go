@@ -2,7 +2,6 @@ package applets
 
 import (
 	"io"
-	"regexp"
 	"strings"
 )
 
@@ -25,7 +24,7 @@ const (
 )
 
 // newGrepPrinter is the printer for one run, colouring when --color says to.
-func newGrepPrinter(stdout, stderr io.Writer, flags grepFlags, expr *regexp.Regexp) *grepPrinter {
+func newGrepPrinter(stdout, stderr io.Writer, flags grepFlags, expr *posixRegex) *grepPrinter {
 	return &grepPrinter{stdout: stdout, stderr: stderr, flags: flags, expr: expr, color: colorEnabled(flags.color, stdout)}
 }
 
@@ -56,7 +55,7 @@ func (p *grepPrinter) highlight(text string) string {
 
 // grepMatchSpans is where the pattern matches text, by byte, the empty matches left out, as an
 // empty match is not printed by -o either; under -w, the words, as -o prints them.
-func grepMatchSpans(expr *regexp.Regexp, word bool, text string) [][2]int {
+func grepMatchSpans(expr *posixRegex, word bool, text string) [][2]int {
 	if word {
 		return grepWordSpans(expr, text)
 	}

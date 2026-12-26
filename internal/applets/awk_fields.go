@@ -82,7 +82,7 @@ func awkSplitFields(text, separator string) []string {
 		// a malformed FS still sees its input.
 		return strings.Split(text, separator)
 	}
-	return compiled.Split(text, -1)
+	return compiled.split(text)
 }
 
 // getField answers `$n`.

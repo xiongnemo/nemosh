@@ -110,7 +110,7 @@ func (p *findParser) regexPredicate(operand string) (findNode, error) {
 	if err != nil {
 		return nil, err
 	}
-	matcher, err := compileRegex(pattern, false, func(translated string) string { return `^(?:` + translated + `)$` })
+	matcher, err := compilePosix(pattern, rxSyntax{}, rxOptions{line: true})
 	if err != nil {
 		return nil, err
 	}

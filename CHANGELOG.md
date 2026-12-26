@@ -12,6 +12,13 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **Regular expressions are POSIX's, in grep, sed, awk, ed, vi, expr, find -regex and `[[ =~ ]]`.**
+  Back-references match, `grep -E '(\w+) \1'` and `sed '$!N; /^\(.*\)\n\1$/!P; D'`, where each
+  was refused, and several patterns that were answered wrongly without a word are answered right:
+  the longest of the leftmost matches is taken, `sed -E 's/a|ab/X/'`; `\<` and `\>` are each an
+  edge of their own, in `-E` and awk too; and `-E` reads `[\\]`, `a{,3}`, `a+?` and `\d` as POSIX
+  does, not as Go. `grep -ow -e foo -e bar` prints the bars as well, `expr` takes `\+` and `\|`,
+  and counts characters, and `.` matches a newline in sed's pattern space.
 - **A trap runs for a signal another process sends**, `kill $(cat pid)` from another window or
   `(sleep 5; kill -ALRM $$) &` in the script itself: a script told to stop cleans up. Any `kill`
   from outside ended the shell with no trap run, not even EXIT's. `wait` ends at once with 128

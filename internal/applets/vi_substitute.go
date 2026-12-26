@@ -1,7 +1,6 @@
 package applets
 
 import (
-	"regexp"
 	"strings"
 	"unicode/utf8"
 )
@@ -45,14 +44,7 @@ func (e *viEditor) substitute(first, last int, argument string) {
 		e.say(true, "No previous search")
 		return
 	}
-	translated, err := translateBasicRegex(e.lastPattern)
-	if err == nil && ignoreCase {
-		translated = "(?i)" + translated
-	}
-	var re *regexp.Regexp
-	if err == nil {
-		re, err = regexp.Compile(translated)
-	}
+	re, err := compileSedPattern(e.lastPattern, false, rxOptions{fold: ignoreCase})
 	if err != nil {
 		e.say(true, ":s bad search pattern")
 		return
@@ -89,7 +81,7 @@ func (e *viEditor) substitute(first, last int, argument string) {
 }
 
 // replaceMatches is text with the first match of re, or each, replaced, and how many there were.
-func replaceMatches(re *regexp.Regexp, text, replacement string, global bool) (string, int) {
+func replaceMatches(re *posixRegex, text, replacement string, global bool) (string, int) {
 	limit := 1
 	if global {
 		limit = -1

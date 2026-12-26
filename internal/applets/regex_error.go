@@ -3,7 +3,6 @@ package applets
 import (
 	"errors"
 	"fmt"
-	"regexp"
 	"regexp/syntax"
 )
 
@@ -28,24 +27,11 @@ const (
 	regexRange        = "Invalid range end"
 	regexPreceding    = "Invalid preceding regular expression"
 	regexBackslash    = "Trailing backslash"
-)
 
-// compileRegex compiles pattern as an applet names it: a basic expression unless extended,
-// translated, then wrapped (anchored, folded) before Go compiles it. A refusal is badRegex.
-func compileRegex(pattern string, extended bool, wrap func(string) string) (*regexp.Regexp, error) {
-	translated := pattern
-	if !extended {
-		var err error
-		if translated, err = translateBasicRegex(pattern); err != nil {
-			return nil, asBadRegex(pattern, err)
-		}
-	}
-	compiled, err := regexp.Compile(wrap(translated))
-	if err != nil {
-		return nil, asBadRegex(pattern, err)
-	}
-	return compiled, nil
-}
+	regexBackReference = "Invalid back reference"
+	regexClassName     = "Invalid character class name"
+	regexCollation     = "Invalid collation character"
+)
 
 // asBadRegex names pattern's refusal: the translator's own reason, or what Go refused worded as
 // regerror words it. An error that is neither, a back-reference RE2 has no way to match, is kept.

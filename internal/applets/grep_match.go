@@ -2,7 +2,6 @@ package applets
 
 import (
 	"fmt"
-	"regexp"
 )
 
 // What grep prints of a matching line, and of a file: -o's pieces, -w's words, and the answer -l,
@@ -16,7 +15,7 @@ type grepAt struct {
 }
 
 // grepEmitMatch writes a matching line, whole or in pieces under -o, each piece at its own offset.
-func grepEmitMatch(printer *grepPrinter, expr *regexp.Regexp, flags grepFlags, at grepAt, line string, withNames bool) error {
+func grepEmitMatch(printer *grepPrinter, expr *posixRegex, flags grepFlags, at grepAt, line string, withNames bool) error {
 	if !flags.onlyMatching {
 		return printer.emit(at.name, at.number, at.offset, line, true, withNames)
 	}
@@ -55,7 +54,7 @@ const grepWord = "word"
 
 // grepWords is -w -o's matches: the words alone, where the characters on either side of each
 // were printed with it, `apple ` and ` foo`.
-func grepWords(expr *regexp.Regexp, line string) []string {
+func grepWords(expr *posixRegex, line string) []string {
 	var words []string
 	for _, span := range grepWordSpans(expr, line) {
 		words = append(words, line[span[0]:span[1]])
@@ -66,10 +65,10 @@ func grepWords(expr *regexp.Regexp, line string) []string {
 // grepWordSpans is where -w's words are in line. A search goes on from the end of a word rather
 // than from past the character after it, so a word one space after another is found too; it
 // was not. A word cannot begin where the last ended, since that is no boundary.
-func grepWordSpans(expr *regexp.Regexp, line string) [][2]int {
+func grepWordSpans(expr *posixRegex, line string) [][2]int {
 	var spans [][2]int
-	group := expr.SubexpIndex(grepWord)
-	for start := 0; start <= len(line) && group >= 0; {
+	group := expr.word
+	for start := 0; start <= len(line) && group > 0; {
 		found := expr.FindStringSubmatchIndex(line[start:])
 		if found == nil {
 			break

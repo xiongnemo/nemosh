@@ -111,9 +111,8 @@ func appletUsageText() map[string]Usage {
 		"rmdir":    {Summary: "Remove empty directories.", Operands: "DIRECTORY...", Options: map[string]string{"p": "remove each parent that becomes empty too", "v": "print a line per directory removed", "parents": "the same as -p", "verbose": "the same as -v", "ignore-fail-on-non-empty": "pass over a directory that is not empty without a word"}},
 		"sed": {Summary: "Edit a stream of text by script.", Operands: "[SCRIPT] [FILE]...", Options: sedOptions(), Notes: []string{
 			"The commands are s y p d q = a i c h H g G x n N P D b t T : { } r w l, and s/PATTERN/REPLACEMENT/ takes the flags g, p, N, i and w FILE. The FILE of r, w and s///w runs to the end of the line.",
-			"PATTERN is a POSIX basic regular expression, with the GNU \\+ \\? \\| extensions.",
+			"PATTERN is a POSIX basic regular expression, with the GNU \\+ \\? \\| extensions, or an extended one under -E; \\1 to \\9 in it is what that group matched, again.",
 			"REPLACEMENT takes & for the whole match and \\1 to \\9 for a group.",
-			"A backreference in the PATTERN is refused: this build matches with RE2, which has none.",
 			"-z, GNU's --null-data, ends a line with a NUL, read and written; =, a, i, c and l end theirs with a newline still, as GNU's do.",
 		}},
 		"seq":        {Summary: "Print a sequence of numbers.", Operands: "[FIRST [INCREMENT]] LAST", Options: map[string]string{"w": "pad with leading zeros to an equal width", "s": "put this string between the numbers rather than a newline", "f": "print each number with this printf format, which has one of %e %f %g %a, as GNU's", "equal-width": "as -w", "format": "as -f", "separator": "as -s"}, Notes: []string{"-f and -w cannot be given together, as in GNU's."}},

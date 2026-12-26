@@ -46,7 +46,7 @@ func TestGrep_ignoreCaseOfAPlainPatternAgreesWithTheRegexp(t *testing.T) {
 		{ignoreCase: true, patterns: []string{"é"}},
 		{patterns: []string{"error"}},
 	} {
-		expr := regexp.MustCompile("x")
+		expr := &posixRegex{re: regexp.MustCompile("x")}
 		if newGrepMatcher(flags, expr).folded != nil {
 			t.Errorf("%+v took the folded search", flags)
 		}
@@ -95,7 +95,7 @@ func TestGrep_wordOfAPlainPatternAgreesWithTheRegexp(t *testing.T) {
 		}
 	}
 	// The search, and not the regexp, answers: here a regexp that matches nothing.
-	never := regexp.MustCompile(`$.^`)
+	never := &posixRegex{re: regexp.MustCompile(`$.^`)}
 	for _, test := range []struct {
 		flags grepFlags
 		line  string

@@ -6,6 +6,7 @@ import (
 	"io"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // expr evaluates one expression and prints the result.
@@ -258,7 +259,12 @@ func (p *exprParser) parseFunction(name string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		return strconv.Itoa(strings.IndexAny(value, chars) + 1), nil
+		at := strings.IndexAny(value, chars)
+		if at < 0 {
+			return "0", nil
+		}
+		// In characters, as length and substr count.
+		return strconv.Itoa(utf8.RuneCountInString(value[:at]) + 1), nil
 	}
 	// substr: one-based, and out-of-range yields the empty string rather than an
 	// error, which is what GNU does and what a script slicing a short value needs.

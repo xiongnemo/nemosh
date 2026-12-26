@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"context"
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -37,7 +36,7 @@ func (b *edBuffer) substitute(addresses edAddresses, rest string) error {
 		return fmt.Errorf("no previous pattern")
 	}
 	b.lastPattern = pattern
-	compiled, err := compileSedPattern(pattern, false, false)
+	compiled, err := compileSedPattern(pattern, false, rxOptions{})
 	if err != nil {
 		return fmt.Errorf("invalid pattern")
 	}
@@ -48,7 +47,7 @@ func (b *edBuffer) substitute(addresses edAddresses, rest string) error {
 	return b.applySubstitution(addresses, compiled, replacement, global, occurrence, print)
 }
 
-func (b *edBuffer) applySubstitution(addresses edAddresses, compiled *regexp.Regexp,
+func (b *edBuffer) applySubstitution(addresses edAddresses, compiled *posixRegex,
 	replacement string, global bool, occurrence int, print bool) error {
 	changed := false
 	last := 0
@@ -107,14 +106,14 @@ func edSubstituteFlags(flags string) (bool, int, bool, error) {
 //
 // A count and `g` together mean "from the Nth onwards", which is what both sed and ed do and
 // is the one combination people get wrong.
-func edSubstituteLine(compiled *regexp.Regexp, line, replacement string, global bool, occurrence int) (string, bool) {
+func edSubstituteLine(compiled *posixRegex, line, replacement string, global bool, occurrence int) (string, bool) {
 	spans := compiled.FindAllStringSubmatchIndex(line, -1)
 	if len(spans) < occurrence {
 		return line, false
 	}
 	// The same translation sed uses, so `&` and `\1` cannot come to mean two different
 	// things in two commands of the same shell.
-	template := translateReplacement(replacement)
+	template := parseSedReplacement(replacement)
 	var out strings.Builder
 	last := 0
 	replaced := false
@@ -124,7 +123,7 @@ func edSubstituteLine(compiled *regexp.Regexp, line, replacement string, global 
 			continue
 		}
 		out.WriteString(line[last:span[0]])
-		out.WriteString(string(compiled.ExpandString(nil, template, line, span)))
+		template.expand(&out, line, span)
 		last = span[1]
 		replaced = true
 	}
@@ -155,7 +154,7 @@ func (b *edBuffer) global(ctx context.Context, addresses edAddresses, name byte,
 		return fmt.Errorf("no previous pattern")
 	}
 	b.lastPattern = pattern
-	compiled, err := compileSedPattern(pattern, false, false)
+	compiled, err := compileSedPattern(pattern, false, rxOptions{})
 	if err != nil {
 		return fmt.Errorf("invalid pattern")
 	}
@@ -171,7 +170,7 @@ func (b *edBuffer) global(ctx context.Context, addresses edAddresses, name byte,
 // deletes or inserts cannot make the loop skip a line it was going to visit or visit one
 // twice. The marks are the line *contents*' identity rather than their numbers, which is why
 // the chosen lines are tracked by a pointer that moves with them.
-func (b *edBuffer) runGlobal(ctx context.Context, first, last int, compiled *regexp.Regexp,
+func (b *edBuffer) runGlobal(ctx context.Context, first, last int, compiled *posixRegex,
 	invert bool, commands string, reader *bufio.Scanner) error {
 	marked := map[int]bool{}
 	for index := first; index <= last; index++ {

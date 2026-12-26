@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"io"
-	"regexp"
 )
 
 func newGrepApplet() Applet {
@@ -137,7 +136,7 @@ func readerTarget(stdin io.Reader, decompress bool) func() (io.ReadCloser, error
 }
 
 // grepOne searches one target and reports whether anything matched.
-func grepOne(target grepTarget, expr *regexp.Regexp, flags grepFlags, withNames bool, printer *grepPrinter) (bool, error) {
+func grepOne(target grepTarget, expr *posixRegex, flags grepFlags, withNames bool, printer *grepPrinter) (bool, error) {
 	input, err := target.opener()
 	if err != nil {
 		return false, unreadableOperand{error: operandFailure(target.name, err), silent: flags.noMessages}
@@ -149,7 +148,7 @@ func grepOne(target grepTarget, expr *regexp.Regexp, flags grepFlags, withNames 
 	return matched, errors.Join(err, input.Close())
 }
 
-func grepScan(input io.Reader, expr *regexp.Regexp, flags grepFlags, withNames bool, name string, printer *grepPrinter) (bool, error) {
+func grepScan(input io.Reader, expr *posixRegex, flags grepFlags, withNames bool, name string, printer *grepPrinter) (bool, error) {
 	// A binary file is said to match rather than printed, or under -I read as holding no
 	// match; see grep_binary.go.
 	mode := flags.binaryMode()

@@ -43,6 +43,16 @@ func compileFindPathPattern(pattern string) (*regexp.Regexp, error) {
 	return regexp.Compile(builder.String())
 }
 
+// quoteByte is one byte of a pattern as Go's syntax spells it: an ASCII character quoted where it
+// is a metacharacter, and a byte of a character outside ASCII as it is. QuoteMeta(string(char))
+// made the byte the character of that number, and `中` three Latin-1 letters.
+func quoteByte(char byte) string {
+	if char >= 0x80 {
+		return string([]byte{char})
+	}
+	return regexp.QuoteMeta(string(char))
+}
+
 // findPatternClass copies one bracket expression across, reporting how much of
 // the pattern it consumed. A `!` negation becomes regexp's `^`, and an
 // unterminated bracket is an error rather than a literal, which is what makes

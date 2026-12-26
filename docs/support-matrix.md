@@ -1284,7 +1284,7 @@ first operand when `POSIXLY_CORRECT` is set. The applets busybox reads in order 
 | `expr` | none; every argument is a term | read as a term, so a bad one is a syntax error |
 | `find` | `-name -iname -path -ipath -wholename -regex -type f\|d\|l\|c -size -mtime -atime -ctime -mmin -amin -cmin -newer -anewer -cnewer -newerXY -empty -perm -inum -samefile -links -user -group -uid -gid -executable -prune -quit -print -print0 -printf -ls -exec -ok -delete -maxdepth -mindepth -depth -xdev -follow`, `-H -L -P` before the PATHs, and the operators `-a -o ! -not -and -or ( )`. `-newerXY`, `-anewer`, `-cnewer` and `-ls` are GNU's: X and Y of `a B c m`, Y `t` for a date read as `date -d` reads one, `c` and `B` the creation time; `-ls` the fields `-printf` gives, in GNU's columns | refused **before the walk** |
 | `zgrep`, `zegrep`, `zfgrep` | gzip's zgrep, which busybox has not got: grep's options but `-r`, which is refused as gzip's refuses it, over FILEs whose data, when it begins with gzip's, bzip2's or xz's magic, is read through zcat's decompressor and otherwise as it is, as `gzip -cdf` passes it; standard input as well. A fault in the data names its FILE | refused by name |
-| `grep`, `egrep`, `fgrep` | `-i -n -v -r -R -l -L -c -q -w -x -F -o -s -h -H -E -G -m -A -B -C -e -f -a -I`, and GNU's `--include`, `--exclude` and `--exclude-dir` for what `-r` reads, `--color[=WHEN]`, which colours as GNU's does, `auto` at a terminal only, `--binary-files=TYPE`, and GNU's long name for each letter, `--ignore-case`, `--count`, `--max-count=N`, by any beginning no other shares. A binary file -- a NUL in it -- that matches is said to on stderr, `grep: FILE: binary file matches`, as GNU 3.5 and later say it, rather than printed; `-a` prints it and `-I` reads it as holding no match. busybox has none of these. A pattern is a POSIX basic expression, with GNU's `\+ \? \| \w \s \b \< \>`, unless `-E`, or `-P`, Perl's syntax as RE2 reads it: `\d \w \s \b`, lazy quantifiers, `(?i)` and named groups, with lookaround and a backreference refused by name, status 2, since RE2 has neither. `--line-buffered` is taken: each line is written as it is found anyway. GNU's `-z`/`--null-data` reads and writes lines ended by a NUL, which then makes nothing binary, and `-b`/`--byte-offset` puts each line's offset, or with `-o` each match's, before it, a CRLF counted as the two bytes it is. `egrep` is `grep -E` and `fgrep` is `grep -F`, as in busybox | refused by name, and a backreference in a pattern |
+| `grep`, `egrep`, `fgrep` | `-i -n -v -r -R -l -L -c -q -w -x -F -o -s -h -H -E -G -m -A -B -C -e -f -a -I`, and GNU's `--include`, `--exclude` and `--exclude-dir` for what `-r` reads, `--color[=WHEN]`, which colours as GNU's does, `auto` at a terminal only, `--binary-files=TYPE`, and GNU's long name for each letter, `--ignore-case`, `--count`, `--max-count=N`, by any beginning no other shares. A binary file -- a NUL in it -- that matches is said to on stderr, `grep: FILE: binary file matches`, as GNU 3.5 and later say it, rather than printed; `-a` prints it and `-I` reads it as holding no match. busybox has none of these. A pattern is a POSIX basic expression, with GNU's `\+ \? \| \w \s \b \< \>` and back-references, unless `-E`, or `-P`, Perl's syntax as RE2 reads it: `\d \w \s \b`, lazy quantifiers, `(?i)` and named groups, with lookaround and a backreference refused by name, status 2, since RE2 has neither. `--line-buffered` is taken: each line is written as it is found anyway. GNU's `-z`/`--null-data` reads and writes lines ended by a NUL, which then makes nothing binary, and `-b`/`--byte-offset` puts each line's offset, or with `-o` each match's, before it, a CRLF counted as the two bytes it is. `egrep` is `grep -E` and `fgrep` is `grep -F`, as in busybox | refused by name |
 | `gzip`, `gunzip`, `zcat` | `-c -d -f -k -t -1`..`-9`, and `-` for standard input; zcat's data chooses gzip, bzip2 or xz by its first bytes, as busybox's does. A FILE that is not compressed is said and the next one read, status 1 at the end, as GNU's gzip does; busybox's stops at it | refused by name |
 | `hd`, `hexdump` | `-b -c -d -o -x -C -v -e -f -n -s`, each format added in the order given; `-e`'s units and every conversion busybox's dump takes, `%_a %_A %_c %_p %_u` among them; `hd` is `-C` first | refused by name |
 | `httpd` | `-p -h -a -v`; `-f` accepted, this always runs in the foreground | refused by name |
@@ -1595,12 +1595,20 @@ quietly getting something else.
 
 Two deliberate near-misses worth naming:
 
-- **`grep` reads a basic expression unless `-E`**, through the translation sed
-  uses (sed_regex.go). It read every pattern as extended, so `grep 'a+b'`, `grep
-  'x|y'` and `grep '('` all meant something else and `\(a\)` matched nothing. A
-  backreference inside a pattern is refused by name: Go's regexp is RE2, which has
-  none. `\<` and `\>` are read as `\b`, which is what they are at the edge of a
-  word.
+- **A regular expression is POSIX's, read by one parser** (posix_regex_parse.go)
+  for grep, sed, awk, ed, vi, expr, `find -regex`, `nl -bp` and `[[ =~ ]]`, as
+  regcomp reads one: the leftmost match and the longest of those, back-references,
+  `\<` and `\>` each at its own side of a word. Go's RE2 does the matching, and
+  what it cannot say -- a back-reference, a `\<` with no word written after it --
+  a matcher of this project's, which tries no state twice (posix_regex_match.go).
+  Until 2026-12-27 a basic expression was rewritten for RE2 and an extended one
+  given to it as it was, so `sed -E 's/a|ab/X/'` on `ab` left the b, `s/\</[/g`
+  marked both ends of a word, `grep -E '\<foo\>'` looked for the text `<foo>`,
+  `[\\]` was refused, `a{,3}` was itself, and a back-reference refused by name.
+  Where the references part, busybox-w32 is followed: `grep -E '*x'` is an invalid
+  expression, which GNU's reads with a warning. `\n`, `\t` and `\r` outside a
+  bracket are the characters in grep too, where regcomp has them as letters.
+  `[[:alpha:]]` and `\w` are ASCII's.
 - **`wc -m` counts runes.** GNU said 19 where this says 18 for the same input,
   which is a locale artifact rather than a disagreement: with no locale set a
   character is a byte, and under `LC_ALL=C.UTF-8` GNU says 18 too. Runes are what

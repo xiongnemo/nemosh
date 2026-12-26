@@ -1,7 +1,6 @@
 package applets_test
 
 import (
-	"strings"
 	"testing"
 )
 
@@ -55,20 +54,5 @@ func TestSed_translatesBasicRegularExpressions(t *testing.T) {
 				t.Fatalf("sed %q on %q = %q, want %q", test.script, test.input, stdout, test.want)
 			}
 		})
-	}
-}
-
-// RE2 has no backreferences, so a pattern that uses one cannot be honoured. Refusing by name
-// beats matching `\1` as a literal digit, which is what the old literal search did.
-func TestSed_refusesABackreferenceInThePattern(t *testing.T) {
-	// When
-	_, stderr, err := runSed(t, "aa\n", `s/\(a\)\1/x/`)
-
-	// Then
-	if err == nil {
-		t.Fatal("expected a backreference in the pattern to be refused")
-	}
-	if message := err.Error() + stderr; !strings.Contains(message, "RE2") {
-		t.Fatalf("diagnostic = %q, want it to say why", message)
 	}
 }

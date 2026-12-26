@@ -3,7 +3,6 @@ package runtime
 import (
 	"context"
 	"fmt"
-	"regexp"
 
 	"github.com/xiongnemo/nemosh/internal/applets"
 )
@@ -99,14 +98,7 @@ func (r Runtime) evaluateBinaryCondition(operator string, left, right conditionT
 		if right.hasRegex {
 			source = right.regex
 		}
-		source, err := posixIntervals(source)
-		if err != nil {
-			return false, fmt.Errorf("invalid regular expression: %s", right.text)
-		}
-		if r.noCaseMatch() {
-			source = "(?i)" + source
-		}
-		expression, err := regexp.Compile(source)
+		expression, err := applets.CompileExtendedRegex(source, r.noCaseMatch())
 		if err != nil {
 			return false, fmt.Errorf("invalid regular expression: %s", right.text)
 		}
