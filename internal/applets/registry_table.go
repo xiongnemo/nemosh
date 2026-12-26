@@ -82,6 +82,7 @@ var defaultApplets = [...]appletEntry{
 	{"logname", newLognameApplet},
 	{"ls", newLsApplet},
 	{"lsattr", newLsattrApplet},
+	{"lsof", newLsofApplet},
 	{"lzcat", newLzcatApplet},
 	{"lzma", newLzmaApplet},
 	{"make", newMakeApplet},

@@ -7,6 +7,11 @@ package capability
 type placeholderRow struct{ key, name string }
 
 var valuePlaceholderTableProcps = [...]placeholderRow{
+	{"lsofi", "ADDRESS"},
+	{"lsofs", "TCP:STATE"},
+	{"lsofp", "PID"},
+	{"lsofc", "NAME"},
+	{"lsofu", "USER"},
 	{"nicen", "N"},
 	{"niceadjustment", "N"},
 	{"renicen", "N"},

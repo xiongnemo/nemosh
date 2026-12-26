@@ -12,6 +12,9 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`lsof`** says who has a port or a file: `lsof -i :3000`, `kill $(lsof -t -i:3000)`,
+  `lsof -nP -iTCP -sTCP:LISTEN`, and `lsof FILE`, which names the program that keeps Windows from
+  deleting it. No administrator is needed.
 - **`NAME --version` is answered by every command here**, `ls (nemosh) v1.10.0` and status 0, which is
   how a script asks whether it has GNU's: each but `sed` called it an unknown option.
 - **`date -d` reads every date GNU's reads**: `2020-01-01T00:00:00Z`, `20200101`, `Jan 1 2020`,
