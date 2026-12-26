@@ -67,6 +67,9 @@ type Command struct {
 	// declares an argument type per option; bash-completion hand-writes a
 	// `case $prev in` per command. This is the same knowledge as data.
 	FileShort string
+	// AttachedShort is the options that may have a value and take it only from their own word,
+	// `sed -i.bak` and `date -Iseconds`, so the next word is never theirs.
+	AttachedShort string
 	// ValueLong is the subset of Long that takes the next word as its argument.
 	// `wget --header` is the first here: every long option before it either took
 	// nothing or carried its value after an `=`, which needs no declaring
@@ -77,6 +80,12 @@ type Command struct {
 // TakesValue reports whether the option letter consumes the following word.
 func (c Command) TakesValue(flag rune) bool {
 	return strings.ContainsRune(c.ValueShort, flag)
+}
+
+// EndsWord reports whether what follows the option letter in its word is its value: for one that
+// takes the next word when there is nothing there, and for one that then has none.
+func (c Command) EndsWord(flag rune) bool {
+	return c.TakesValue(flag) || strings.ContainsRune(c.AttachedShort, flag)
 }
 
 // TakesFile reports whether that consumed word is a path.

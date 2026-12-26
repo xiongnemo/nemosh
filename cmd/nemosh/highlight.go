@@ -5,6 +5,7 @@ import (
 
 	"github.com/xiongnemo/nemosh/internal/applets"
 	"github.com/xiongnemo/nemosh/internal/capability"
+	"github.com/xiongnemo/nemosh/internal/proc"
 	"github.com/xiongnemo/nemosh/internal/shell/runtime"
 )
 
@@ -220,6 +221,18 @@ func optionStanding(command, word string) optionVerdict {
 		// End of options, not an option.
 		return notAnOption
 	}
+	if word == "--help" {
+		return optionAccepted
+	}
+	if entry.Short == "" && len(entry.Long) == 0 {
+		// A row that says nothing of options does not say there are none: a builtin's,
+		// whose options nothing here measures, and those that read words of their own, find's
+		// -name and test's -f.
+		return notAnOption
+	}
+	if notALetter(command, word) {
+		return notAnOption
+	}
 	if strings.HasPrefix(word, "--") {
 		name, _, _ := strings.Cut(word[2:], "=")
 		if entry.AcceptsLong(name) {
@@ -230,12 +243,32 @@ func optionStanding(command, word string) optionVerdict {
 	// A short cluster is accepted only if every letter in it is: `ls -al` is two
 	// options and `ls -aZ` is one option and a mistake, so the whole word is
 	// drawn as the mistake.
+	// What follows a letter with a value is the value, `cut -d:` and `sed -i.bak`.
 	for _, flag := range word[1:] {
 		if !entry.AcceptsShort(flag) {
 			return optionUnknown
 		}
+		if entry.EndsWord(flag) {
+			break
+		}
 	}
 	return optionAccepted
+}
+
+// notALetter is a word that begins with a dash and is no cluster of options: a number, `head -5`
+// and `seq -3 3`, chmod's MODE, `chmod -w`, or the signal pkill and killall send, `-KILL`.
+func notALetter(command, word string) bool {
+	if strings.Trim(word[1:], "0123456789.") == "" {
+		return true
+	}
+	switch command {
+	case "chmod":
+		return strings.Trim(word[1:], "rwxXst,+-=ugoa") == ""
+	case "pkill", "killall":
+		_, err := proc.ParseSignal(word[1:])
+		return err == nil
+	}
+	return false
 }
 
 // Where a command begins is asked of runtime.CommandFollows now, and this is the note

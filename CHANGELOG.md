@@ -108,6 +108,11 @@ patch number is the commits since that tag.
   does too, `-K`, which quits on ^C with status 2, `-r` for `-R`, and `-i`, which ignores
   case unless the pattern has a capital. `less -F` with a text that fits writes it without
   taking the screen at all, where it entered and left the alternate screen first.
+- **The prompt drew options that work as mistakes**: `cut -f1`, `head -5`, `sed -i.bak`, `set -e`,
+  `kill -9`, `test -f`, `find -name` and `ls --help` among them. What follows a letter with a value
+  is the value now, and nothing is said of a command whose options are not listed.
+- **`grep --help` left out `-A`, `-B`, `-C`, `-L`, `-e`, `-f` and `-G`, and `sed --help` every
+  option**, and Tab offered none of them. A test now holds the help to every letter an applet takes.
 - **`wget URL` wrote over a file that was there**, without a word. It is left as it is, and wget
   fails with `File exists`, as busybox-w32's does; `-O` still writes over, unless `-nc` is given.
 - **`wget --post-data`, `--post-file`, `-t` and the long names were unknown options.** They are
