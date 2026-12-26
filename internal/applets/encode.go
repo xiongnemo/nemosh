@@ -108,6 +108,10 @@ func newChecksumApplet(name string, newHash func() hash.Hash) Applet {
 // argument, and resolve turns the parsed options into a hash.
 func newChecksumAppletWith(name, valued string, resolve func(appletOptions) (func() hash.Hash, error)) Applet {
 	return simpleApplet{name: name, runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
+		args, gnu, err := checksumLongOptions(args)
+		if err != nil {
+			return err
+		}
 		options, paths, err := parseAppletOptions(ctx, args, "bcstw", valued)
 		if err != nil {
 			return err
@@ -117,13 +121,17 @@ func newChecksumAppletWith(name, valued string, resolve func(appletOptions) (fun
 			return err
 		}
 		if options.has('c') {
-			return checkSums(ctx, name, newHash, paths, stdin, stdout, stderr, options.has('s'), options.has('w'))
+			report := sumReport{silent: options.has('s'), warn: options.has('w'), quiet: gnu.quiet, ignoreMissing: gnu.ignoreMissing}
+			return checkSums(ctx, name, newHash, paths, stdin, stdout, stderr, report)
 		}
 		// -s and -w say how -c reports, and busybox refuses either without it.
 		for _, letter := range []byte{'s', 'w'} {
 			if options.has(letter) {
 				return fmt.Errorf("-%c requires -c", letter)
 			}
+		}
+		if err := gnu.withoutCheck(); err != nil {
+			return err
 		}
 		mark := " "
 		if options.last("bt") == 'b' {

@@ -103,6 +103,11 @@ patch number is the commits since that tag.
   does too, `-K`, which quits on ^C with status 2, `-r` for `-R`, and `-i`, which ignores
   case unless the pattern has a capital. `less -F` with a text that fits writes it without
   taking the screen at all, where it entered and left the alternate screen first.
+- **`sha256sum -c --quiet`, `--status` and `--ignore-missing` were unknown options**, in all
+  the checksum family. They are GNU's, which busybox's has not: `--quiet` leaves out the OK
+  lines, `--ignore-missing` passes over a file that is not there, and a list in which nothing
+  was verified fails with `no file was verified`, as GNU's does. `--check`, `--status`,
+  `--warn`, `--binary` and `--text` are the letters, and `--strict` is what `-c` does anyway.
 - **`ls --sort=WORD`, `ls --time=WORD`, `ls -U` and `stat --printf` were unknown options.** They
   are GNU's, which busybox's have not, with the long names of the letters ls and stat have:
   `ls --sort=size` is `-S`, `--time=ctime` is `-c`, and `stat --printf` is `-c` with its escapes

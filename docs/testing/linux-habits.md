@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 107  |
+| works   | 108  |
 | partial | 10   |
 | refused | 6    |
 | missing | 13   |
@@ -107,6 +107,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `timeout --preserve-status 5 cmd`, `timeout -v 5 cmd`, `timeout --signal=INT 5 cmd` | works | GNU's, which busybox's lacks; until 2026-12-27 unknown options |
 | `sleep infinity`, `cal -3` | works | until 2026-12-27 an invalid number and an unknown option |
 | `md5sum -c`, `sha256sum`, `base64 -d`, `xxd -r`, `od -c`, `strings -n 8` | works | |
+| `sha256sum -c --quiet`, `--status`, `--ignore-missing`, `sha256sum --check` | works | GNU's, which busybox's lacks; until 2026-12-27 unknown options |
 | `wget -qO- URL` | works | |
 | `wget -c`, `wget -o log` | works | the rest asked for with a `Range`, as busybox's; until 2026-12-27 accepted and ignored |
 | `nc -zv HOST PORT` | works | netcat-openbsd's |
