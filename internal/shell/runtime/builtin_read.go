@@ -22,7 +22,7 @@ type contextReader interface {
 // `printf a | read x` leaves x holding `a` and reports failure. A timeout is
 // 128 + SIGALRM, which is 142, the number a script tests for.
 func (r Runtime) read(ctx context.Context, args []string) int {
-	options, err := parseReadOptions(args)
+	options, err := parseReadOptions(args, r.BashMode())
 	if err != nil {
 		return r.refuseReadOptions(err)
 	}
@@ -157,7 +157,8 @@ func (r Runtime) assignReadResult(options readOptions, line readLineResult) int 
 	if len(targets) == 0 {
 		targets = []string{"REPLY"}
 	}
-	for _, name := range targets {
+	for _, target := range targets {
+		name := elementName(target, r.BashMode())
 		switch {
 		case r.isReadonly(name) && r.BashMode():
 			// bash's: `x: readonly variable`, status 1.

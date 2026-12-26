@@ -32,6 +32,7 @@ func (r Runtime) EnterBashMode() {
 	r.mask.set(0o022)
 	// bash's unset takes a caller's local away; see dynamic_unset.go.
 	r.options.localVarUnset = false
+	r.options.patsubReplacement = true
 	r.setBashStartupVariables()
 	// The functions a bash passed on with `export -f`; see export_function.go.
 	r.importFunctions()

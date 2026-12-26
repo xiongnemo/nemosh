@@ -13,7 +13,7 @@ import (
 func TestParameterReplace_ofALiteralSearchesForIt(t *testing.T) {
 	value := strings.Repeat("0", 3000)
 	allocations := testing.AllocsPerRun(5, func() {
-		if got := parameterReplace(value, "//", "0/1", false); got != strings.Repeat("1", 3000) {
+		if got := parameterReplace(value, "//", "0/1", false, false); got != strings.Repeat("1", 3000) {
 			t.Fatalf("${v//0/1} gave %.20q...", got)
 		}
 	})
@@ -42,7 +42,7 @@ func TestParameterReplace_literalAgreesWithThePatternScan(t *testing.T) {
 		operator := []string{"/", "//", "/#", "/%"}[random.IntN(4)]
 		fold := random.IntN(4) == 0
 		want := scannedReplace(value, operator, pattern, replacement, fold)
-		if got := parameterReplace(value, operator, pattern+"/"+replacement, fold); got != want {
+		if got := parameterReplace(value, operator, pattern+"/"+replacement, fold, false); got != want {
 			t.Fatalf("${v%s%s/%s} of %q, fold %v: %q, the scan gives %q", operator, pattern, replacement, value, fold, got, want)
 		}
 	}
@@ -69,5 +69,5 @@ func scannedReplace(value, operator, pattern, replacement string, fold bool) str
 		}
 		return value
 	}
-	return replaceMatches(value, subject, pattern, replacement, operator == "//", characters)
+	return replaceMatches(value, subject, pattern, newPatternReplacement(replacement, false), operator == "//", characters)
 }

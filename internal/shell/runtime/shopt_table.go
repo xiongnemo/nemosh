@@ -123,7 +123,8 @@ var shoptOptions = []shoptOption{
 	acts("nocasematch", func(o *shellOptions) *bool { return &o.noCaseMatch }),
 	fixed("noexpand_translation", false, "there is no message catalog to translate $\"...\" from"),
 	acts("nullglob", func(o *shellOptions) *bool { return &o.nullGlob }),
-	fixed("patsub_replacement", false, "& in a replacement stands for itself, as it does in busybox"),
+	// bash 5.2's, and on in bash mode, as there; & is itself in busybox. See parameter_replace_match.go.
+	acts("patsub_replacement", func(o *shellOptions) *bool { return &o.patsubReplacement }),
 	recorded("progcomp", true, func(o *shellOptions) *bool { return &o.progComp }, noCompletion),
 	recorded("progcomp_alias", false, func(o *shellOptions) *bool { return &o.progCompAlias }, noCompletion),
 	// Off, a prompt is decoded and not expanded, PS0 and ${x@P} too; see prompt_expand.go.

@@ -51,7 +51,8 @@ type readOptions struct {
 // common spelling of the pair, so clustering has to work.
 const optionsTakingValue = "pandNuti"
 
-func parseReadOptions(args []string) (readOptions, error) {
+// elements is whether a name may be an element, `read 'a[1]'`, which bash's may.
+func parseReadOptions(args []string, elements bool) (readOptions, error) {
 	options := readOptions{delimiter: '\n', limit: -1}
 	index := 0
 	for ; index < len(args); index++ {
@@ -87,7 +88,7 @@ func parseReadOptions(args []string) (readOptions, error) {
 		}
 	}
 	options.names = args[index:]
-	if err := options.validate(); err != nil {
+	if err := options.validate(elements); err != nil {
 		return readOptions{}, err
 	}
 	return options, nil
@@ -175,9 +176,9 @@ func (e readUsageError) Error() string {
 // validate checks the names. With -a they are checked and then ignored, as bash 5.3 ignores
 // them, which the line goes to the array instead of: `read -r -a words rest` fills words. It
 // was refused, as bash was said to refuse it; busybox has no -a.
-func (o *readOptions) validate() error {
+func (o *readOptions) validate(elements bool) error {
 	for _, name := range o.names {
-		if !isValidVariableName(name) {
+		if !isValidVariableName(elementName(name, elements)) {
 			return readNameError{name: name}
 		}
 	}
@@ -185,6 +186,17 @@ func (o *readOptions) validate() error {
 		return readNameError{name: o.arrayName, array: true}
 	}
 	return nil
+}
+
+// elementName is the name of the array in `a[1]`, where elements may be named, and otherwise name.
+func elementName(name string, elements bool) string {
+	if !elements {
+		return name
+	}
+	if reference, ok := parseArrayReference(name); ok {
+		return reference.name
+	}
+	return name
 }
 
 // readNameError is a name read cannot assign. Its status is 1 in both references, where an

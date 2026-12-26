@@ -77,7 +77,7 @@ func (r Runtime) expandBracedParameter(ctx context.Context, body string, savedSt
 		if !set {
 			return "", nil
 		}
-		return parameterReplace(value, operator, r.expandReplaceSpec(ctx, word, operator, savedStatus), r.noCaseMatch()), nil
+		return parameterReplace(value, operator, r.expandReplaceSpec(ctx, word, operator, savedStatus), r.noCaseMatch(), r.options.patsubReplacement), nil
 	case "^", "^^", ",", ",,", "~", "~~":
 		return parameterCase(value, operator, r.expandOperand(ctx, word, operandPattern, savedStatus)), nil
 	default:

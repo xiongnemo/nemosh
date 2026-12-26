@@ -635,6 +635,8 @@ Where bash mode follows bash, one place at a time as each is measured:
 | echo -e's escapes | busybox's: `\1` and `\123` octal as well as `\0101`, no `\E` | bash's: octal only with its 0, `\0101`, `\1` left as written, `\E` escape as `\e` is |
 | test and `[` | busybox's: `[ -a / ]` and `[ -z -a ] ]` an unknown operand, 2; `a: bad number`, `x: unknown operand`, `missing ]` | bash 5.3's test.c: by how many arguments, -a and -o between two words their AND and OR, bash's grammar past four, unary -a for -e, -N; `a: integer expected`, `x: unary operator expected`, `y: binary operator expected`, `too many arguments`, `` missing `]' ``, after the shell's prefix |
 | `[[ A -eq B ]]` and the other numeric tests | A and B are numbers, `x+1: bad number` | A and B are arithmetic expressions, `[[ x+1 -eq 3 ]]` |
+| `&` in `${x/pattern/[&]}` | itself; `shopt -s patsub_replacement` makes it the match | the text that matched, bash 5.2's; quoted or after a backslash it is itself |
+| `read 'a[1]'`, `read 'h[key]'` | `a[1]: not a valid variable name` | the element is assigned |
 | `trap` listing a signal | `trap -- 'cmd' INT` | `trap -- 'cmd' SIGINT`, as `trap -p` lists it under both |
 | `unset f` with no variable f | the function f stays | the function f is unset |
 | `x=1 >/no/such/dir/f`, assignments and a redirection that fails | nothing is assigned | x is assigned, status 1 |

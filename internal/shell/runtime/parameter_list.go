@@ -56,7 +56,7 @@ func (r Runtime) expandListOperator(ctx context.Context, body string, savedStatu
 	case "/", "//", "/#", "/%":
 		pattern := r.expandReplaceSpec(ctx, word, operator, savedStatus)
 		return r.joinStar(name, mapList(elements, func(element string) string {
-			return parameterReplace(element, operator, pattern, r.noCaseMatch())
+			return parameterReplace(element, operator, pattern, r.noCaseMatch(), r.options.patsubReplacement)
 		})), true
 	case "^", "^^", ",", ",,", "~", "~~":
 		pattern := r.expandOperand(ctx, word, operandPattern, savedStatus)

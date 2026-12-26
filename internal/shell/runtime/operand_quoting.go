@@ -29,6 +29,8 @@ const (
 	operandValue operandRole = iota
 	operandPattern
 	operandReplacement
+	// operandMatched is a replacement in which & is what matched; see parameter_replace_match.go.
+	operandMatched
 )
 
 // expandOperand expands an operator's word in the role it plays.
@@ -61,7 +63,7 @@ func (r Runtime) expandOperand(ctx context.Context, word string, role operandRol
 			case r.operandQuoted && role == operandValue && strings.IndexByte("$`\"\\\n}", next) < 0:
 				out.WriteString(word[index : index+2])
 			default:
-				out.WriteByte(next)
+				out.WriteString(literalIn(role, word[index+1:index+2]))
 			}
 			index += 2
 		case char == '\'' && !(r.operandQuoted && role == operandValue):
@@ -127,7 +129,11 @@ func (r Runtime) expandReplaceSpec(ctx context.Context, word, operator string, s
 	if cut < 0 {
 		return pattern
 	}
-	return pattern + "/" + r.expandOperand(ctx, word[cut+1:], operandReplacement, savedStatus)
+	role := operandReplacement
+	if r.options.patsubReplacement {
+		role = operandMatched
+	}
+	return pattern + "/" + r.expandOperand(ctx, word[cut+1:], role, savedStatus)
 }
 
 // expandDoubleQuotedText is what the inside of a double-quoted piece becomes: expansions
@@ -154,6 +160,9 @@ func (r Runtime) expandDoubleQuotedText(ctx context.Context, text string, savedS
 // literalIn is quoted text as the role needs it: escaped for a pattern, so it matches
 // itself, and as it is otherwise.
 func literalIn(role operandRole, text string) string {
+	if role == operandMatched {
+		return matchedLiteral(text)
+	}
 	if role != operandPattern {
 		return text
 	}
