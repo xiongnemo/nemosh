@@ -86,6 +86,11 @@ func (f *tailFollower) drain(index int, file *tailFile, next *os.File, buffer []
 		}
 		n, err := file.reader.Read(buffer)
 		if n <= 0 {
+			// A read the context ended -- `timeout 1 tail -f f` -- ends tail as the end does
+			// between reads, saying nothing, as busybox's does; it said `read error`.
+			if err != nil && f.ctx != nil && f.ctx.Err() != nil {
+				return context.Cause(f.ctx)
+			}
 			if err != nil && !errors.Is(err, io.EOF) {
 				fmt.Fprintf(f.stderr, "tail: read error: %s\n", causeText(err))
 			}

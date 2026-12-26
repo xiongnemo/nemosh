@@ -62,6 +62,9 @@ patch number is the commits since that tag.
   tar reads it, from a pipe as well as a file.
 - **`df --output=...` and `df -i` printed the default table first**, and their own under it.
   They print theirs alone, as GNU's df does.
+- **`timeout 1 tail -f f` said `tail: read error: context deadline exceeded`** three times in
+  four, when the timeout came during a read. It ends as it does between reads, saying nothing,
+  as busybox's tail does.
 
 ## v1.9.0 - 2026-12-01
 
