@@ -76,6 +76,9 @@ patch number is the commits since that tag.
 - **`strings -f` and `pidof -o %PPID` were taken and did nothing.** `strings -f` puts the FILE
   before each string, as busybox's does, and `pidof -o %PPID` leaves out the shell that ran it;
   more than one `-o` leaves out each, where only the last counted.
+- **`watch -d` was taken and did nothing, as busybox's is**, while its help said it marked what
+  changed. It shows each character that differs from the run before in reverse video, as GNU's
+  watch does.
 
 ## v1.9.0 - 2026-12-01
 
