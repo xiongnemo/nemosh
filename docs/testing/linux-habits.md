@@ -159,11 +159,11 @@ A name in this table that Windows has runs Windows' program today, with Windows'
 | --- | --- | --- |
 | `make`, `make -C dir`, `make -n`, `make -k`, `make X=1 target` | partial | a make on PATH, GNU's, is what runs; with none, busybox's, POSIX's with `:=`, `ifeq` and `include`, and GNU's functions, pattern rules and `-B` refused; one command at a time |
 | `ping -c 4 HOST`, `-i`, `-W`, `-q`, `-6` | works | iputils'; Windows' still runs as `ping.exe` |
-| `tree -L 2`, `-a`, `-d`, `-I`, `-h` | works | tree(1)'s; Windows' still runs as `tree.com` |
+| `tree -L 2`, `-a`, `-d`, `-I`, `-h`, `-C` | works | tree(1)'s; Windows' still runs as `tree.com` |
 | `hostname -I`, `hostname -f`, `-s`, `-d`, `-i`, `-A` | works | Debian's; Windows' still runs as `hostname.exe` |
 | `netstat -tulpn` | missing | Windows' netstat prints its usage; Debian's answer is `ss` |
 | `ss -tulpn`, `ss -tlnp`, `ss -ant` | works | Recv-Q and Send-Q `-`; `ss -s` refused |
-| `ip a`, `ip r`, `ip -br a`, `ip link`, `ip -4 -o a` | works | to read with; a change refused with the PowerShell for it |
+| `ip a`, `ip r`, `ip -br a`, `ip link`, `ip -4 -o a`, `ip neigh`, `ip -s link`, `ip route get 1.1.1.1` | works | to read with; a change refused with the PowerShell for it |
 | `traceroute`, `dig`, `host` | missing | Windows has `tracert` and `nslookup` |
 | `tar czf a.tgz .`, `cp -a node_modules x`, `find . -type l`, over a tree with junctions in it, pnpm's | works | a junction is a link; until 2026-12-27 tar and zip ended the archive at the first, and `cp -a` left it out |
 | `out=$(sh -c 'server >log 2>&1 &')`, `ssh host 'server >log 2>&1 &'` | works | returns at once; until 2026-12-27 when the server ended |

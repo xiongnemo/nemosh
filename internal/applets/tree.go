@@ -41,13 +41,15 @@ type treeOptions struct {
 	level                                               int
 	ignore, only                                        []string
 	lines                                               treeLines
+	// palette is the colours names are written in, nil for none.
+	palette *lsPalette
 }
 
 const treeLongOptions = "dirsfirst=\x01 noreport=\x02 charset=\x03"
 
 func newTreeApplet() Applet {
 	return simpleApplet{name: "tree", runContext: func(ctx context.Context, args []string, _ io.Reader, stdout, _ io.Writer) error {
-		options, operands, err := parseAppletLongOptions(ctx, args, treeLongOptions, "adfilFpugshDrU\x01\x02", "LIP\x03")
+		options, operands, err := parseAppletLongOptions(ctx, args, treeLongOptions, "adfilFpugshDrUCn\x01\x02", "LIP\x03")
 		if err != nil {
 			return err
 		}
@@ -77,6 +79,7 @@ func newTreeApplet() Applet {
 		if len(operands) == 0 {
 			operands = []string{"."}
 		}
+		settings.palette = treePalette(view, options, stdout)
 		run := &treeRun{options: settings, out: bufio.NewWriter(stdout), umask: processFileModeMask(view), zone: zoneOf(view)}
 		for _, operand := range operands {
 			run.root(view, operand)

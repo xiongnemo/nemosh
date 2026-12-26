@@ -70,7 +70,7 @@ func topCellStyle(key string, row topRow) tcell.Style {
 		return style.Foreground(topLoadColour(row.Rate.CPU))
 	case "mem":
 		return style.Foreground(topLoadColour(row.MemoryShare))
-	case "rss", "private", "commit":
+	case "rss", "virt", "private", "commit":
 		// Cyan for memory figures, as htop draws them: they are numbers you scan down a
 		// column rather than read one of.
 		return style.Foreground(tcell.ColorTeal)

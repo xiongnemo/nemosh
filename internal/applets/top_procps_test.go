@@ -26,6 +26,7 @@ func TestTopArgs_bundlesLettersAndTakesProcpsOptions(t *testing.T) {
 		{[]string{"-o", "-PID"}, func(o topOptions) bool { return o.sort == "pid" && o.direction < 0 }},
 		{[]string{"-o", "+%CPU"}, func(o topOptions) bool { return o.sort == "cpu" && o.direction > 0 }},
 		{[]string{"-o", "RES"}, func(o topOptions) bool { return o.sort == "rss" }},
+		{[]string{"-o", "VIRT"}, func(o topOptions) bool { return o.sort == "virt" }},
 		{[]string{"-o", "TIME+"}, func(o topOptions) bool { return o.sort == "time" }},
 		{[]string{"-o", "pid,cpu"}, func(o topOptions) bool { return len(o.columns) == 2 && o.sort == "cpu" }},
 	} {
@@ -40,7 +41,7 @@ func TestTopArgs_bundlesLettersAndTakesProcpsOptions(t *testing.T) {
 	}{
 		{[]string{"-p", "x"}, "invalid process ID list: x"},
 		{[]string{"-u", ""}, "user name list syntax error"},
-		{[]string{"-o", "VIRT"}, "unknown field: VIRT"},
+		{[]string{"-o", "SHR"}, "unknown field: SHR"},
 		{[]string{"-bn"}, "-n requires a value"},
 		{[]string{"-bZ"}, "unknown option -- Z"},
 	} {

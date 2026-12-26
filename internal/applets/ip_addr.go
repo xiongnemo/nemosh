@@ -66,18 +66,30 @@ func writeIpAddresses(stdout io.Writer, source ipSource, settings ipSettings, de
 			}
 		default:
 			first, link := ipLinkLines(adapter)
+			counted := ""
+			if settings.counts {
+				counters, err := source.counters(adapter.Index)
+				if err != nil {
+					return err
+				}
+				counted = ipCounters(counters)
+			}
 			if settings.oneline {
-				fmt.Fprintf(&out, "%s\\%s\n", first, link)
+				fmt.Fprintf(&out, "%s\\%s", first, link)
+				if counted != "" {
+					out.WriteString("\\" + strings.ReplaceAll(strings.TrimSuffix(counted, "\n"), "\n", "\\"))
+				}
+				out.WriteByte('\n')
 				continue
 			}
 			out.WriteString(first + "\n" + link + "\n")
-			if !addresses {
-				continue
+			if addresses {
+				for _, address := range shown {
+					line, lifetimes := ipAddressLines(adapter, address)
+					out.WriteString(line + "\n" + lifetimes + "\n")
+				}
 			}
-			for _, address := range shown {
-				line, lifetimes := ipAddressLines(adapter, address)
-				out.WriteString(line + "\n" + lifetimes + "\n")
-			}
+			out.WriteString(counted)
 		}
 	}
 	_, err = io.WriteString(stdout, out.String())

@@ -3,6 +3,7 @@ package applets
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/netip"
 	"strings"
 	"testing"
@@ -17,7 +18,8 @@ import (
 // the ones Linux keeps in its main table: an address's own host route, a broadcast, multicast and
 // the loopback's are its local table's. A change is refused with the reason. There was no ip.
 func TestIp_readsAsIproute2Does(t *testing.T) {
-	source := ipSource{interfaces: ipFixtureInterfaces, routes: ipFixtureRoutes}
+	source := ipSource{interfaces: ipFixtureInterfaces, routes: ipFixtureRoutes, counters: ipFixtureCounters,
+		neighbors: ipFixtureNeighbors, routeTo: ipFixtureRouteTo}
 	lifetimes := "       valid_lft forever preferred_lft forever\n"
 	loopback := "1: Loopback Pseudo-Interface 1: <LOOPBACK,UP,LOWER_UP> mtu 4294967295 state UP \n" +
 		"    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00\n"
@@ -55,6 +57,16 @@ func TestIp_readsAsIproute2Does(t *testing.T) {
 		{[]string{"-6", "route", "show"}, "default via fe80::1 dev Ethernet proto ra metric 25 pref medium \n" +
 			"2001:db8::/64 dev Ethernet proto kernel metric 281 pref medium \n" +
 			"fe80::/64 dev Ethernet proto kernel metric 281 pref medium \n"},
+		{[]string{"-s", "link", "show", "Ethernet"}, ethernet + ipFixtureCounted},
+		{[]string{"-s", "-4", "a", "show", "Ethernet"}, ethernet + inet + ipFixtureCounted},
+		{[]string{"neigh"}, "192.168.1.1 dev Ethernet lladdr 52:54:00:00:00:01 router REACHABLE \n" +
+			"192.168.1.9 dev Ethernet FAILED \nfe80::1 dev Ethernet lladdr 52:54:00:00:00:01 router STALE \n"},
+		{[]string{"-4", "n", "show", "dev", "Ethernet"}, "192.168.1.1 lladdr 52:54:00:00:00:01 router REACHABLE \n192.168.1.9 FAILED \n"},
+		{[]string{"neighbour", "show", "to", "192.168.1.0/30"}, "192.168.1.1 dev Ethernet lladdr 52:54:00:00:00:01 router REACHABLE \n"},
+		{[]string{"-br", "-4", "neigh", "show", "192.168.1.1"}, "192.168.1.1                             Ethernet         52:54:00:00:00:01 \n"},
+		{[]string{"route", "get", "1.1.1.1"}, "1.1.1.1 via 192.168.1.1 dev Ethernet src 192.168.1.5 \n    cache \n"},
+		{[]string{"r", "g", "192.168.1.9"}, "192.168.1.9 dev Ethernet src 192.168.1.5 \n    cache \n"},
+		{[]string{"r", "get", "192.168.1.5"}, "local 192.168.1.5 dev Ethernet src 192.168.1.5 \n    cache <local> \n"},
 	} {
 		var stdout bytes.Buffer
 		if err := runIp(context.Background(), test.args, source, &stdout); err != nil || stdout.String() != test.want {
@@ -69,7 +81,9 @@ func TestIp_readsAsIproute2Does(t *testing.T) {
 		{[]string{"addr", "add", "10.0.0.1/24", "dev", "Ethernet"}, "New-NetIPAddress"},
 		{[]string{"route", "del", "default"}, "route"},
 		{[]string{"link", "set", "Ethernet", "down"}, "Disable-NetAdapter"},
-		{[]string{"neigh"}, `Object "neigh" is unknown`},
+		{[]string{"rule"}, `Object "rule" is unknown`}, {[]string{"neigh", "add", "10.0.0.1"}, "New-NetNeighbor"},
+		{[]string{"route", "get"}, "need at least a destination address"}, {[]string{"route", "get", "nonsense"}, "any valid prefix"},
+		{[]string{"route", "get", "10.0.0.1"}, "Network is unreachable"}, {[]string{"neigh", "show", "nonsense"}, "any valid prefix"},
 	} {
 		var stdout bytes.Buffer
 		if err := runIp(context.Background(), test.args, source, &stdout); err == nil || !strings.Contains(err.Error(), test.says) {
@@ -138,4 +152,36 @@ func ipFixtureRoutes(family uint16) ([]netio.Route, error) {
 		route("fe80::5054:ff:fe12:3456/128", "", 7, 256, 2, 1),
 		route("ff00::/8", "", 7, 256, 2, 1),
 	}, nil
+}
+
+const ipFixtureCounted = "    RX:   bytes packets errors dropped  missed   mcast           \n" +
+	"    12345678901    1234      1       2       -      34 \n" +
+	"    TX:   bytes packets errors dropped carrier collsns           \n" +
+	"            567       8      0       0       -       - \n"
+
+func ipFixtureCounters(int) (netio.Counters, error) {
+	return netio.Counters{InBytes: 12345678901, InPackets: 1234, InErrors: 1, InDropped: 2, InMulticast: 34, OutBytes: 567, OutPackets: 8}, nil
+}
+
+// The multicast one and the broadcast are Windows' for every adapter, and Linux's NOARP ones.
+func ipFixtureNeighbors(family uint16) ([]netio.Neighbor, error) {
+	router := []byte{0x52, 0x54, 0, 0, 0, 1}
+	if family == 23 {
+		return []netio.Neighbor{{Address: netip.MustParseAddr("fe80::1"), Index: 7, Hardware: router, State: 4, Router: true},
+			{Address: netip.MustParseAddr("ff02::1"), Index: 7, State: 6}}, nil
+	}
+	return []netio.Neighbor{{Address: netip.MustParseAddr("192.168.1.1"), Index: 7, Hardware: router, State: 5, Router: true},
+		{Address: netip.MustParseAddr("192.168.1.9"), Index: 7, Hardware: make([]byte, 6)},
+		{Address: netip.MustParseAddr("192.168.1.255"), Index: 7, State: 6}, {Address: netip.MustParseAddr("224.0.0.22"), Index: 7, State: 6}}, nil
+}
+
+func ipFixtureRouteTo(destination netip.Addr) (netio.Route, netip.Addr, error) {
+	own := netip.MustParseAddr("192.168.1.5")
+	switch {
+	case destination.String() == "1.1.1.1":
+		return netio.Route{Index: 7, NextHop: netip.MustParseAddr("192.168.1.1")}, own, nil
+	case netip.MustParsePrefix("192.168.1.0/24").Contains(destination):
+		return netio.Route{Index: 7}, own, nil
+	}
+	return netio.Route{}, netip.Addr{}, errors.New("there is no way there")
 }

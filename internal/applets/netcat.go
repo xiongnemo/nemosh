@@ -2,6 +2,7 @@ package applets
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"time"
@@ -20,9 +21,12 @@ const netcatDialTimeout = 30 * time.Second
 
 func newNcApplet() Applet {
 	return simpleApplet{name: "nc", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
-		options, operands, err := parseAppletOptions(ctx, args, "lzv", "pw")
+		options, operands, err := parseAppletOptions(ctx, args, "lzve", "pw")
 		if err != nil {
 			return err
+		}
+		if options.has('e') {
+			return errors.New("-e is refused: a program run on a connection is a remote shell. sshd is Windows' own for that")
 		}
 		timeout := netcatDialTimeout
 		if options.has('w') {

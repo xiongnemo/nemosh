@@ -156,6 +156,8 @@ func procpsSortField(value string) (string, int, bool, bool) {
 		return "pri", direction, true, true
 	case "S":
 		return "state", direction, true, true
+	case "VIRT":
+		return "virt", direction, true, true
 	case "RES":
 		return "rss", direction, true, true
 	case "TIME", "TIME+":

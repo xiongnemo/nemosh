@@ -149,6 +149,12 @@ var topColumns = []topColumn{
 		Less: func(a, b topRow) bool { return a.Process.WorkingSet < b.Process.WorkingSet },
 	},
 	{
+		Key: "virt", Header: "VIRT",
+		Description: "Address space the process has reserved, used or not: a 64-bit program may reserve terabytes and use none", Width: 5, ProcessOnly: true, Right: true,
+		Cell: func(r topRow) string { return topBytes(r.Process.Virtual) },
+		Less: func(a, b topRow) bool { return a.Process.Virtual < b.Process.Virtual },
+	},
+	{
 		Key: "private", Header: "PRIV",
 		Description: "Private working set: physical memory not shared with anything. This is what Task Manager calls Memory", Width: 5, ProcessOnly: true, Right: true,
 		Cell: func(r topRow) string { return topBytes(r.Process.PrivateWorkingSet) },

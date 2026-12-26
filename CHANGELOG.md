@@ -12,6 +12,8 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`ip` reads neighbours, counters and the way to an address**: `ip neigh`, `ip -s link`, `ip route get 1.1.1.1`.
+  `tree` has colours, `-C` and by `LS_COLORS`; `top` a `VIRT` column; and `nc -e` says why it is refused.
 - **`ar` changes an archive**: `ar r` adds and replaces, `q`, `d` and `u` are GNU's, and a long name is
   written. `ar rcs lib.a x.o` runs the compiler's own `ar`, which makes the index a linker wants.
 - **What busybox's applets take and these refused**: `cal -j`, `find -type p` (and `-type d,f`, GNU's),

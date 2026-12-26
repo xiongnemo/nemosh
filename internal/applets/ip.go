@@ -5,34 +5,39 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/netip"
 	"strings"
 
 	"github.com/xiongnemo/nemosh/internal/netio"
 )
 
-// ip, iproute2's, to read with: `ip a`, `ip -br a`, `ip link`, `ip r`, with -4, -6, -br and -o,
-// and `show dev NAME`. busybox-w32 has no ip. What it prints is iproute2's, field by field (see
+// ip, iproute2's, to read with: `ip a`, `ip -br a`, `ip link`, `ip r`, `ip neigh` and `ip route get`,
+// with -4, -6, -br, -o and -s, and `show dev NAME`. busybox-w32 has no ip. What it prints is iproute2's, field by field (see
 // ip_addr.go and ip_route.go), from what Windows' IP Helper says: the adapters by
 // GetAdaptersAddresses, under the names Windows shows -- Ethernet, Wi-Fi -- and the routes by
 // GetIpForwardTable2. A change, `ip addr add`, `ip link set`, `ip route add` and the like, is
 // refused with the PowerShell command that makes it, as an administrator; an object other than
-// addr, link and route is refused by name.
+// addr, link, route and neigh is refused by name.
 
 // ipSource is what ip asks, which a test answers for itself.
 type ipSource struct {
 	interfaces func() ([]netio.Interface, error)
 	routes     func(family uint16) ([]netio.Route, error)
+	counters   func(index int) (netio.Counters, error)
+	neighbors  func(family uint16) ([]netio.Neighbor, error)
+	routeTo    func(destination netip.Addr) (netio.Route, netip.Addr, error)
 }
 
-// ipSettings are the options before the object: the family, 4 or 6 or 0 for both, -br and -o.
+// ipSettings are the options before the object: the family, 4 or 6 or 0 for both, -br, -o and -s.
 type ipSettings struct {
-	family         int
-	brief, oneline bool
+	family                 int
+	brief, oneline, counts bool
 }
 
 func newIpApplet() Applet {
 	return simpleApplet{name: "ip", runContext: func(ctx context.Context, args []string, _ io.Reader, stdout, _ io.Writer) error {
-		return runIp(ctx, args, ipSource{interfaces: netio.Interfaces, routes: netio.Routes}, stdout)
+		return runIp(ctx, args, ipSource{interfaces: netio.Interfaces, routes: netio.Routes,
+			counters: netio.CountersOf, neighbors: netio.Neighbors, routeTo: netio.RouteTo}, stdout)
 	}}
 }
 
@@ -49,21 +54,29 @@ func runIp(_ context.Context, args []string, source ipSource, stdout io.Writer) 
 			settings.brief = true
 		case ipMatches(option, "oneline"):
 			settings.oneline = true
+		case ipMatches(option, "statistics") || ipMatches(option, "stats"):
+			settings.counts = true
 		default:
 			return fmt.Errorf(`option "%s" is unknown, try "ip -help".`, args[0])
 		}
 		args = args[1:]
 	}
 	if len(args) == 0 {
-		return errors.New("Usage: ip [ OPTIONS ] OBJECT { COMMAND | help }, OBJECT being address, link or route here")
+		return errors.New("Usage: ip [ OPTIONS ] OBJECT { COMMAND | help }, OBJECT being address, link, route or neigh here")
 	}
 	object, rest := args[0], args[1:]
 	command := "show"
 	if len(rest) > 0 {
 		command, rest = rest[0], rest[1:]
 	}
+	if ipMatches(object, "route") && ipMatches(command, "get") {
+		return writeIpRouteTo(stdout, source, rest)
+	}
 	if !ipMatches(command, "show") && !ipMatches(command, "list") && command != "lst" {
 		return ipRefusal(object, command)
+	}
+	if ipMatches(object, "neighbor") || ipMatches(object, "neighbour") {
+		return writeIpNeighbors(stdout, source, settings, rest)
 	}
 	device := ""
 	for index := 0; index < len(rest); index++ {
@@ -80,7 +93,7 @@ func runIp(_ context.Context, args []string, source ipSource, stdout io.Writer) 
 	case ipMatches(object, "route"):
 		return writeIpRoutes(stdout, source, settings, device)
 	}
-	return fmt.Errorf(`Object "%s" is unknown here; this ip reads address, link and route`, object)
+	return fmt.Errorf(`Object "%s" is unknown here; this ip reads address, link, route and neigh`, object)
 }
 
 // ipMatches is iproute2's matches(): word is the name, or the start of it.
@@ -102,6 +115,8 @@ func ipRefusal(object, command string) error {
 			return errors.New("ip changes nothing here: an adapter is Disable-NetAdapter's, Enable-NetAdapter's or Set-NetIPInterface's, as an administrator")
 		case ipMatches(object, "route"):
 			return errors.New("ip changes nothing here: a route is New-NetRoute's or Remove-NetRoute's, as an administrator")
+		case ipMatches(object, "neighbor") || ipMatches(object, "neighbour"):
+			return errors.New("ip changes nothing here: a neighbour is New-NetNeighbor's or Remove-NetNeighbor's, as an administrator")
 		}
 	}
 	return fmt.Errorf(`Command "%s" is unknown, try "ip %s help".`, command, object)

@@ -32,11 +32,13 @@ func (r *treeRun) write(level int, host, display, name string, info os.FileInfo)
 	if fields := r.fields(host, info); fields != "" {
 		line.WriteString("[" + fields[1:] + "]  ")
 	}
-	line.WriteString(name)
+	line.WriteString(r.painted(name, host, info))
 	isDir := info.IsDir()
 	if isSymbolicLink(info) {
 		if target, err := os.Readlink(host); err == nil {
-			line.WriteString(" -> " + strings.ReplaceAll(target, `\`, "/"))
+			target = strings.ReplaceAll(target, `\`, "/")
+			followed, _ := os.Stat(host)
+			line.WriteString(" -> " + r.painted(target, host, followed))
 		}
 		isDir = isDirectory(host)
 		if target, err := os.Stat(host); err == nil && r.options.classify {
