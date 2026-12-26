@@ -860,6 +860,15 @@ and selected. A continuation prompt is not marked. `NEMOSH_SHELL_INTEGRATION=nev
 none, and `always` writes them in any terminal. busybox writes none; it is this shell's, as a
 prompt written to send them would be. A PS1 that already sends its own marks wants `never`.
 
+### Tab: descriptions and a menu
+
+Tab says beside each candidate what it is -- an option's gloss from the command's help, a command's
+first line, a variable's value -- and a second Tab opens a menu under the line, zsh's and fish's:
+Tab, Shift-Tab and the arrows go through it, Enter keeps the one chosen and runs nothing, another
+key keeps it and is itself, and `^G`, `^C`, Escape or Backspace put back what was typed. readline's
+`menu-complete` and `menu-complete-backward` are functions `bind` can put on a key, the second on
+Shift-Tab already, where bash has it on none. `docs/design/completion.md` has the rest.
+
 ### Programmable completion
 
 **`complete`, `compopt` and `compgen` are bash's**, busybox having no programmable

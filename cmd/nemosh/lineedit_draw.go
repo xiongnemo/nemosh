@@ -60,6 +60,9 @@ func (e *lineEditor) redraw(prompt string) {
 	fmt.Fprint(e.screen, out.String())
 	e.drawn = columns
 	e.drawnRows = targetRow
+	if e.menu != nil {
+		e.drawMenu(endRow-targetRow, targetRow+1, targetColumn)
+	}
 }
 
 // cursorPosition is where the terminal cursor belongs: how many rows below the
@@ -105,6 +108,10 @@ func lastPromptLine(prompt string) string {
 // only what they share, and are listed: taking the user as far as the choice
 // actually is, without choosing for them.
 func (e *lineEditor) complete(prompt string) {
+	if e.opensMenu() {
+		e.openMenu(prompt, 0)
+		return
+	}
 	if e.plain {
 		e.completePlain(prompt)
 		return
@@ -132,14 +139,17 @@ func (e *lineEditor) complete(prompt string) {
 
 	var matches []string
 	var areOptions bool
+	var about func(string) string
 	operand := !e.completesCommandName(prefix)
 	switch {
 	case operand:
-		matches, areOptions = e.completeOperandWord(prefix, stem)
+		if matches, areOptions = e.completeOperandWord(prefix, stem); areOptions {
+			about = e.aboutOption(prefix)
+		}
 	case namesAProgramByPath(stem):
 		matches = completeProgramPath(e.paths(), stem)
 	default:
-		matches = completeCommand(stem, e.commands.candidates())
+		matches, about = completeCommand(stem, e.commands.candidates()), e.aboutCommand
 	}
 	// Only a path is rewritten, and only on the way in. An option begins with a
 	// dash because that is what an option is, so prefixing it would turn
@@ -168,16 +178,19 @@ func (e *lineEditor) complete(prompt string) {
 		fmt.Fprint(e.screen, "\a")
 		return
 	}
-	if len(matches) == 1 {
-		e.replaceWord(typed, insert(matches[0]))
-		if !strings.HasSuffix(matches[0], "/") {
-			// A finished name closes the quote it was typed in, as bash closes it; a
-			// directory leaves it open, so the next Tab goes on inside it.
-			if quote != 0 {
-				e.buffer.insert(quote)
-			}
-			e.buffer.insert(' ')
+	// A finished name closes the quote it was typed in, as bash closes it; a directory leaves
+	// it open, so the next Tab goes on inside it.
+	after := func(chosen string) string {
+		switch {
+		case strings.HasSuffix(chosen, "/"):
+			return ""
+		case quote != 0:
+			return string(quote) + " "
 		}
+		return " "
+	}
+	if len(matches) == 1 {
+		e.replaceWord(typed, insert(matches[0])+after(matches[0]))
 		return
 	}
 	// Not "longer than the stem". Every match matches the stem, so the shared
@@ -187,10 +200,11 @@ func (e *lineEditor) complete(prompt string) {
 	// "replace match prefix to allow for altered case" (libbb/lineedit.c:1531).
 	if shared := longestSharedPrefix(matches); shared != stem {
 		e.replaceWord(typed, insert(shared))
+		typed = insert(shared)
 	}
 	// Listed unescaped: the backslashes are how the shell reads the name, not
 	// how the name is spelled, and a column of them is harder to read.
-	e.listCandidates(matches, prompt)
+	e.offer(completionOffer{matches: matches, typed: typed, about: about, insert: insert, after: after}, prompt)
 }
 
 // replaceWord swaps the word under the cursor for the completion.
@@ -203,46 +217,19 @@ func (e *lineEditor) replaceWord(word, replacement string) {
 	}
 }
 
-// listCandidates prints the choices above a fresh prompt, which is what a user
-// expects a second Tab to show. The column layout is in complete_listing.go.
-//
-// A listing that would fill the screen asks first, which is bash's behaviour and
-// for bash's reason: command completion reaches PATH, so `w` has a hundred and
-// eighteen answers here and a bare Tab has two thousand. Printing those without
-// asking scrolls the session away; refusing outright takes the decision from
-// someone who may well want to look. Asking is the only one of the three that
-// does neither.
-func (e *lineEditor) listCandidates(matches []string, prompt string) {
-	sortCandidates(matches)
-	e.listCandidatesAsGiven(matches, prompt)
-}
-
-// listCandidatesAsGiven lists the choices in the order they come in, which -o nosort asks for.
-func (e *lineEditor) listCandidatesAsGiven(matches []string, prompt string) {
-	listing, rows := layoutCandidates(matches, e.columnsOrDefault())
-	fmt.Fprintln(e.screen)
-	if rows > listedRowLimit && !e.confirmLongListing(len(matches)) {
-		fmt.Fprint(e.screen, prompt)
-		e.resetDrawState()
-		return
-	}
-	fmt.Fprint(e.screen, listing)
-	fmt.Fprint(e.screen, prompt)
-	e.resetDrawState()
-}
-
 // confirmLongListing asks before filling the screen, and reports the answer.
 //
 // The key is read from the same stream the editor is already reading, which is
 // safe here because this runs inside the key loop rather than beside it. Anything
 // other than y is no, and a stream that has ended is no -- a question nobody can
-// answer must not print two thousand lines.
-func (e *lineEditor) confirmLongListing(count int) bool {
+// answer must not print two thousand lines. A Tab there asks for the menu, which shows as many
+// as fit.
+func (e *lineEditor) confirmLongListing(count int) (listed, menu bool) {
 	fmt.Fprintf(e.screen, "Display all %d possibilities? (y or n) ", count)
 	answer, err := e.nextKey()
 	fmt.Fprintln(e.screen)
 	if err != nil {
-		return false
+		return false, false
 	}
-	return answer.kind == keyRune && (answer.value == 'y' || answer.value == 'Y')
+	return answer.kind == keyRune && (answer.value == 'y' || answer.value == 'Y'), answer.kind == keyTab
 }

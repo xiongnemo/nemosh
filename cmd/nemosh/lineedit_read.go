@@ -71,8 +71,14 @@ func (e *lineEditor) completePlain(prompt string) {
 	default:
 		if shared := longestSharedPrefix(matches); shared != stem {
 			e.replaceWord(stem, shared)
+			stem = shared
 		}
-		e.listCandidates(matches, prompt)
+		e.offer(completionOffer{matches: matches, typed: stem, insert: func(name string) string { return name }, after: func(name string) string {
+			if strings.HasSuffix(name, "/") {
+				return ""
+			}
+			return " "
+		}}, prompt)
 	}
 }
 

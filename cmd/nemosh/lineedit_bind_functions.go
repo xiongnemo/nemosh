@@ -75,6 +75,10 @@ func functionKey(name, pressed string) (key, bool) {
 		return key{kind: keyClearScreen}, true
 	case "complete":
 		return key{kind: keyTab}, true
+	case "menu-complete":
+		return key{kind: keyMenuComplete}, true
+	case "menu-complete-backward":
+		return key{kind: keyBackTab}, true
 	case "delete-char":
 		return key{kind: keyDelete}, true
 	case "downcase-word":

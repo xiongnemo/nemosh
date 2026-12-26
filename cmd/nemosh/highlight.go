@@ -39,6 +39,9 @@ type palette struct {
 	unknownOption  []string
 	editingWord    []string
 	suggestion     []string
+	// description is what is said beside a completion, and chosen the menu's candidate.
+	description []string
+	chosen      []string
 }
 
 func defaultPalette() palette {
@@ -56,6 +59,8 @@ func defaultPalette() palette {
 		unknownOption: []string{"33"}, // yellow: unknown here is a guess, not a verdict
 		editingWord:   []string{"4"},  // underline, and combined with whatever colour applies
 		suggestion:    []string{"90"}, // bright black
+		description:   []string{"90"},
+		chosen:        []string{"7"}, // reverse
 	}
 }
 

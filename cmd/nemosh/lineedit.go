@@ -130,6 +130,12 @@ type lineEditor struct {
 	// plain is a line that is no command, read -e's, and Tab's then a file's name; see
 	// lineedit_read.go.
 	plain bool
+	// offered is what the last Tab listed, menu the menu a second opens on it, and menuNow that a
+	// menu is wanted with no listing first; height is the screen's rows. See complete_menu.go.
+	offered *completionOffer
+	menu    *completionMenu
+	menuNow bool
+	height  func() int
 }
 
 // defaultTerminalColumns is used when the terminal will not say. Eighty is the
@@ -197,6 +203,7 @@ func (e *lineEditor) readLine(ctx context.Context, prompt string) (string, error
 	e.lastArg = lastArgument{}
 	e.undo = lineUndo{}
 	e.vi = viState{on: e.vi.on}
+	e.offered, e.menu = nil, nil
 	e.resetDrawState()
 	fmt.Fprint(e.screen, prompt)
 	if e.start != "" {
@@ -251,6 +258,13 @@ func (e *lineEditor) readLine(ctx context.Context, prompt string) (string, error
 				e.redraw(prompt)
 				continue
 			}
+		}
+		if e.menu != nil && e.menuKey(prompt, key) {
+			e.redraw(prompt)
+			continue
+		}
+		if key.kind != keyTab && key.kind != keyMenuComplete && key.kind != keyBackTab {
+			e.offered = nil
 		}
 		// What the key before began ends here unless this one goes on with it; see beforeKey.
 		killing, before := e.beforeKey(key)
@@ -335,6 +349,10 @@ func (e *lineEditor) readLine(ctx context.Context, prompt string) (string, error
 			e.searchHistoryByPrefix(-1)
 		case keyTab:
 			e.complete(prompt)
+		case keyMenuComplete:
+			e.menuComplete(prompt, false)
+		case keyBackTab:
+			e.menuComplete(prompt, true)
 		case keyClearScreen:
 			fmt.Fprint(e.screen, "\033[H\033[J")
 			e.resetDrawState()

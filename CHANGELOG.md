@@ -12,6 +12,9 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **Tab says what each candidate is, and a second Tab opens a menu.** `tar -<Tab>` lists the options
+  with what they do, `$HO<Tab>` the variables with their values; Tab again goes through them under the
+  line, with Shift-Tab and the arrows, Enter to keep one and Escape to go back.
 - **`vi` has vim's text objects**, `ciw`, `di(`, `ya"`, `dap` and their like, after an operator or in
   visual mode.
 - **`vi` has vim's macros, blocks, `:g` and mappings**: `qa ... q` and `@a`, `^V` (or `^Q`, where the

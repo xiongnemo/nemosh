@@ -30,7 +30,7 @@ func (e *lineEditor) nextTypedKey() (key, error) {
 			e.afterCarriageReturn = false
 		}
 		decode := decodeKey
-		if e.vi.on {
+		if e.vi.on || e.menu != nil {
 			decode = decodeViKey
 		}
 		// What bind bound is read before the editor's own keys; see lineedit_bind.go.
@@ -38,8 +38,8 @@ func (e *lineEditor) nextTypedKey() (key, error) {
 		if done {
 			return bound, nil
 		}
-		// An Escape nothing follows soon is the key itself, in vi mode.
-		if !wait && e.vi.on && len(e.pending) == 1 && e.pending[0] == 0x1b && (e.inputWaiting == nil || !e.inputWaiting(escapeWait)) {
+		// An Escape nothing follows soon is the key itself, in vi mode and in the completion menu.
+		if !wait && (e.vi.on || e.menu != nil) && len(e.pending) == 1 && e.pending[0] == 0x1b && (e.inputWaiting == nil || !e.inputWaiting(escapeWait)) {
 			e.pending = e.pending[:0]
 			return key{kind: keyEscape}, nil
 		}

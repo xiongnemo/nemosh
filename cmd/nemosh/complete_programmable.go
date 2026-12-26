@@ -60,8 +60,24 @@ func (e *lineEditor) completeProgrammatically(answer runtime.ProgrammableComplet
 	// for Windows' bash. Nothing shared leaves the word as it is.
 	if shared := longestSharedPrefix(matches); shared != "" && shared != typed && (len(shared) > len(typed) || !strings.HasPrefix(typed, shared)) {
 		e.replaceWord(typed, insert(shared))
+		typed = insert(shared)
 	}
-	e.listCandidatesAsGiven(matches, prompt)
+	names, abouts := make([]string, len(matches)), map[string]string{}
+	for index, match := range matches {
+		name, about := aboutPrinted(match)
+		names[index], abouts[name] = name, about
+	}
+	e.offerAsGiven(completionOffer{matches: names, typed: typed, insert: insert,
+		about: func(name string) string { return abouts[name] },
+		after: func(name string) string {
+			switch {
+			case options["filenames"] && strings.HasSuffix(name, "/"), options["nospace"]:
+				return ""
+			case options["filenames"] && e.namesDirectory(name):
+				return "/"
+			}
+			return " "
+		}}, prompt)
 	return true
 }
 

@@ -31,6 +31,8 @@ var readlineActions = [...]struct{ name, keys string }{
 	{"history-search-forward", `\e[6~`},
 	{"kill-line", `\C-k`},
 	{"kill-word", `\ed`},
+	{"menu-complete", ""},
+	{"menu-complete-backward", `\e[Z`},
 	{"next-history", `\C-n \e[B`},
 	{"previous-history", `\C-p \e[A`},
 	{"redraw-current-line", ""},

@@ -56,14 +56,24 @@ func (e *lineEditor) completeVariable(prompt string) bool {
 		}
 		e.replaceWord(word[dollar:], completed+e.afterVariable(names[0], open))
 	default:
+		typed := word[dollar:]
 		if shared := longestSharedPrefix(names); shared != stem {
-			e.replaceWord(word[dollar:], spell(shared))
+			e.replaceWord(typed, spell(shared))
+			typed = spell(shared)
 		}
 		listed := make([]string, len(names))
 		for index, name := range names {
 			listed[index] = "$" + name
 		}
-		e.listCandidates(listed, prompt)
+		e.offer(completionOffer{matches: listed, typed: typed, about: e.aboutVariable,
+			insert: func(name string) string { return spell(name[1:]) },
+			after: func(name string) string {
+				closing := ""
+				if braced {
+					closing = "}"
+				}
+				return closing + e.afterVariable(name[1:], open)
+			}}, prompt)
 	}
 	return true
 }

@@ -259,6 +259,8 @@ func decodeEscapeSequence(buffer []byte) (key, int) {
 		return key{kind: keyHome}, 3
 	case 'F':
 		return key{kind: keyEnd}, 3
+	case 'Z':
+		return key{kind: keyBackTab}, 3
 	}
 	if buffer[1] != '[' {
 		return decodeParameterised(buffer)

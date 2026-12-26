@@ -224,11 +224,12 @@ Each of these was listed here as not done, and each is now:
   (`./dep<TAB>`) completes to what could run; and the word after `sudo`, `env`,
   `xargs` and the other wrappers is completed as a command.
 
+- **A menu, and descriptions** (2026-12-27): see the next section but one.
+
 ## Not done
 
-- **A menu**, cycling through the candidates with Tab or Shift-Tab rather than
-  listing them.
-- **Descriptions** beside candidates, which the TOML specs could carry.
+- **Descriptions in the TOML specs**, which would say of `git`'s and `curl`'s
+  options what is said of this shell's own.
 - **Dynamic candidates from a spec**: adb serials, package names.
 
 ## Listing on the first Tab
@@ -248,6 +249,28 @@ case that has no visible result to give: no candidates at all. That is the case
 silence genuinely cannot express -- an empty directory and a broken Tab look
 identical without it, which is exactly how a defect that made every argument
 uncompletable went unnoticed.
+
+## Descriptions, and the menu a second Tab opens
+
+A first Tab says beside each candidate what it is, when there is something to say
+and the list still fits its fifteen rows: an option's gloss from its command's
+`--help`, so the two cannot disagree, `--all` said as `-a` is; a builtin's or an
+applet's first line; a variable's value; and what cobra's bash scripts print in
+parentheses. A list too long for that is the names alone, in columns.
+
+A second Tab, with nothing typed between, opens a menu, which zsh and fish have and
+bash and busybox have not. It is drawn under the line and the listing above is taken
+back, so the candidates are on the screen once. The one chosen is in the line
+already, in reverse in the menu, with what it is on the menu's last row. Tab and the
+arrows go on, Shift-Tab back; Enter keeps it and runs nothing; any other key keeps it
+and is then itself; and `^G`, `^C`, Escape and Backspace put back what was typed. Ten
+rows of it are shown at most, the part about the one chosen. Shift-Tab with no menu
+open opens it at the last candidate.
+
+The one chosen is marked by reverse video alone, so without colour there is no menu:
+a second Tab lists again, and Shift-Tab goes through the candidates in the line with
+nothing drawn, which is readline's `menu-complete`. `bind 'TAB: menu-complete'`, as a
+`.bashrc` may have it, opens the menu at the first Tab.
 
 ## Inline suggestion
 
