@@ -20,7 +20,7 @@ package capability
 var commands = []Command{
 	{Name: "base64", Short: "diw", ValueShort: "w", Operand: AnyPath},
 	{Name: "basename", Short: "as", ValueShort: "s", Operand: AnyPath},
-	{Name: "cat", Short: "Abentuv", Operand: AnyPath},
+	{Name: "cat", Short: "Abentuvs", Long: []string{"number", "number-nonblank", "show-all", "show-nonprinting", "squeeze-blank"}, Operand: AnyPath},
 	{Name: "chmod", Short: "Rcvf", Operand: AnyPath},
 	{Name: "clear", Operand: AnyPath},
 	{Name: "cmp", Short: "sln", ValueShort: "n", Long: []string{"bytes", "quiet", "silent", "verbose"}, ValueLong: []string{"bytes"}, Operand: AnyPath},
@@ -61,7 +61,7 @@ var commands = []Command{
 	{Name: "ln", Short: "sfnbSvT", ValueShort: "S", Operand: AnyPath},
 	{Name: "ls", Short: "aAlhC1xtSUrRdFpgnisQqcuXvLHkwT", ValueShort: "wT", Long: []string{"color", "full-time", "group-directories-first", "time-style", "sort", "time", "all", "almost-all", "reverse", "human-readable", "recursive", "directory", "classify", "inode", "size", "numeric-uid-gid", "dereference", "dereference-command-line", "quote-name", "hide-control-chars"}, ValueLong: []string{"time-style", "sort", "time"}, Operand: AnyPath},
 	{Name: "mkdir", Short: "mpv", ValueShort: "m", Long: []string{"mode", "parents", "verbose"}, ValueLong: []string{"mode"}, Operand: Directory},
-	{Name: "mktemp", Short: "dqu", Operand: AnyPath},
+	{Name: "mktemp", Short: "dqutp", ValueShort: "p", Long: []string{"directory", "dry-run", "quiet", "suffix", "tmpdir"}, ValueLong: []string{"suffix"}, Operand: AnyPath},
 	{Name: "mv", Short: "finTtvu", ValueShort: "t", Operand: AnyPath},
 	{Name: "nohup", Operand: AnyPath},
 	{Name: "nl", Short: "bivswp", ValueShort: "bivsw", Long: []string{"body-numbering", "line-increment", "number-separator", "starting-line-number", "number-width", "no-renumber"}, ValueLong: []string{"body-numbering", "line-increment", "number-separator", "starting-line-number", "number-width"}, Operand: AnyPath},

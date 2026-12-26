@@ -71,9 +71,10 @@ func newCatApplet() Applet     { return catApplet{} }
 func (catApplet) Name() string { return "cat" }
 func (catApplet) Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	ctx = withOperandReporter(ctx, "cat", stderr)
-	// busybox's letters, -u taken and ignored as it is there; see cat_print.go. One it does not
-	// have is refused by name instead of being opened as a file and reported missing.
-	options, paths, err := parseAppletOptions(ctx, args, "etvAnbu", "")
+	// busybox's letters, -u taken and ignored as it is there, and GNU's -s and long names; see
+	// cat_print.go. One it does not have is refused by name instead of being opened as a file and
+	// reported missing.
+	options, paths, err := parseAppletLongOptions(ctx, args, catLongNames, "etvAnbus", "")
 	if err != nil {
 		return err
 	}

@@ -194,6 +194,26 @@ func longOptionLetter(names string, given string) (byte, error) {
 	return found, nil
 }
 
+// uniqueLongName is the one of names that given names whole or is alone in beginning with, as
+// getopt_long reads a long option, or "" for none; a prefix two of them share is ambiguous. It is
+// for an applet whose long options are not all a letter's: one only a long name has, or one
+// whose value is optional, which the next word is never taken for.
+func uniqueLongName(names []string, given string) (string, error) {
+	found := ""
+	for _, name := range names {
+		switch {
+		case name == given:
+			return name, nil
+		case given == "" || !strings.HasPrefix(name, given):
+		case found != "":
+			return "", ambiguousOption(given)
+		default:
+			found = name
+		}
+	}
+	return found, nil
+}
+
 // longOptionNamed is the letter of the long option named whole, or 0 for none.
 func longOptionNamed(names string, given string) byte {
 	for rest := names; rest != ""; {

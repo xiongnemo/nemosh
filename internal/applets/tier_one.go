@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // The rest of the everyday commands a clean Windows machine does not have.
@@ -64,14 +65,22 @@ func newWhoamiApplet() Applet {
 // they were before.
 func newMktempApplet() Applet {
 	return simpleApplet{name: "mktemp", runContext: func(ctx context.Context, args []string, _ io.Reader, stdout, _ io.Writer) error {
-		options, operands, err := parseAppletOptions(ctx, args, "dqut", "p")
+		args, suffix, err := mktempLongOptions(args)
+		if err != nil {
+			return err
+		}
+		options, operands, err := parseAppletLongOptions(ctx, args, "directory=d dry-run=u quiet=q", "dqut", "p")
 		if err != nil {
 			return err
 		}
 		if len(operands) > 1 {
 			return fmt.Errorf("extra operand '%s'", operands[1])
 		}
-		created, err := runMktemp(ctx, options, operands)
+		// GNU refuses this whatever -q says, as it refuses a suffix with a directory in it.
+		if suffix != nil && len(operands) > 0 && !strings.HasSuffix(operands[0], "X") {
+			return fmt.Errorf("with --suffix, template '%s' must end in X", operands[0])
+		}
+		created, err := runMktemp(ctx, options, operands, suffix)
 		if err != nil {
 			// -q asks for the status without the diagnostic, which is what a script
 			// testing `mktemp ... || fallback` wants.
@@ -87,12 +96,12 @@ func newMktempApplet() Applet {
 
 // runMktemp resolves where the name goes and makes it. See mktemp.go for the four rules this
 // gets right that the previous one did not.
-func runMktemp(ctx context.Context, options appletOptions, operands []string) (string, error) {
+func runMktemp(ctx context.Context, options appletOptions, operands []string, suffix *string) (string, error) {
 	template := "tmp.XXXXXX"
 	if len(operands) > 0 {
 		template = operands[0]
 	}
-	spec, err := parseTemporaryTemplate(template)
+	spec, err := parseTemporaryTemplate(template, suffix)
 	if err != nil {
 		return "", err
 	}

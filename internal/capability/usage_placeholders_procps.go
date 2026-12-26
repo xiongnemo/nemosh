@@ -107,4 +107,6 @@ var valuePlaceholderTableProcps = [...]placeholderRow{
 	{"xargsmax-chars", "BYTES"},
 	{"xargsmax-procs", "COUNT"},
 	{"xargsarg-file", "FILE"},
+	{"mktempp", "DIR"},
+	{"mktempsuffix", "SUFFIX"},
 }

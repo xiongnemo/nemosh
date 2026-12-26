@@ -60,7 +60,7 @@ func usageTextBuiltins() map[string]Usage {
 		"shift":     {Summary: "Move the positional parameters down by N, one by default.", Operands: "[N]"},
 		"shopt":     {Summary: "Set or list bash's optional behaviours.", Operands: "[-pqsu] [-o] [NAME]...", Notes: []string{"Every bash name is known; those that cannot act here say so."}},
 		"time":      {Summary: "Run a command and say how long it took.", Operands: "[-p] COMMAND [ARG]..."},
-		"timeout":   {Summary: "Run a command and end it if it runs too long.", Operands: "[-s SIGNAL] SECONDS COMMAND [ARG]..."},
+		"timeout":   {Summary: "Run a command and end it if it runs too long.", Operands: "[-v] [-s SIGNAL] [-k SECONDS] SECONDS COMMAND [ARG]...", Notes: []string{"The status is 124 once the time is up, 137 for -s KILL, and the command's own otherwise.", "GNU's long options are taken: --signal and --kill-after for -s and -k, --verbose for -v, which says on stderr which signal was sent, and --preserve-status, after which a timed-out command answers 128 and the signal. --foreground describes what timeout does anyway: the command alone is ended, and keeps the console."}},
 		"times":     {Summary: "Print the time this shell and its children have used."},
 		"title":     {Summary: "Set the console's title to TEXT, or print it.", Operands: "[TEXT]", Notes: []string{"Only the first operand is the title, as busybox-w32 takes it, and an option is text too. On Windows only."}},
 		"trap":      {Summary: "Run a command when a signal arrives or the shell exits.", Operands: "[-lp] [[ACTION] SIGNAL...]", Notes: []string{"An empty ACTION ignores the signal, and `-` puts it back. EXIT, ERR, DEBUG and RETURN are taken as bash takes them."}},

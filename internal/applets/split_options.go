@@ -36,7 +36,7 @@ func splitLongOptions(args []string) ([]string, splitGNU, error) {
 			continue
 		}
 		given, value, attached := strings.Cut(arg[2:], "=")
-		name, err := splitLongName(given)
+		name, err := uniqueLongName(splitLongOptionNames[:], given)
 		switch {
 		case err != nil:
 			return nil, gnu, err
@@ -70,21 +70,6 @@ func splitLongOptions(args []string) ([]string, splitGNU, error) {
 		}
 	}
 	return words, gnu, nil
-}
-
-func splitLongName(given string) (string, error) {
-	found := ""
-	for _, name := range splitLongOptionNames {
-		switch {
-		case name == given:
-			return name, nil
-		case given != "" && strings.HasPrefix(name, given) && found != "":
-			return "", ambiguousOption(given)
-		case given != "" && strings.HasPrefix(name, given):
-			found = name
-		}
-	}
-	return found, nil
 }
 
 // splitStart is FROM, which must be digits of the suffix's own, without its leading zeros.

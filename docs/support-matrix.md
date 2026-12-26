@@ -247,6 +247,20 @@ cancellation, and an external command in the job, launched with
 
 `kill` does not claim the job, so a later `wait %N` still finds it.
 
+### `timeout`
+
+A builtin, so that `timeout 5 cmd` is busybox's applet (`coreutils/timeout.c`) and not
+System32's timeout.exe, a different program. `timeout [-s SIG] [-k SECS] SECS PROG` runs PROG,
+a function or a builtin too, and ends it as Ctrl-C ends one; the status is 124 once the time
+is up, 137 for KILL, and PROG's own when it finishes first. A bad option, signal or duration
+is 125, as busybox answers on Windows.
+
+GNU's options, which busybox's has not, are taken too: `--preserve-status` answers 128 and the
+signal once the time is up, as GNU's does on Linux; `-v` and `--verbose` write
+`timeout: sending signal TERM to command 'PROG'` to stderr; `--signal` and `--kill-after` are
+`-s` and `-k`, a long name by any unique beginning; and `--foreground` is taken as describing
+what happens anyway, PROG keeping the console and PROG alone being ended.
+
 ### Elevation
 
 A program whose manifest demands administrator — `WinSAT`, `bcdedit`, `sfc` —
@@ -1229,7 +1243,7 @@ first operand when `POSIXLY_CORRECT` is set. The applets busybox reads in order 
 | `basename` | `-a -s`, and the `basename PATH [SUFFIX]` form, a third operand refused | refused by name |
 | `bzip2`, `bunzip2`, `bzcat` | `-c -d -f -k -t -1`..`-9`, and `-` for standard input; bzip2 compresses at 9 unless a level says otherwise, as busybox's does, through dsnet/compress, the standard library having only a reader | refused by name |
 | `xz`, `unxz`, `xzcat`, `lzma`, `unlzma`, `lzcat` | `-c -d -f -k -t`, and `-` for standard input; **decompress only**, as busybox's: `xz` and `lzma` without `-d` say so and exit 1. A stream cut short is `corrupted data` and an lzma header that will not read `bad lzma header`, busybox's words; data that is not xz at all is `invalid magic`, where busybox's xzcat writes nothing and exits 0. Through ulikunitz/xz | refused by name |
-| `cat` | `-n -b -v -e -t -A`, `-u` taken and ignored | refused by name |
+| `cat` | `-n -b -v -e -t -A`, `-u` taken and ignored, and GNU's `-s`, which prints a run of empty lines as one, across files, a line ending in CR not being empty; GNU's long names, `--number`, `--number-nonblank`, `--show-all`, `--show-nonprinting` and `--squeeze-blank` | refused by name |
 | `chmod` | `-R -c -v -f`; octal and symbolic modes, `u+x,go-w`, and options after the operands unless `POSIXLY_CORRECT` is set. On Windows only the owner's write bit is kept, as the read-only attribute | read as the MODE, as busybox reads `-w`, so `-Z` is an invalid mode |
 | `clear` | none; it writes `ESC[H ESC[J`, as busybox-w32's does, and Ctrl-L at the prompt writes the same | refused by name |
 | `cmp` | `-s -l -n`, `--bytes --quiet --silent --verbose`, FILE2 stdin when it is not given, and SKIP1 SKIP2 with K M G; `a b differ: byte 5, line 2` on stdout, and `cmp: EOF on FILE` on stderr, as busybox's editors/cmp.c has them; 0 the same, 1 different, 2 trouble | refused by name |
@@ -1280,7 +1294,7 @@ first operand when `POSIXLY_CORRECT` is set. The applets busybox reads in order 
 | `ls` | busybox-w32's: `-1AaCxdgLHRFplinshrSXvctuQqk`, `-w N` (0 for no limit), `-T N`, `--full-time`, `--group-directories-first`, `--color[=always\|never\|auto]` in busybox's three colours, or with `LS_COLORS` set in GNU's way, by type and by suffix (`tw`, `ow`, `st`, `su`, `sg`, `ca` taken and not applied, Windows having none of those bits), and GNU's `--time-style=full-iso\|long-iso\|iso\|locale\|+FORMAT`, a newline in FORMAT parting the format of an old file from that of a recent one, and GNU's `--sort=none\|time\|size\|extension\|version`, `--time=atime\|ctime\|birth\|mtime` and their kin, `-U`, and the long names of the letters, `--all`, `--reverse`, `--human-readable` and the rest; of `-C -x -l` the last wins, columns are as wide as busybox's, `total` counts blocks, and a directory's links on Windows are two and its subdirectories. The mode column is made up as `stat`'s is, busybox-w32's: read and write for everyone less the umask's group and other write, and run for a directory or a program. A file Windows calls hidden is left out of a directory's listing as a name with a dot is, busybox-w32's way, Explorer's and dir's: `-a` and `-A` list it, and `-aa` and `-AA` list it unless it is a system file too; a file named is listed whatever it is | refused by name |
 | `micro` | `-H -R`; one file at a time | refused by name |
 | `mkdir` | `-m -p -v` and their long forms; `-v` names each directory made, a parent with its slash | refused by name |
-| `mktemp` | `-d -q -u`, and an `XXXXXX` template | refused by name |
+| `mktemp` | `-d -q -u -t -p DIR`, and a template of at least three X's, text after the last X kept as its suffix, as GNU keeps it; GNU's `--suffix=SUFFIX`, refused with a directory in it or after a template not ending in X whatever `-q` says, `--tmpdir[=DIR]`, `--directory`, `--dry-run` and `--quiet` | refused by name |
 | `mv` | `-f -i -n -T -t -v` and busybox's long forms, and GNU's `-u`/`--update`, which moves only over an older file or where there is none and says nothing of one it leaves, `-v` or not; of `-f -i -n` the last wins, and a read-only destination is replaced as busybox-w32 replaces one. Across volumes each file is copied by CopyFile2 with its alternate data streams, attributes and time, what a rename keeps, and Ctrl-C ends the copy | refused by name |
 | `nano` | `-H -R`, and `+LINE`, `+LINE,COLUMN` or `+,COLUMN` before the file, as nano's; one file at a time | refused by name, and `+/STRING` |
 | `nc` | `-l -p -w`, and netcat-openbsd's `-z`, whether each PORT or range LOW-HIGH takes a connection, nothing sent, status 0 when any does, and `-v`, said on stderr in openbsd's words; `-e` **refused by name** | refused by name |

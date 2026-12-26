@@ -17,13 +17,24 @@ import (
 //
 // The count runs across the operands, so `cat -n a b` numbers one document. It numbered with a
 // scanner, which failed on a line past 64K.
+//
+// -s is GNU's, which busybox's cat has not: an empty line after another is left out, across the
+// operands too, and is not numbered. Empty is a newline alone, as GNU reads it, so a CRLF line
+// is not empty; under -n and -b alone, which read in text mode, it is.
 type catPrinter struct {
 	visible, ends, tabs bool
 	number, nonBlank    bool
+	squeeze             bool
 	line                int
 	// lineStart is catv's eol_seen: whether the next byte begins a line, across the operands.
 	lineStart bool
+	// atLine and lastBlank are -s's: whether the next byte begins a line, and whether the line
+	// before was empty.
+	atLine, lastBlank bool
 }
+
+// catLongNames is GNU cat's long names of the letters cat has.
+const catLongNames = "number=n number-nonblank=b show-all=A show-nonprinting=v squeeze-blank=s"
 
 func newCatPrinter(options appletOptions) *catPrinter {
 	all := options.has('A')
@@ -33,6 +44,8 @@ func newCatPrinter(options appletOptions) *catPrinter {
 		tabs:     all || options.has('t'),
 		number:   options.has('n') || options.has('b'),
 		nonBlank: options.has('b'),
+		squeeze:  options.has('s'),
+		atLine:   true,
 	}
 	printer.lineStart = printer.number
 	return printer
@@ -44,9 +57,22 @@ func (p *catPrinter) copy(ctx context.Context, stdout io.Writer, input io.Reader
 		return p.copyVisible(ctx, stdout, input)
 	case p.number:
 		return p.copyNumbered(ctx, stdout, input)
+	case p.squeeze:
+		return p.copyVisible(ctx, stdout, input)
 	}
 	_, err := copyWithContext(ctx, stdout, input)
 	return err
+}
+
+// squeezed is whether -s leaves c out: the newline of an empty line after another.
+func (p *catPrinter) squeezed(c byte) bool {
+	empty := p.atLine && c == '\n'
+	drop := empty && p.lastBlank
+	if p.atLine {
+		p.lastBlank = empty
+	}
+	p.atLine = c == '\n'
+	return drop
 }
 
 // copyNumbered is print_numbered_lines: each line, and a newline after it even when the last had
@@ -62,12 +88,16 @@ func (p *catPrinter) copyNumbered(ctx context.Context, stdout io.Writer, input i
 			if strings.HasSuffix(line, "\n") {
 				text = strings.TrimSuffix(line[:len(line)-1], "\r")
 			}
-			if !p.nonBlank || text != "" {
-				p.line++
-				fmt.Fprintf(writer, "%6d\t", p.line)
+			squeezed := p.squeeze && text == "" && p.lastBlank
+			p.lastBlank = text == ""
+			if !squeezed {
+				if !p.nonBlank || text != "" {
+					p.line++
+					fmt.Fprintf(writer, "%6d\t", p.line)
+				}
+				writer.WriteString(text)
+				writer.WriteString("\n")
 			}
-			writer.WriteString(text)
-			writer.WriteString("\n")
 		}
 		if err == io.EOF {
 			return writer.Flush()
@@ -91,11 +121,18 @@ func (p *catPrinter) copyVisible(ctx context.Context, stdout io.Writer, input io
 		if err != nil {
 			return joinFlush(writer, err)
 		}
+		if p.squeeze && p.squeezed(c) {
+			continue
+		}
 		if p.lineStart && !(p.nonBlank && c == '\n') {
 			p.line++
 			fmt.Fprintf(writer, "%6d  ", p.line)
 		}
 		p.lineStart = p.number && c == '\n'
+		if !p.visible {
+			writer.WriteByte(c)
+			continue
+		}
 		p.writeVisible(writer, c)
 	}
 }

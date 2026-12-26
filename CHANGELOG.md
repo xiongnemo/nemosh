@@ -89,6 +89,13 @@ patch number is the commits since that tag.
   `split -n 4`, `l/4`, `r/4` and `K/4` split as coreutils 9.7 does. `-d` and `-x` name the pieces
   with digits, from `--numeric-suffixes=FROM`, widening past x89 to x9000. `-e`,
   `--additional-suffix` and the long names of both are taken too.
+- **`mktemp --suffix`, `cat -s` and `timeout --preserve-status` and `-v` were unknown options.**
+  They are GNU's, which busybox's have not. `mktemp --suffix=.txt` ends the name after its X's,
+  and text after the last X of a template is kept as GNU keeps it, where it was refused;
+  `--tmpdir[=DIR]` and the other long names are taken. `cat -s` prints a run of empty lines as
+  one, across files. timeout's `--preserve-status` answers 128 and the signal once the time is
+  up, `-v` says on stderr which signal was sent, and `--signal`, `--kill-after` and
+  `--foreground` are taken, the last describing what timeout here does anyway.
 - **`ls --sort=WORD`, `ls --time=WORD`, `ls -U` and `stat --printf` were unknown options.** They
   are GNU's, which busybox's have not, with the long names of the letters ls and stat have:
   `ls --sort=size` is `-S`, `--time=ctime` is `-c`, and `stat --printf` is `-c` with its escapes

@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 103  |
+| works   | 105  |
 | partial | 10   |
 | refused | 6    |
 | missing | 13   |
@@ -103,6 +103,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `which -a NAME` | works | every match, the one that runs first (bd3ce6a7) |
 | `time`, `timeout 5`, `timeout -s KILL`, `sleep 1m`, `seq -w`, `yes`, `tee -a` | works | |
 | `seq -f '%03g' 10`, `seq -f 'file%g.txt' 3`, `seq --separator=, 5` | works | GNU's, which busybox's lacks; until 2026-12-27 an unknown option |
+| `timeout --preserve-status 5 cmd`, `timeout -v 5 cmd`, `timeout --signal=INT 5 cmd` | works | GNU's, which busybox's lacks; until 2026-12-27 unknown options |
 | `md5sum -c`, `sha256sum`, `base64 -d`, `xxd -r`, `od -c`, `strings -n 8` | works | |
 | `wget -qO- URL` | works | |
 | `wget -c`, `wget -o log` | works | the rest asked for with a `Range`, as busybox's; until 2026-12-27 accepted and ignored |
@@ -111,6 +112,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `id -un`, `groups`, `whoami`, `uname -a`, `uname -r`, `nproc`, `arch` | works | |
 | `rev`, `tac`, `shuf -n`, `split -l`, `comm -12`, `join`, `paste -sd+`, `fold -w`, `expand`, `iconv`, `truncate -s 0`, `mktemp -d`, `install -D`, `readlink -f`, `basename -s`, `dirname` | works | |
 | `split -n 4 big`, `split -n l/4`, `split -n r/4`, `split -d -l 1000`, `split --additional-suffix=.csv` | works | GNU's, as coreutils 9.7 splits; until 2026-12-27 unknown options |
+| `mktemp --suffix=.json`, `mktemp tmp.XXXXXX.txt`, `mktemp --tmpdir`; `cat -s` | works | GNU's, which busybox's lacks; until 2026-12-27 an unknown option, a template refused, and `-s` unknown |
 | `realpath --relative-to=DIR` | works | GNU's options |
 
 ## Names that are another program here, or nothing
