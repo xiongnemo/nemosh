@@ -159,6 +159,25 @@ func diffKind(info os.FileInfo) string {
 	return ""
 }
 
+// diffExcluded is the patterns of -x, and of each line of -X's files.
+func diffExcluded(ctx context.Context, options appletOptions, stdin io.Reader) ([]string, error) {
+	excluded := options.all('x')
+	for _, path := range options.all('X') {
+		err := eachTextInput(ctx, []string{path}, stdin, func(reader io.Reader) error {
+			return eachLine(reader, func(line, _ string) error {
+				if line = strings.TrimRight(line, " \t\r"); line != "" {
+					excluded = append(excluded, line)
+				}
+				return nil
+			})
+		})
+		if err != nil {
+			return nil, ExitStatusMessage(2, err)
+		}
+	}
+	return excluded, nil
+}
+
 // diffListing is the names of what is under a directory, slash-separated. Without -r a
 // directory under it is a name; with -r it is gone into, but not where the other side has no
 // directory of the name and -N is not given, which is a difference said nowhere.
@@ -172,6 +191,9 @@ func (r diffRequest) diffListing(root, other string, differ *bool) []string {
 		}
 		for _, entry := range entries {
 			name := entry.Name()
+			if matchesAnyGlob(r.excluded, name) {
+				continue
+			}
 			if relative != "" {
 				name = relative + "/" + name
 			}

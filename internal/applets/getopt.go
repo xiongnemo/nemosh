@@ -51,59 +51,37 @@ type getoptRequest struct {
 	quiet        bool
 	silentOutput bool
 	unquoted     bool
-	allowSingle  bool
-	versionTest  bool
-	parameters   []string
+	// csh is -s csh, whose quotes do not keep a ! or a blank as they are.
+	csh         bool
+	allowSingle bool
+	versionTest bool
+	parameters  []string
 }
 
 func parseGetoptRequest(args []string) (getoptRequest, error) {
-	request := getoptRequest{name: "getopt"}
-	sawShort := false
-	index := 0
-	for ; index < len(args); index++ {
-		argument := args[index]
-		if argument == "--" {
-			index++
-			break
-		}
-		if len(argument) < 2 || argument[0] != '-' {
-			break
-		}
-		value, consumed, err := getoptOptionValue(args, index, argument)
-		if err != nil {
-			return request, err
-		}
-		index += consumed
-		switch {
-		case argument == "-o" || strings.HasPrefix(argument, "-o") || argument == "--options":
-			request.shortOptions, sawShort = value, true
-		case argument == "-l" || argument == "--long" || argument == "--longoptions":
-			request.longOptions = append(request.longOptions, strings.Split(value, ",")...)
-		case argument == "-n" || argument == "--name":
-			request.name = value
-		case argument == "-s" || argument == "--shell":
-			if value != "sh" && value != "bash" {
-				// csh quoting is a different language and this shell is not it.
-				return request, fmt.Errorf("only the sh and bash quoting conventions are supported, not %s", value)
-			}
-		case argument == "-q" || argument == "--quiet":
-			request.quiet = true
-		case argument == "-Q" || argument == "--quiet-output":
-			request.silentOutput = true
-		case argument == "-u" || argument == "--unquoted":
-			request.unquoted = true
-		case argument == "-a" || argument == "--alternative":
-			request.allowSingle = true
-		case argument == "-T" || argument == "--test":
-			request.versionTest = true
-		default:
-			return request, unknownOption(argument)
-		}
+	options, rest, err := parseAppletLongOptionsInOrder(args, longNames("getopt"), "qQuaT", "olns")
+	if err != nil {
+		return getoptRequest{}, err
 	}
-	rest := args[index:]
-	if !sawShort {
-		// The old form: the first operand is the option string. This is why `getopt ab:
-		// -a` works without a -o.
+	request := getoptRequest{name: "getopt", shortOptions: options.value('o'), quiet: options.has('q'), silentOutput: options.has('Q'),
+		unquoted: options.has('u'), allowSingle: options.has('a'), versionTest: options.has('T')}
+	if options.has('n') {
+		request.name = options.value('n')
+	}
+	for _, list := range options.all('l') {
+		request.longOptions = append(request.longOptions, strings.FieldsFunc(list, func(char rune) bool {
+			return char == ',' || char == ' ' || char == '\t' || char == '\n'
+		})...)
+	}
+	switch shell := options.value('s'); shell {
+	case "", "sh", "bash":
+	case "csh", "tcsh":
+		request.csh = true
+	default:
+		return request, fmt.Errorf("unknown shell after -s: %s", shell)
+	}
+	if !options.has('o') {
+		// The first operand is the option string. This is why `getopt ab: -a` works without a -o.
 		if len(rest) == 0 {
 			if request.versionTest {
 				return request, nil
@@ -111,37 +89,16 @@ func parseGetoptRequest(args []string) (getoptRequest, error) {
 			return request, missingOperand()
 		}
 		request.shortOptions, rest = rest[0], rest[1:]
-		// The old form does not quote. That is not an oversight in the references: a
-		// script written for the original getopt splits the output on blanks itself, and
-		// quoting would hand it a word with quotes still in it.
-		request.unquoted = true
+		// The old form, an option string before anything else, does not quote. That is not an
+		// oversight in the references: a script written for the original getopt splits the output
+		// on blanks itself, and quoting would hand it a word with quotes still in it.
+		request.unquoted = request.unquoted || args[0] == request.shortOptions
 	}
 	// A leading `+` or `-` in the option string is POSIXLY_CORRECT / in-order scanning,
 	// neither of which changes what this prints.
 	request.shortOptions = strings.TrimLeft(request.shortOptions, "+-")
 	request.parameters = rest
 	return request, nil
-}
-
-// getoptOptionValue answers the value for an option that takes one, joined or separate.
-func getoptOptionValue(args []string, index int, argument string) (string, int, error) {
-	takesValue := map[string]bool{
-		"-o": true, "-l": true, "-n": true, "-s": true,
-		"--options": true, "--long": true, "--longoptions": true, "--name": true, "--shell": true,
-	}
-	if name, value, joined := strings.Cut(argument, "="); joined && takesValue[name] {
-		return value, 0, nil
-	}
-	if len(argument) > 2 && argument[1] == 'o' && argument[0] == '-' {
-		return argument[2:], 0, nil
-	}
-	if !takesValue[argument] {
-		return "", 0, nil
-	}
-	if index+1 >= len(args) {
-		return "", 0, fmt.Errorf("option requires an argument -- %s", strings.TrimLeft(argument, "-"))
-	}
-	return args[index+1], 1, nil
 }
 
 // canonicalise is the work: rewrite the parameters into one option per word, then `--`,
@@ -272,5 +229,18 @@ func (r getoptRequest) quote(word string) string {
 	if r.unquoted {
 		return word
 	}
-	return "'" + strings.ReplaceAll(word, "'", `'\''`) + "'"
+	var quoted strings.Builder
+	quoted.WriteByte('\'')
+	for index := range len(word) {
+		switch c := word[index]; {
+		case r.csh && c == '\n':
+			quoted.WriteString(`\n`)
+		case c == '\'' || r.csh && (c == '!' || isCSpace(c)):
+			quoted.WriteString(`'\` + string([]byte{c}) + `'`)
+		default:
+			quoted.WriteByte(c)
+		}
+	}
+	quoted.WriteByte('\'')
+	return quoted.String()
 }

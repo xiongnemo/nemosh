@@ -75,7 +75,26 @@ func (h *httpdHandler) serveConn(conn netio.Conn) {
 	if h.verbose {
 		fmt.Fprintf(h.log, "%s %s %s\n", conn.RemoteAddr(), request.method, request.path)
 	}
+	if h.config != nil && !h.config.admits(conn.RemoteAddr()) {
+		h.refuse(out, 403, "forbidden", request.method == "HEAD")
+		return
+	}
 	h.serve(out, request)
+}
+
+// refuse is an error's answer: the configuration's page for it, or its words.
+func (h *httpdHandler) refuse(out io.Writer, status int, reason string, head bool) {
+	if h.config != nil {
+		if page := h.config.errorPage(h.root, status); page != "" {
+			if body, err := os.ReadFile(page); err == nil {
+				if writeHTTPHead(out, status, []string{"Content-Type: text/html; charset=utf-8", "Content-Length: " + strconv.Itoa(len(body))}) == nil && !head {
+					_, _ = out.Write(body)
+				}
+				return
+			}
+		}
+	}
+	writeHTTPError(out, status, reason, head)
 }
 
 // deadlineWriter gives each write of an answer a minute.
@@ -94,17 +113,26 @@ func (h *httpdHandler) serve(out io.Writer, request httpRequest) {
 		writeHTTPError(out, 405, "only GET and HEAD are served", false)
 		return
 	}
+	if h.config != nil && !h.permits(request) {
+		body := "unauthorized\n"
+		fields := []string{`WWW-Authenticate: Basic realm="` + strings.ReplaceAll(h.config.realm, `"`, "'") + `"`,
+			"Content-Type: text/plain; charset=utf-8", "Content-Length: " + strconv.Itoa(len(body))}
+		if writeHTTPHead(out, 401, fields) == nil && !head {
+			_, _ = io.WriteString(out, body)
+		}
+		return
+	}
 	target, err := h.resolve(request.path)
 	if err != nil {
 		// The reason is logged and not returned: telling a caller *why* their traversal failed
 		// maps out the filesystem for them.
 		fmt.Fprintf(h.log, "httpd: refusing %q: %v\n", request.path, err)
-		writeHTTPError(out, 404, "not found", head)
+		h.refuse(out, 404, "not found", head)
 		return
 	}
 	info, err := os.Stat(target)
 	if err != nil {
-		writeHTTPError(out, 404, "not found", head)
+		h.refuse(out, 404, "not found", head)
 		return
 	}
 	if info.IsDir() {
@@ -127,7 +155,7 @@ func (h *httpdHandler) serveFile(out io.Writer, request httpRequest, target stri
 		return
 	}
 	size := info.Size()
-	fields := []string{"Content-Type: " + contentType(target, file), "Last-Modified: " + modified.Format(httpTimeFormat), "Accept-Ranges: bytes"}
+	fields := []string{"Content-Type: " + h.contentType(target, file), "Last-Modified: " + modified.Format(httpTimeFormat), "Accept-Ranges: bytes"}
 	status, first, length := 200, int64(0), size
 	if span, asked, satisfiable := parseRange(request.rangeHeader, size); asked && !satisfiable {
 		writeHTTPHead(out, 416, []string{"Content-Range: bytes */" + strconv.FormatInt(size, 10), "Content-Length: 0"})
@@ -143,6 +171,16 @@ func (h *httpdHandler) serveFile(out io.Writer, request httpRequest, target stri
 	if _, err := file.Seek(first, io.SeekStart); err == nil {
 		_, _ = io.CopyN(out, file, length)
 	}
+}
+
+// contentType is what the configuration says of the name's end, or contentType's answer.
+func (h *httpdHandler) contentType(name string, file *os.File) string {
+	if h.config != nil {
+		if known := h.config.types[strings.ToLower(filepath.Ext(name))]; known != "" {
+			return known
+		}
+	}
+	return contentType(name, file)
 }
 
 // contentType is the type the name's extension has, or what the first bytes look like: text if
@@ -163,7 +201,8 @@ func contentType(name string, file *os.File) string {
 var httpStatusText = [...]struct {
 	code int
 	text string
-}{{200, "OK"}, {206, "Partial Content"}, {304, "Not Modified"}, {400, "Bad Request"}, {404, "Not Found"},
+}{{200, "OK"}, {206, "Partial Content"}, {304, "Not Modified"}, {400, "Bad Request"}, {401, "Unauthorized"},
+	{403, "Forbidden"}, {404, "Not Found"},
 	{405, "Method Not Allowed"}, {414, "URI Too Long"}, {416, "Requested Range Not Satisfiable"},
 	{431, "Request Header Fields Too Large"}}
 

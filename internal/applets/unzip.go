@@ -20,7 +20,7 @@ import (
 // `  inflating:` lines on standard output, -l's table and -v's.
 
 func newUnzipApplet() Applet {
-	return simpleApplet{name: "unzip", runContext: func(ctx context.Context, args []string, _ io.Reader, stdout, stderr io.Writer) error {
+	return simpleApplet{name: "unzip", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		request, name, err := unzipArgs(args)
 		if err != nil {
 			return err
@@ -30,7 +30,7 @@ func newUnzipApplet() Applet {
 			// reader must be able to seek.
 			return fmt.Errorf("an archive operand is required; zip cannot be read from a pipe")
 		}
-		request.view = ProcessViewFromContext(ctx)
+		request.view, request.stdin = ProcessViewFromContext(ctx), stdin
 		file, shown, err := unzipOpen(request.view, name)
 		if err != nil {
 			return err
@@ -74,6 +74,9 @@ type unzipRequest struct {
 	// view is the shell unzip runs in, whose umask what it extracts is made through.
 	view  ProcessView
 	links *archiveLinks
+	// stdin is where a question about a file that is there is answered, and root where files go.
+	stdin io.Reader
+	root  string
 }
 
 // unzipArgs reads unzip's arguments as busybox's getopt string "-d:lnotpqxjvK" has them: an
@@ -195,7 +198,7 @@ func (r unzipRequest) header(stdout io.Writer, name string) {
 	}
 }
 
-func (r unzipRequest) run(archive *zip.Reader, root string, stdout, stderr io.Writer) error {
+func (r *unzipRequest) run(archive *zip.Reader, root string, stdout, stderr io.Writer) error {
 	var selected []*zip.File
 	for _, entry := range archive.File {
 		if !fnmatchAny(r.exclude, entry.Name) && (len(r.wanted) == 0 || fnmatchAny(r.wanted, entry.Name)) {

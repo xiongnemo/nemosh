@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -32,7 +34,7 @@ func (m manApplet) Run(ctx context.Context, args []string, _ io.Reader, stdout, 
 	name := m.name
 	flags := ""
 	if name == "man" {
-		flags = "kf"
+		flags = "kfaw"
 	}
 	options, operands, err := parseAppletOptions(ctx, args, flags, "")
 	if err != nil {
@@ -59,7 +61,15 @@ func (m manApplet) Run(ctx context.Context, args []string, _ io.Reader, stdout, 
 		case !found:
 			return ExitStatusMessage(16, fmt.Errorf("No manual entry for %s", page))
 		}
+		if options.has('w') {
+			// Where the page is: this program holds them all.
+			text = manLocation(ProcessViewFromContext(ctx)) + "\n"
+		}
 		pages.WriteString(text)
+	}
+	if options.has('w') {
+		_, err = io.WriteString(stdout, pages.String())
+		return err
 	}
 	if stdoutIsTerminal(stdout) {
 		if less, ok := commandFor(ctx, "less"); ok {
@@ -68,6 +78,15 @@ func (m manApplet) Run(ctx context.Context, args []string, _ io.Reader, stdout, 
 	}
 	_, err = io.WriteString(stdout, pages.String())
 	return err
+}
+
+// manLocation is this program's path, as the shell spells one.
+func manLocation(view ProcessView) string {
+	executable, err := os.Executable()
+	if err != nil {
+		return "nemosh"
+	}
+	return canonicalizeGeneratedPath(view, "", filepath.ToSlash(executable))
 }
 
 // writeManSearch lists the commands each keyword finds: whose name it is, with whatis, or whose

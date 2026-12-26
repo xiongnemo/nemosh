@@ -18,7 +18,7 @@ func appletUsageTextDebian() map[string]Usage {
 				"Info-ZIP's zip: each entry is `adding: NAME (deflated N%)`, or (stored 0%) where deflating would not make it smaller; the percent is this deflate's.",
 				"An ARCHIVE with no extension gets .zip; one that is there is updated, its other entries kept as they are. A NAME that matches nothing is warned of, and nothing to do is status 12.",
 			}}, "man": {Summary: "Show a command's manual, which is its help here.", Operands: "[SECTION] NAME...",
-			Options: map[string]string{"k": "search the names and summaries, as apropos does", "f": "say what NAME is in a line, as whatis does"},
+			Options: map[string]string{"k": "search the names and summaries, as apropos does", "f": "say what NAME is in a line, as whatis does", "a": "show every page of the NAME, of which there is one", "w": "print where the page is, which is this program"},
 			Notes: []string{
 				"There are no man pages on Windows; what every command here takes is its help, so man ls is help ls, paged by less on a terminal.",
 				"A SECTION answers for 1 and 8, the commands; a page that is not here is `No manual entry for NAME`, status 16, as man-db says it.",

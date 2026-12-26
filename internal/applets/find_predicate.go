@@ -7,16 +7,6 @@ import (
 	"strings"
 )
 
-// findTypeLetters are the entries this walk can classify. busybox also accepts
-// b, s, and p; refusing them by name is better than answering as though a block
-// device could never match.
-// c joined f, d and l when /dev became listable: the shell now produces character devices, so
-// `-type c` is a question with a real answer and refusing it would state a limitation that is no
-// longer true. b, p and s stay out deliberately -- Windows has no block devices, and pipes and
-// sockets are not reached as entries by any walk here, so a predicate for them would always answer
-// "none" where the honest answer is "this shell cannot classify that".
-const findTypeLetters = "fdlc"
-
 // parsePredicate reads one test, a global option, or an action.
 //
 // A word this build does not implement is refused here, before the walk, which
@@ -151,14 +141,16 @@ func (p *findParser) typePredicate(operand string) (findNode, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(letter) != 1 || !strings.Contains("bcdpfls", letter) {
-		// busybox's find_type, which knows b, p and s too.
-		return nil, fmt.Errorf("invalid argument '%s' to '-type'", letter)
+	// busybox's letters, or several between commas, GNU's. b, p and s were refused, though a file on
+	// Windows may be a socket, and a script that asks for the others is answered: there are none.
+	letters := ""
+	for each := range strings.SplitSeq(letter, ",") {
+		if len(each) != 1 || !strings.Contains("bcdpfls", each) {
+			return nil, fmt.Errorf("invalid argument '%s' to '-type'", letter)
+		}
+		letters += each
 	}
-	if !strings.Contains(findTypeLetters, letter) {
-		return nil, fmt.Errorf("-type: unsupported type '%s'; this shell classifies only %s", letter, describeFindTypes())
-	}
-	return findType{letter: letter[0]}, nil
+	return findType{letters: letters}, nil
 }
 
 func (p *findParser) sizePredicate(operand string) (findNode, error) {
@@ -228,8 +220,4 @@ func splitFindSizeUnit(value string) (int64, string, error) {
 		return 0, "", fmt.Errorf("unknown unit %q", string(last))
 	}
 	return unit, value[:len(value)-1], nil
-}
-
-func describeFindTypes() string {
-	return "f (regular file), d (directory), l (symbolic link), c (character device)"
 }

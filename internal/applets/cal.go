@@ -23,18 +23,14 @@ import (
 //     spaces. Reproduced rather than tidied, because output that differs by whitespace is
 //     still output that differs.
 //
-// `-j`, busybox's day-of-year form, is **refused by name**. Its own source carries an audit
-// note saying `cal -j 1752` is wrong (cal.c:25), and reproducing a layout the reference
-// admits is broken is worth less than saying the option is not here.
+// `-j` numbers the days from 1 January, in columns of four, and lays a year out two months to a
+// row, as busybox's does. Its source says `cal -j 1752` is wrong (cal.c:25): it counts the eleven days
+// that were left out. This one does not, so 14 September 1752 is day 247.
 
 const (
 	// calWeekLength is seven three-character columns, less the space after the last.
 	calWeekLength = 20
 	calHeadSep    = 2
-	// calRowLength is what a row is *built* in: seven columns of three, trailing space
-	// and all. The difference from calWeekLength is where the 21-space blank row comes
-	// from.
-	calRowLength = 21
 	// calFirstMissingDay is 3 September 1752, counted from 1 January 1, and calMissingDays
 	// is how many vanished there.
 	calFirstMissingDay = 639787
@@ -54,7 +50,7 @@ var (
 func newCalApplet() Applet {
 	return simpleApplet{name: "cal", runContext: func(ctx context.Context, args []string, _ io.Reader, stdout, _ io.Writer) error {
 		// -1 and -3 are ncal's, Debian's cal, and the later counts; see cal_three.go.
-		options, operands, err := parseAppletOptions(ctx, args, "my13", "")
+		options, operands, err := parseAppletOptions(ctx, args, "jmy13", "")
 		if err != nil {
 			return err
 		}
@@ -68,17 +64,17 @@ func newCalApplet() Applet {
 				return err
 			}
 		}
-		weekstart := 0
+		style := calStyle{julian: options.has('j')}
 		if options.has('m') {
-			weekstart = 1
+			style.weekstart = 1
 		}
 		switch {
 		case month == 0:
-			return writeCalendarYear(stdout, year, weekstart)
+			return writeCalendarYear(stdout, year, style)
 		case three:
-			return writeCalendarThree(stdout, month, year, weekstart)
+			return writeCalendarThree(stdout, month, year, style)
 		}
-		return writeCalendarMonth(stdout, month, year, weekstart)
+		return writeCalendarMonth(stdout, month, year, style)
 	}}
 }
 
@@ -129,71 +125,20 @@ func xatouRange(text string, low, high int) (int, error) {
 	return int(value), nil
 }
 
-func writeCalendarMonth(out io.Writer, month, year, weekstart int) error {
-	days := calDayArray(month, year, weekstart)
+func writeCalendarMonth(out io.Writer, month, year int, style calStyle) error {
+	days := style.days(month, year)
 	title := fmt.Sprintf("%s %d", calMonthNames[month-1], year)
 	// Left-padded rather than centred in a fixed field: the reference prints the pad and
 	// then the title, so there is no trailing whitespace on this line.
 	lines := []string{
-		strings.Repeat(" ", (calWeekLength-len(title))/2) + title,
-		calHeadings(weekstart),
+		strings.Repeat(" ", (style.weekLength()-len(title))/2) + title,
+		style.headings(),
 	}
 	for row := 0; row < 6; row++ {
-		lines = append(lines, calTrim(calBuildRow(days[row*7:row*7+7])))
+		lines = append(lines, calTrim(style.row(days[row*7:row*7+7])))
 	}
 	_, err := io.WriteString(out, strings.Join(lines, "\n")+"\n")
 	return err
-}
-
-func writeCalendarYear(out io.Writer, year, weekstart int) error {
-	var page strings.Builder
-	// The year, centred over three month blocks and the two gaps between them, then a
-	// blank line -- the reference's `puts("\n")`, which writes one newline and adds
-	// another.
-	page.WriteString(calCenter(strconv.Itoa(year), calWeekLength*3+calHeadSep*2, 0) + "\n\n")
-	months := make([][]int, 12)
-	for index := range months {
-		months[index] = calDayArray(index+1, year, weekstart)
-	}
-	headings := calHeadings(weekstart)
-	separator := strings.Repeat(" ", calHeadSep)
-	for month := 0; month < 12; month += 3 {
-		page.WriteString(calCenter(calMonthNames[month], calWeekLength, calHeadSep))
-		page.WriteString(calCenter(calMonthNames[month+1], calWeekLength, calHeadSep))
-		page.WriteString(calCenter(calMonthNames[month+2], calWeekLength, 0))
-		page.WriteString("\n" + headings + separator + headings + separator + headings + "\n")
-		for row := 0; row < 6; row++ {
-			page.WriteString(calTrim(calYearRow(months[month:month+3], row)) + "\n")
-		}
-	}
-	_, err := io.WriteString(out, page.String())
-	return err
-}
-
-// calYearRow lays three months side by side.
-//
-// The line is 79 characters wide before trimming, because the reference blanks its whole
-// buffer once and writes the three blocks into it -- which is why an all-blank row in the
-// year view is 79 spaces where the same row in the month view is 21.
-func calYearRow(months [][]int, row int) string {
-	line := []byte(strings.Repeat(" ", 79))
-	for which, days := range months {
-		copy(line[which*(calWeekLength+2):], calBuildRow(days[row*7:row*7+7]))
-	}
-	return string(line)
-}
-
-// calBuildRow renders one week as seven three-character columns.
-func calBuildRow(week []int) string {
-	var row strings.Builder
-	for _, day := range week {
-		if day == calBlank {
-			row.WriteString("   ")
-			continue
-		}
-		fmt.Fprintf(&row, "%2d ", day)
-	}
-	return row.String()
 }
 
 // calTrim removes trailing spaces -- unless there is nothing else, which is the rule that
@@ -211,14 +156,6 @@ func calCenter(text string, width, separate int) string {
 	remaining := width - len(text)
 	return strings.Repeat(" ", remaining/2) + text +
 		strings.Repeat(" ", remaining/2+remaining%2+separate)
-}
-
-func calHeadings(weekstart int) string {
-	names := make([]string, 0, 7)
-	for index := 0; index < 7; index++ {
-		names = append(names, calDayNames[(index+weekstart)%7])
-	}
-	return strings.Join(names, " ")
 }
 
 // calDayArray places each day of a month in its column, with calBlank for the gaps.

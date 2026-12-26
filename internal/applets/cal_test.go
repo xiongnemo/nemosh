@@ -117,7 +117,7 @@ func checkCalAgainstBusybox(t *testing.T, args []string, got string) {
 
 func TestCalRefusals(t *testing.T) {
 	t.Parallel()
-	for _, args := range [][]string{{"13", "2026"}, {"0", "2026"}, {"x"}, {"3", "0"}, {"1", "2", "3"}, {"-j"}} {
+	for _, args := range [][]string{{"13", "2026"}, {"0", "2026"}, {"x"}, {"3", "0"}, {"1", "2", "3"}, {"-k"}} {
 		if _, _, status := runApplet(t, "cal", args, ""); status == 0 {
 			t.Fatalf("cal %v was accepted", args)
 		}
@@ -162,8 +162,8 @@ func TestGetopt(t *testing.T) {
 	if out, _, status := runApplet(t, "getopt", []string{"-T"}, ""); status != 4 || out != "" {
 		t.Fatalf("getopt -T gave %q status %d, want empty and 4", out, status)
 	}
-	if _, _, status := runApplet(t, "getopt", []string{"-s", "csh", "-o", "a", "--", "-a"}, ""); status == 0 {
-		t.Fatal("getopt -s csh was accepted")
+	if _, _, status := runApplet(t, "getopt", []string{"-s", "zsh", "-o", "a", "--", "-a"}, ""); status == 0 {
+		t.Fatal("getopt -s zsh was accepted")
 	}
 }
 

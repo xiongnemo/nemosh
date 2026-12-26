@@ -30,13 +30,14 @@ import (
 //     use**, so a request cannot escape the served root, name a Windows device, or
 //     reach a `..` after normalisation. A URL is untrusted input naming a
 //     destination, exactly like an archive entry.
-//   - No authentication, so nothing is served that the caller did not point it at.
+//   - -c FILE is busybox's httpd.conf, without what would run a program: who may ask, from where and
+//     with what password, -r naming what the password is for; see httpd_config.go.
 //   - Its parser is the one here a network reaches, so its request line and header are
 //     limited; see httpd_request.go, and httpd_serve.go for the server.
 
 func newHttpdApplet() Applet {
-	return simpleApplet{name: "httpd", runContext: func(ctx context.Context, args []string, _ io.Reader, stdout, stderr io.Writer) error {
-		options, operands, err := parseAppletOptions(ctx, args, "fv", "phade")
+	return simpleApplet{name: "httpd", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
+		options, operands, err := parseAppletOptions(ctx, args, "fv", "phadecr")
 		if err != nil {
 			return err
 		}
@@ -53,7 +54,17 @@ func newHttpdApplet() Applet {
 			_, err := io.WriteString(stdout, httpdEncode(options.value('e')))
 			return err
 		}
-		home := options.value('h')
+		config := &httpdConfig{home: options.value('h'), index: "index.html", realm: "Web Server Authentication",
+			errorPages: map[int]string{}, types: map[string]string{}}
+		if options.has('r') {
+			config.realm = options.value('r')
+		}
+		if options.has('c') {
+			if err := readHttpdConfig(ctx, options.value('c'), stdin, config); err != nil {
+				return err
+			}
+		}
+		home := config.home
 		if home == "" {
 			home = "."
 		}
@@ -68,7 +79,7 @@ func newHttpdApplet() Applet {
 		if err != nil {
 			return err
 		}
-		return serveHTTP(ctx, root, address, options.has('v'), stdout, stderr)
+		return serveHTTP(ctx, &httpdHandler{root: root, verbose: options.has('v'), log: stderr, config: config}, address, stdout)
 	}}
 }
 
@@ -123,7 +134,7 @@ func httpdAddress(options appletOptions) (string, error) {
 	return netio.JoinHostPort(host, port), nil
 }
 
-func serveHTTP(ctx context.Context, root, address string, verbose bool, stdout, stderr io.Writer) error {
+func serveHTTP(ctx context.Context, handler *httpdHandler, address string, stdout io.Writer) error {
 	host, port, err := netio.SplitHostPort(address)
 	if err != nil {
 		return err
@@ -133,16 +144,18 @@ func serveHTTP(ctx context.Context, root, address string, verbose bool, stdout, 
 		return fmt.Errorf("cannot listen on %s: %v", address, err)
 	}
 	defer listener.Close()
-	if _, err := fmt.Fprintf(stdout, "serving %s on http://%s/\n", root, listener.Addr()); err != nil {
+	if _, err := fmt.Fprintf(stdout, "serving %s on http://%s/\n", handler.root, listener.Addr()); err != nil {
 		return err
 	}
-	return serveHTTPOn(ctx, listener, &httpdHandler{root: root, verbose: verbose, log: stderr})
+	return serveHTTPOn(ctx, listener, handler)
 }
 
 type httpdHandler struct {
 	root    string
 	verbose bool
 	log     io.Writer
+	// config is what -c says, or nil in a test that needs none.
+	config *httpdConfig
 }
 
 // resolve turns a request path into a file inside the root, or refuses.
@@ -175,7 +188,11 @@ func (h *httpdHandler) resolve(requestPath string) (string, error) {
 // the names.
 func (h *httpdHandler) writeListing(out io.Writer, urlPath, target string, head bool) {
 	var body string
-	if index := filepath.Join(target, "index.html"); fileExists(index) {
+	name := "index.html"
+	if h.config != nil && h.config.index != "" {
+		name = h.config.index
+	}
+	if index := filepath.Join(target, filepath.Base(name)); fileExists(index) {
 		data, err := os.ReadFile(index)
 		if err != nil {
 			writeHTTPError(out, 404, "not found", head)

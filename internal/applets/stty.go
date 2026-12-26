@@ -23,14 +23,15 @@ import (
 //	stty sane        put it back the way a shell expects it
 //	stty -a          report what this can say
 //	stty -g          the state as one word, which `stty WORD` puts back (stty_saved.go)
+//	stty raw         a key at a time, unechoed, ^C a key like another; -raw or cooked undoes it
+//	stty -icanon     a key at a time, ^C still an interrupt, as cbreak; icanon undoes it
+//	stty -isig       ^C a key like another; isig undoes it
 //
-// Everything else is **refused by name**. A `stty` that accepted `-icanon min 1 time 0` and
-// did nothing would be worse than one that is not there: the script would carry on believing
-// the terminal had changed. busybox-w32's own stty reports `Bad file descriptor` for most of
-// its options on a Windows console, which is the same conclusion reached less clearly.
-//
-// The settings named here are the ones `read -s` and a password prompt need, which is what
-// nearly every real use of stty in a script comes down to.
+// Those are the console's modes. What it does anyway is taken as said: `min 1 time 0`, a read ends
+// with a key; -ixon, ^S stops nothing; and erase ^H or ^?, which both erase. Everything else is
+// **refused by name**: a `stty` that accepted a setting and did nothing would be worse than one that
+// is not there, the script carrying on believing the terminal had changed. The echo is the console's
+// as part of a line, so what ends the lines ends it too, and icanon and cooked bring it back.
 func newSttyApplet() Applet {
 	return simpleApplet{name: "stty", run: func(args []string, _ io.Reader, stdout, _ io.Writer) error {
 		if err := checkSttyWords(args); err != nil {
@@ -56,8 +57,8 @@ func newSttyApplet() Applet {
 // failed on every real console.
 func checkSttyWords(words []string) error {
 	for _, word := range words {
-		switch {
-		case !strings.HasPrefix(word, "-"), word == "-a", word == "-g", word == "-echo":
+		switch _, _, console := sttyConsoleBits(word); {
+		case !strings.HasPrefix(word, "-"), word == "-a", word == "-g", word == "-echo", console:
 		default:
 			return fmt.Errorf("unknown option -- %s", strings.TrimPrefix(word, "-"))
 		}
@@ -130,8 +131,23 @@ func applySttySettings(out io.Writer, handle *os.File, settings []string) error 
 			noteSttySet(handle)
 		}
 	}()
-	for _, setting := range settings {
+	for index := 0; index < len(settings); index++ {
+		setting := settings[index]
+		if set, clear, console := sttyConsoleBits(setting); console {
+			if err := changeConsoleInput(handle, set, clear); err != nil {
+				return err
+			}
+			continue
+		}
 		switch setting {
+		case "min", "time", "erase":
+			if index+1 >= len(settings) {
+				return fmt.Errorf("missing argument to '%s'", setting)
+			}
+			index++
+			if err := sttyAsItIs(setting, settings[index]); err != nil {
+				return err
+			}
 		case "size":
 			columns, rows, err := sttyWindow(handle)
 			if err != nil {
@@ -148,7 +164,7 @@ func applySttySettings(out io.Writer, handle *os.File, settings []string) error 
 			if err := setTerminalEcho(handle, false); err != nil {
 				return err
 			}
-		case "sane", "cooked":
+		case "sane":
 			// What a shell expects to find: echo on, and whatever else the platform
 			// layer considers normal.
 			if err := makeTerminalSane(handle); err != nil {
@@ -161,7 +177,7 @@ func applySttySettings(out io.Writer, handle *os.File, settings []string) error 
 				}
 				continue
 			}
-			return fmt.Errorf("invalid argument '%s': this stty knows size, echo, -echo, sane, -a, -g and what -g prints", strings.TrimSpace(setting))
+			return fmt.Errorf("invalid argument '%s': this stty knows size, sane, [-]echo, [-]raw, [-]cooked, [-]icanon, [-]cbreak, [-]isig, -a, -g and what -g prints", strings.TrimSpace(setting))
 		}
 	}
 	return nil

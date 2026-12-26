@@ -310,14 +310,20 @@ func TestUnzip_listsTestsAndExtracts(t *testing.T) {
 	if err != nil || string(data) != "second\n" {
 		t.Fatalf("unzip did not extract sub/b.txt: %v %q", err, data)
 	}
-	// A second run without -o or -n leaves the file alone and says so, because
-	// there is no prompt to ask at.
-	_, stderr, err := runSmall(t, root, "", "unzip", "a.zip")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(stderr, "exists") {
-		t.Fatalf("unzip overwrote silently: %q", stderr)
+	// A second run without -o or -n asks, in busybox's words, about a file that is there, and with
+	// no one to answer leaves it.
+	kept := filepath.Join(root, "sub", "b.txt")
+	for _, test := range []struct{ answers, want string }{{"", "mine\n"}, {"n\nn\nn\nn\n", "mine\n"}, {"N\n", "mine\n"}, {"A\n", "second\n"}} {
+		if err := os.WriteFile(kept, []byte("mine\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		stdout, _, err := runSmall(t, root, test.answers, "unzip", "a.zip")
+		if err != nil || !strings.Contains(stdout, "? [y]es, [n]o, [A]ll, [N]one, [r]ename: ") {
+			t.Fatalf("unzip asked %q, %v", stdout, err)
+		}
+		if data, _ := os.ReadFile(kept); string(data) != test.want {
+			t.Fatalf("answered %q, unzip left %q; want %q", test.answers, data, test.want)
+		}
 	}
 	// zip cannot be read from a pipe, and saying so beats pretending.
 	if _, _, err := runSmall(t, root, string(archive), "unzip"); err == nil {

@@ -98,3 +98,45 @@ func makeOutputSane(output *os.File) error {
 	}
 	return nil
 }
+
+const sttyLine = windows.ENABLE_LINE_INPUT | windows.ENABLE_ECHO_INPUT
+
+// sttyConsoleBits is what a setting sets and clears of the console's input mode, and whether it is one
+// that does.
+func sttyConsoleBits(setting string) (set, clear uint32, ok bool) {
+	switch setting {
+	case "raw", "-cooked":
+		return 0, sttyLine | windows.ENABLE_PROCESSED_INPUT, true
+	case "-raw", "cooked":
+		return sttyLine | windows.ENABLE_PROCESSED_INPUT, 0, true
+	case "cbreak", "-icanon":
+		return 0, sttyLine, true
+	case "-cbreak", "icanon":
+		return sttyLine, 0, true
+	case "isig":
+		return windows.ENABLE_PROCESSED_INPUT, 0, true
+	case "-isig":
+		return 0, windows.ENABLE_PROCESSED_INPUT, true
+	case "-ixon", "-ixoff", "-ixany":
+		return 0, 0, true
+	}
+	return 0, 0, false
+}
+
+func changeConsoleInput(handle *os.File, set, clear uint32) error {
+	mode, err := consoleMode(handle)
+	if err != nil {
+		return err
+	}
+	return setConsoleMode(handle, mode&^clear|set)
+}
+
+// sttyAsItIs takes a setting with a value where the value is what a console does anyway, and refuses
+// any other.
+func sttyAsItIs(setting, value string) error {
+	switch setting + " " + value {
+	case "min 1", "time 0", "erase ^H", "erase ^?", "erase \b", "erase \x7f":
+		return nil
+	}
+	return fmt.Errorf("invalid argument '%s' to '%s': a console's read ends with one key and waits for it, and Backspace erases", value, setting)
+}

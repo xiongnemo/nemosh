@@ -15,7 +15,7 @@ import (
 // oneEntry extracts an entry as busybox's unzip does, and says so on standard output unless
 // -q: `   creating: DIR/` for a directory that is not there yet, `  inflating: NAME` for a
 // file. A directory went unsaid, and each file was named on standard error.
-func (r unzipRequest) oneEntry(entry *zip.File, root string, collisions *archiveCollisions, stdout, stderr io.Writer) error {
+func (r *unzipRequest) oneEntry(entry *zip.File, root string, collisions *archiveCollisions, stdout, stderr io.Writer) error {
 	safe, err := safeArchivePath(entry.Name)
 	if err != nil {
 		// Skipped with the reason rather than aborting: one hostile entry among
@@ -48,6 +48,7 @@ func (r unzipRequest) oneEntry(entry *zip.File, root string, collisions *archive
 		}
 		return r.copyEntry(entry, stdout)
 	}
+	r.root = root
 	destination := filepath.Join(root, filepath.FromSlash(safe))
 	if directory {
 		return r.makeDirectory(destination, safe+"/", stdout)
@@ -79,7 +80,7 @@ func (r unzipRequest) makeDirectory(destination, name string, stdout io.Writer) 
 // extractFile writes a file entry where nothing is, or over a file with -o; -n leaves one
 // there as it is. What is there and is no file -- a directory -- stops the extraction, as
 // busybox's does.
-func (r unzipRequest) extractFile(entry *zip.File, destination, name string, stdout, stderr io.Writer) error {
+func (r *unzipRequest) extractFile(entry *zip.File, destination, name string, stdout, stderr io.Writer) error {
 	info, err := os.Lstat(destination)
 	switch {
 	case err == nil && r.overwrite == 'n':
@@ -87,10 +88,13 @@ func (r unzipRequest) extractFile(entry *zip.File, destination, name string, std
 	case err == nil && !info.Mode().IsRegular():
 		return fmt.Errorf("'%s' exists but is not a regular file", name)
 	case err == nil && r.overwrite != 'o':
-		// Neither -o nor -n given. busybox asks interactively; there is no
-		// prompt here, so the safe half of that choice is taken and named.
-		fmt.Fprintf(stderr, "unzip: %s exists; use -o to overwrite or -n to skip\n", name)
-		return nil
+		renamed, replace := r.askReplace(name, stdout)
+		if !replace {
+			return nil
+		}
+		if renamed != "" {
+			return r.extractRenamed(entry, renamed, stdout, stderr)
+		}
 	case err != nil && !errors.Is(err, fs.ErrNotExist):
 		return cannotStat(name, err)
 	}

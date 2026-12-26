@@ -138,7 +138,11 @@ func mktempLongOptions(args []string) ([]string, *string, error) {
 func createTemporary(spec temporaryTemplate, wantDirectory, nameOnly bool) (string, error) {
 	for attempt := 0; attempt < temporaryNameAttempts; attempt++ {
 		name := spec.prefix + randomTemporaryText(spec.count) + spec.suffix
-		answer := filepath.Join(spec.directory, name)
+		// The directory as it was written, `mktemp -p . tXXXXXX` a ./tAbCdEf, as both references have it.
+		answer := name
+		if spec.directory != "" {
+			answer = joinOperand(spec.directory, name)
+		}
 		if nameOnly {
 			// -u is unsafe by nature: nothing is reserved, so there is nothing to
 			// retry on either.

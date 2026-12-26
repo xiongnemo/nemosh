@@ -27,7 +27,7 @@ func diffColorFor(removed bool) string {
 
 // diffLongOptions are GNU's names for the letters, and -y's three that have none: \x01 is
 // --suppress-common-lines and \x02 --left-column. --unified takes no count here; -U does.
-const diffLongOptions = "side-by-side=y width=W suppress-common-lines=\x01 left-column=\x02 " +
+const diffLongOptions = "side-by-side=y width=W suppress-common-lines=\x01 left-column=\x02 exclude=x exclude-from=X binary=\x03 strip-trailing-cr=\x03 " +
 	"unified=u brief=q report-identical-files=s ignore-case=i ignore-all-space=w " +
 	"ignore-space-change=b ignore-blank-lines=B new-file=N label=L initial-tab=T " +
 	"expand-tabs=t text=a minimal=d recursive=r starting-file=S"

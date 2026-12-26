@@ -22,7 +22,7 @@ func newDiffApplet() Applet {
 		if err != nil {
 			return err
 		}
-		options, operands, err := parseAppletLongOptions(ctx, args, diffLongOptions, "uqiwBNsrabdTty\x01\x02", "ULSW")
+		options, operands, err := parseAppletLongOptions(ctx, args, diffLongOptions, "uqiwBNsrabdTty\x01\x02\x03", "ULSWxX")
 		if err != nil {
 			return err
 		}
@@ -64,6 +64,9 @@ func newDiffApplet() Applet {
 			sideBySide:         options.has('y'),
 			side:               side,
 		}
+		if request.excluded, err = diffExcluded(ctx, options, stdin); err != nil {
+			return err
+		}
 		return request.diffOperands(ctx, stdin, stdout)
 	}}
 }
@@ -88,8 +91,10 @@ type diffRequest struct {
 	// recursive is -r and start -S; absent is, for -N in a directory, which side has no such
 	// file, which is read as empty and named /dev/null. See diff_dir.go.
 	recursive bool
-	start     string
-	absent    [2]bool
+	// excluded is each PATTERN of -x and -X, GNU's: names left out of a directory.
+	excluded []string
+	start    string
+	absent   [2]bool
 	// sideBySide is -y, laid out by side, which carries --color's answer for unified output
 	// too. See diff_side.go.
 	sideBySide bool

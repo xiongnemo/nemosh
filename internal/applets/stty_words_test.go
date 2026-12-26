@@ -12,7 +12,7 @@ func TestSttyWords_aDashedSettingIsNoOption(t *testing.T) {
 			t.Errorf("stty %q: %v", words, err)
 		}
 	}
-	for _, words := range [][]string{{"-Z"}, {"-icanon"}, {"-echo", "-x"}} {
+	for _, words := range [][]string{{"-Z"}, {"-onlcr"}, {"-echo", "-x"}} {
 		if err := checkSttyWords(words); err == nil {
 			t.Errorf("stty %q was taken", words)
 		}

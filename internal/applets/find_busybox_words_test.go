@@ -1,16 +1,14 @@
 package applets_test
 
 import (
-	"strings"
 	"testing"
 )
 
 // find says what it cannot read in busybox's words: `-name requires an argument`, `invalid
 // argument 'z' to '-type'`, `invalid number 'x'` for -maxdepth, -mtime and -size, `can't stat
 // 'f'` for -newer's FILE, as nemosh says can't, and `unpaired '('`, with busybox's single
-// quotes. Each had words or quotes of its own. b, p and s, which busybox's -type knows, are
-// still refused by name, this walk having nothing to classify them by. Measured against
-// busybox-w32.
+// quotes. Each had words or quotes of its own. b, p and s, which busybox's -type knows, are answered:
+// there are none here. Measured against busybox-w32.
 func TestFind_saysWhatItCannotReadInBusyboxsWords(t *testing.T) {
 	dir := writeSmallFixture(t, map[string]string{"a.txt": "x"})
 	for _, test := range []struct {
@@ -35,8 +33,13 @@ func TestFind_saysWhatItCannotReadInBusyboxsWords(t *testing.T) {
 			t.Errorf("find %q = %v; want %q", test.args, err, test.want)
 		}
 	}
-	if _, _, err := runSmall(t, dir, "", "find", ".", "-type", "p"); err == nil || !strings.Contains(err.Error(), "unsupported type 'p'") {
-		t.Errorf("find . -type p = %v; want it refused by name", err)
+	for _, letters := range []string{"b", "p", "s", "p,s"} {
+		if stdout, _, err := runSmall(t, dir, "", "find", ".", "-type", letters); err != nil || stdout != "" {
+			t.Errorf("find . -type %s = %q, %v; want nothing found", letters, stdout, err)
+		}
+	}
+	if stdout, _, err := runSmall(t, dir, "", "find", ".", "-type", "p,f"); err != nil || stdout != "./a.txt\n" {
+		t.Errorf("find . -type p,f = %q, %v; want the file", stdout, err)
 	}
 }
 

@@ -1,0 +1,53 @@
+printf 'aa\nbb\n' >a; printf 'aa\nbc\n' >b; mkdir -p d/e l r; echo x >l/k.o; echo y >r/k.o; echo 1 >l/k.c; echo 2 >r/k.c; echo z >r/z.o; printf '*.o\n' >pats; mkfifo p 2>/dev/null
+--- diff -rq -x "*.o" l r
+Files l/k.c and r/k.c differ
+[1]
+--- diff -rq --exclude=k.c l r
+Files l/k.o and r/k.o differ
+Only in r: z.o
+[1]
+--- diff -rq -X pats l r
+Files l/k.c and r/k.c differ
+[1]
+--- printf "aa\r\nbb\r\n" >c; diff --strip-trailing-cr a c; echo $?
+0
+[0]
+--- find d -type s; find d -type b; echo $?
+0
+[0]
+--- find d l -type d,f | sort
+d
+d/e
+l
+l/k.c
+l/k.o
+[0]
+--- find d -type f,q 2>&1 | wc -l
+1
+[0]
+--- getopt -s csh ab: -a -b "x y"
+ -a -b 'x'\ 'y' --
+[0]
+--- getopt -o ab: --shell=csh -- -b "o'k" f
+ -b 'o'\''k' -- 'f'
+[0]
+--- getopt --options=ab: --long=file:,verbose -- --file=x --verb -a; getopt -oab: -lfoo -- --foo; getopt -qo ab: -- -z -a; getopt -u -o a -- -a "b c"
+ --file 'x' --verbose -a --
+ --foo --
+ -a --
+ -a -- b c
+[0]
+--- getopt ab: -a -b "x y" z
+ -a -b x y -- z
+[0]
+--- getopt -l "foo bar:" --longoptions baz -o x -- --foo --bar 1 --baz -x
+ --foo --bar '1' --baz -x --
+[0]
+--- mktemp -u -p . tXXXXXX | cut -c1-3; mktemp -u -p d/ tXXXXXX | cut -c1-3; mktemp -u d/tXXXXXX | cut -c1-3
+./t
+d/t
+d/t
+[0]
+--- mktemp -d ./x.XXXXXX | cut -c1-4
+./x.
+[0]

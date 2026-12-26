@@ -150,7 +150,7 @@ func TestFind_refusesAnUnsupportedExpression_beforeWritingAnything(t *testing.T)
 		{name: "a predicate neither find has", args: []string{".", "-context", "x"}, wantWord: "-context"},
 		{name: "name without its pattern", args: []string{".", "-name"}, wantWord: "-name"},
 		{name: "type without its letter", args: []string{".", "-type"}, wantWord: "-type"},
-		{name: "a type letter that is not supported", args: []string{".", "-type", "s"}, wantWord: "type"},
+		{name: "a type letter there is none of", args: []string{".", "-type", "q"}, wantWord: "type"},
 		{name: "a type letter that is not a letter", args: []string{".", "-type", "ff"}, wantWord: "type"},
 	} {
 		t.Run(test.name, func(t *testing.T) {

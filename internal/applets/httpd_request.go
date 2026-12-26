@@ -22,6 +22,7 @@ type httpRequest struct {
 	path            string // the target's path, decoded
 	rangeHeader     string
 	ifModifiedSince string
+	authorization   string
 }
 
 // httpError is a request refused before it is served, with the status that says why.
@@ -71,6 +72,8 @@ func readHTTPRequest(reader *bufio.Reader) (httpRequest, error) {
 			request.rangeHeader = value
 		case "if-modified-since":
 			request.ifModifiedSince = value
+		case "authorization":
+			request.authorization = value
 		}
 	}
 }

@@ -22,9 +22,8 @@ func calThreeRequest(operands []string, month int) error {
 	return nil
 }
 
-func writeCalendarThree(out io.Writer, month, year, weekstart int) error {
-	months := make([][]int, 3)
-	var page strings.Builder
+func writeCalendarThree(out io.Writer, month, year int, style calStyle) error {
+	months, titles := make([][]int, 3), make([]string, 3)
 	for which := range months {
 		shown, shownYear := month+which-1, year
 		switch {
@@ -33,19 +32,11 @@ func writeCalendarThree(out io.Writer, month, year, weekstart int) error {
 		case shown == 13:
 			shown, shownYear = 1, year+1
 		}
-		months[which] = calDayArray(shown, shownYear, weekstart)
-		separate := calHeadSep
-		if which == 2 {
-			separate = 0
-		}
-		page.WriteString(calCenter(fmt.Sprintf("%s %d", calMonthNames[shown-1], shownYear), calWeekLength, separate))
+		months[which] = style.days(shown, shownYear)
+		titles[which] = fmt.Sprintf("%s %d", calMonthNames[shown-1], shownYear)
 	}
-	headings := calHeadings(weekstart)
-	separator := strings.Repeat(" ", calHeadSep)
-	page.WriteString("\n" + headings + separator + headings + separator + headings + "\n")
-	for row := 0; row < 6; row++ {
-		page.WriteString(calTrim(calYearRow(months, row)) + "\n")
-	}
+	var page strings.Builder
+	writeCalendarRow(&page, months, titles, style)
 	_, err := io.WriteString(out, page.String())
 	return err
 }

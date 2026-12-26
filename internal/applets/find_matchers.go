@@ -2,7 +2,6 @@ package applets
 
 import (
 	"errors"
-	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
@@ -80,24 +79,17 @@ func (n findPath) eval(c findCandidate, _ *findRun) bool {
 	return n.matcher.MatchString(subject)
 }
 
-type findType struct{ letter byte }
+// findType is -type: whether the entry is any of the letters' kinds.
+type findType struct{ letters string }
 
 func (n findType) eval(c findCandidate, _ *findRun) bool {
 	if c.entry == nil {
 		return false
 	}
+	// What is none of the kinds is f to -printf's %y and no kind to -type.
 	mode := c.entry.Type()
-	switch n.letter {
-	case 'f':
-		return mode.IsRegular()
-	case 'd':
-		return mode.IsDir()
-	case 'l':
-		return mode&fs.ModeSymlink != 0
-	case 'c':
-		return mode&fs.ModeCharDevice != 0
-	}
-	return false
+	letter := findTypeLetter(mode)
+	return strings.Contains(n.letters, letter) && (letter != "f" || mode.IsRegular())
 }
 
 type findSize struct {

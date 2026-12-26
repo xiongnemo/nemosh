@@ -12,6 +12,10 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **What busybox's applets take and these refused**: `cal -j`, `find -type p` (and `-type d,f`, GNU's),
+  `diff --binary` (and `-x`, `-X`), `getopt -s csh`, `httpd -c` and `-r`, `man -a` and `-w`, `stty raw` and
+  `-icanon`, and `unzip` asks before it replaces a file. `getopt --options=ab:` and `-lfoo`, a value in the
+  option's own word, were unknown options.
 - **`ls` has GNU's** `-m`, `-b`, `-I`, `--hide`, `-B`, `-o`, `-G`, `-f`, `-N`, `--block-size`, `--si`,
   `--format`, `--indicator-style`, `--file-type` and `--zero`.
 - **`cp`, `mv`, `ln` and `install` keep a backup** of what they replace, GNU's `-b`, `--backup=numbered` and
