@@ -36,6 +36,7 @@ func newSedApplet() Applet {
 		if err != nil {
 			return err
 		}
+		program.stderr = stderr
 		if options.inPlace {
 			err = runSedInPlace(ctx, program, options, stdout, stderr)
 		} else {
@@ -170,8 +171,9 @@ type sedSubstitute struct {
 	replacement sedReplacement
 	global      bool
 	occurrence  int
-	// print is the p flag: the pattern space is written when a replacement was made.
-	print bool
+	// print is the p flag: the pattern space is written when a replacement was made, and execute the e
+	// flag, GNU's: it is run as a command and its output takes its place.
+	print, execute bool
 	// writeName is the w flag's FILE, where the pattern space goes too; the command's
 	// writeTo is the file, opened when the run starts.
 	writeName string
@@ -232,6 +234,9 @@ func (p *sedParser) substitute(script string) (sedSubstitute, string, error) {
 	}
 	substitute := sedSubstitute{replacement: parseSedReplacement(replacement, true)}
 	options, rest, err := substitute.flags(rest)
+	if err == nil && substitute.execute && p.sandbox {
+		err = errors.New("e/r/w commands disabled in sandbox mode")
+	}
 	if err != nil {
 		return sedSubstitute{}, "", err
 	}
@@ -263,6 +268,8 @@ func (s *sedSubstitute) flags(rest string) (rxOptions, string, error) {
 			s.global = true
 		case flag == 'p':
 			s.print = true
+		case flag == 'e':
+			s.execute = true
 		case flag == 'i' || flag == 'I':
 			options.fold = true
 		case flag == 'm' || flag == 'M':

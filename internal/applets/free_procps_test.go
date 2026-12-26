@@ -22,13 +22,13 @@ func TestFree_procpsRows(t *testing.T) {
 	}{
 		{freeLayout{total: true}, strings.Join([]string{
 			fmt.Sprintf("       %12s%12s%12s%12s%12s%12s", "total", "used", "free", "shared", "buff/cache", "available"),
-			fmt.Sprintf("Mem:   %12s%12s%12s%12s%12s%12s", kib(16<<30), kib(10<<30), kib(6<<30), "0", kib(3<<30), kib(6<<30)),
+			fmt.Sprintf("Mem:   %12s%12s%12s%12s%12s%12s", kib(16<<30), kib(10<<30), kib(3<<30), "0", kib(3<<30), kib(6<<30)),
 			fmt.Sprintf("Swap:  %12s%12s%12s", kib(4<<30), kib(2<<30), kib(2<<30)),
-			fmt.Sprintf("Total: %12s%12s%12s", kib(20<<30), kib(12<<30), kib(8<<30)),
+			fmt.Sprintf("Total: %12s%12s%12s", kib(20<<30), kib(12<<30), kib(5<<30)),
 		}, "\n") + "\n"},
 		{freeLayout{wide: true}, strings.Join([]string{
 			fmt.Sprintf("       %12s%12s%12s%12s%12s%12s%12s", "total", "used", "free", "shared", "buffers", "cache", "available"),
-			fmt.Sprintf("Mem:   %12s%12s%12s%12s%12s%12s%12s", kib(16<<30), kib(10<<30), kib(6<<30), "0", "0", kib(3<<30), kib(6<<30)),
+			fmt.Sprintf("Mem:   %12s%12s%12s%12s%12s%12s%12s", kib(16<<30), kib(10<<30), kib(3<<30), "0", "0", kib(3<<30), kib(6<<30)),
 			fmt.Sprintf("Swap:  %12s%12s%12s", kib(4<<30), kib(2<<30), kib(2<<30)),
 		}, "\n") + "\n"},
 	} {

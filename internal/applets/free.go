@@ -141,14 +141,17 @@ func (s freeScale) of(value uint64) string { return humanReadable(value, 1, s.un
 // buffers apart from its cache, so -w's buffers are zero and its cache the standby
 // and modified lists, as buff/cache is.
 func writeFreeTable(stdout io.Writer, memory proc.Memory, scale freeScale, layout freeLayout) error {
+	// What is free is what nothing is in: the standby list is available, and is the cache's column.
+	// It was the available column over again, and the row came to more than the machine has.
+	free := memory.AvailablePhysical - min(memory.AvailablePhysical, memory.Cached)
 	header := fmt.Sprintf("       %12s%12s%12s%12s%12s%12s", "total", "used", "free", "shared", "buff/cache", "available")
 	mem := fmt.Sprintf("Mem:   %12s%12s%12s%12s%12s%12s",
-		scale.of(memory.TotalPhysical), scale.of(memory.UsedPhysical()), scale.of(memory.AvailablePhysical),
+		scale.of(memory.TotalPhysical), scale.of(memory.UsedPhysical()), scale.of(free),
 		scale.of(0), scale.of(memory.Cached), scale.of(memory.AvailablePhysical))
 	if layout.wide {
 		header = fmt.Sprintf("       %12s%12s%12s%12s%12s%12s%12s", "total", "used", "free", "shared", "buffers", "cache", "available")
 		mem = fmt.Sprintf("Mem:   %12s%12s%12s%12s%12s%12s%12s",
-			scale.of(memory.TotalPhysical), scale.of(memory.UsedPhysical()), scale.of(memory.AvailablePhysical),
+			scale.of(memory.TotalPhysical), scale.of(memory.UsedPhysical()), scale.of(free),
 			scale.of(0), scale.of(0), scale.of(memory.Cached), scale.of(memory.AvailablePhysical))
 	}
 	// Commit beyond physical memory is what is backed by the page file, which is
@@ -161,6 +164,8 @@ func writeFreeTable(stdout io.Writer, memory proc.Memory, scale freeScale, layou
 	if memory.CommitLimit > memory.TotalPhysical {
 		swapTotal = memory.CommitLimit - memory.TotalPhysical
 	}
+	// With no page file there is no swap to use, whatever has been promised beyond memory.
+	swapUsed = min(swapUsed, swapTotal)
 	swapFree := uint64(0)
 	if swapTotal > swapUsed {
 		swapFree = swapTotal - swapUsed
@@ -169,7 +174,7 @@ func writeFreeTable(stdout io.Writer, memory proc.Memory, scale freeScale, layou
 		fmt.Sprintf("Swap:  %12s%12s%12s\n", scale.of(swapTotal), scale.of(swapUsed), scale.of(swapFree))
 	if layout.total {
 		table += fmt.Sprintf("Total: %12s%12s%12s\n", scale.of(memory.TotalPhysical+swapTotal),
-			scale.of(memory.UsedPhysical()+swapUsed), scale.of(memory.AvailablePhysical+swapFree))
+			scale.of(memory.UsedPhysical()+swapUsed), scale.of(free+swapFree))
 	}
 	_, err := io.WriteString(stdout, table)
 	return err

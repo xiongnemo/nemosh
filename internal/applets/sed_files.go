@@ -47,6 +47,7 @@ type sedWriteFile struct {
 // openWriteFiles makes every FILE a `w` or an s///w names empty, once for each name, and gives
 // each command its writer. The closer closes them all.
 func (p *sedProgram) openWriteFiles(ctx context.Context) (func() error, error) {
+	p.ctx = ctx
 	view := ProcessViewFromContext(ctx)
 	opened := map[string]*sedWriteFile{}
 	p.readers = map[string]*sedStream{}

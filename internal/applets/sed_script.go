@@ -1,8 +1,10 @@
 package applets
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 )
 
@@ -15,6 +17,9 @@ import (
 
 // sedProgram is a parsed script together with the options that shape its output.
 type sedProgram struct {
+	// ctx is the run's, which e's command is run in; see sed_execute.go.
+	ctx      context.Context
+	stderr   io.Writer
 	commands []*sedCommand
 	// instructions is commands flattened, which is what branching needs: a label
 	// can sit inside a block a jump comes from outside, and a tree has nowhere
@@ -70,9 +75,8 @@ type sedCommand struct {
 	writeTo *sedWriteFile
 }
 
-// sedSupportedCommands are the actions this build implements. What is left out is GNU's e, which
-// runs the pattern space as a command.
-const sedSupportedCommands = "pdqQsy={aichHgGxnNPDbtT:rRwWlzFv"
+// sedSupportedCommands are the actions this build implements, GNU's all.
+const sedSupportedCommands = "pdqQsy={aichHgGxnNPDbtT:rRwWlzFve"
 
 // parseSedProgram reads the script the options hold.
 //
@@ -183,6 +187,13 @@ func (p *sedParser) command(script string) (*sedCommand, string, error) {
 			return nil, "", errors.New("command 'r' uses only one address")
 		}
 		command.file, rest, err = p.fileName(rest[1:])
+	case 'e':
+		if p.sandbox {
+			return nil, "", errors.New("e/r/w commands disabled in sandbox mode")
+		}
+		// The command runs to the end of the line, as r's FILE does.
+		command.text, rest, _ = strings.Cut(rest[1:], "\n")
+		command.text = strings.TrimSpace(command.text)
 	case 'q', 'Q', 'l':
 		// GNU's argument: the status to end with, and where to break the line.
 		rest = rest[1:]

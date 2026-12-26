@@ -54,11 +54,8 @@ func (m *dcMachine) simpleCommand(character byte) error {
 		m.quit = true
 	case 'Q':
 		return m.quitLevels()
-	case '!':
-		// See dc.go: this package starts no processes.
-		return fmt.Errorf("the shell escape ! is not supported")
 	case '?':
-		return fmt.Errorf("reading a line with ? is not supported")
+		return m.readLine()
 	default:
 		return fmt.Errorf("bad character '%c'", character)
 	}

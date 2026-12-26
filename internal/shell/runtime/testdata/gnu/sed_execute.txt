@@ -1,0 +1,32 @@
+printf 'echo a\necho b; echo c\nfalse\n' >f
+--- sed e f
+a
+b
+c
+
+[0]
+--- printf "x\ny\n" | sed "2e echo before"
+x
+before
+y
+[0]
+--- printf "x\ny\n" | sed "s/x/echo hi \$((1+2))/e"
+hi 3
+y
+[0]
+--- printf "x\ny\n" | sed -n "s/y/printf \"p q\\\\n\"/ep"
+p q
+[0]
+--- printf "x\n" | sed --sandbox "s/x/y/e" 2>&1 | wc -l
+1
+[0]
+--- printf "x\n" | sed --sandbox "e echo" 2>&1 | wc -l
+1
+[0]
+--- printf "1\n2\n" | sed -e "1{e echo one" -e "}"
+one
+1
+2
+[0]
+--- printf "x" | sed "e printf nonl"
+nonlx[0]

@@ -19,9 +19,9 @@ import (
 // onto it, which is what makes dc able to express recursion with `[...]  x`. Both are here
 // because the second is useless without the first.
 //
-// `!` -- dc's shell escape -- is **refused by name**. internal/applets does not spawn OS
-// processes (docs/design/windows-execution-model.md), and a calculator that could run
-// commands would be the most surprising thing in this shell.
+// `?` reads a line of standard input and runs it, and `!` runs the rest of its line as a command,
+// through sh -c as awk's system is, but for `!<r`, `!>r` and `!=r`, which are tests. busybox has the
+// first and calls the second a bad character.
 
 // dcValue is what the stack holds: a number, or a string waiting to be executed or printed.
 type dcValue struct {
@@ -43,6 +43,9 @@ type dcMachine struct {
 	depth int
 	// width is how many digits go on a line; see decimalLineWidth.
 	width int
+	// ctx is the run's, and input standard input's lines, for ! and ?.
+	ctx   context.Context
+	input *bufio.Scanner
 }
 
 func newDcApplet() Applet {
@@ -53,6 +56,8 @@ func newDcApplet() Applet {
 		}
 		machine := newDcMachine(stdout, stderr)
 		machine.width = decimalLineWidth(ProcessViewFromContext(ctx), "DC_LINE_LENGTH")
+		machine.ctx, machine.input = ctx, bufio.NewScanner(decodeTextInput(stdin))
+		machine.input.Buffer(make([]byte, 0, 64*1024), maxTextLine)
 		return machine.run(ProcessViewFromContext(ctx), scripts, files, stdin)
 	}}
 }
@@ -133,7 +138,7 @@ func (m *dcMachine) runAll(view ProcessView, scripts, files []string, stdin io.R
 		// No script and no file: the program is whatever arrives on standard input, read
 		// **a line at a time**. Reading to the end first made an interactive dc print
 		// nothing and appear to hang, because a terminal has no end.
-		return m.session(stdin)
+		return m.session()
 	}
 	for _, name := range files {
 		text, err := readAwkSource(view, name)
@@ -156,9 +161,8 @@ func (m *dcMachine) runAll(view ProcessView, scripts, files []string, stdin io.R
 // running the line and seeing it fail. Running first and retrying the whole buffer would
 // repeat whatever came before the `[`: `5 p [abc` would print 5, hold, and print it again
 // when the next line closed the string.
-func (m *dcMachine) session(stdin io.Reader) error {
-	reader := bufio.NewScanner(decodeTextInput(stdin))
-	reader.Buffer(make([]byte, 0, 64*1024), maxTextLine)
+func (m *dcMachine) session() error {
+	reader := m.input
 	var pending strings.Builder
 	// The quit check is inside the body, not in this condition. Written as
 	// `reader.Scan() && !m.quit` it read *another line* after `q` before looking at the

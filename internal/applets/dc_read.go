@@ -28,6 +28,8 @@ func (m *dcMachine) step(source string, index int) (int, error) {
 		return m.readString(source, index)
 	case strings.IndexByte("slSL<>=", character) >= 0:
 		return m.registerCommand(source, index)
+	case character == '!':
+		return m.negatedOrShell(source, index)
 	}
 	return 0, m.simpleCommand(character)
 }
@@ -119,7 +121,7 @@ func (m *dcMachine) registerCommand(source string, index int) (int, error) {
 		m.push(stack[len(stack)-1])
 		m.registers[name] = stack[:len(stack)-1]
 	default:
-		return 1, m.conditional(source[index], name)
+		return 1, m.conditional(source[index], name, false)
 	}
 	return 1, nil
 }
@@ -131,7 +133,9 @@ func (m *dcMachine) registerCommand(source string, index int) (int, error) {
 // order the two were written: `1 2 <a` does *not* run `a`, and `2 1 <a` does. Measured,
 // because the documentation of every dc says it one way and reading the stack suggests the
 // other, and getting it inverted is a loop that never ends rather than a visible error.
-func (m *dcMachine) conditional(operator, name byte) error {
+//
+// negated is a `!` before it, GNU's: `!<r` runs r unless the top is less.
+func (m *dcMachine) conditional(operator, name byte, negated bool) error {
 	top, err := m.popNumber()
 	if err != nil {
 		return err
@@ -150,7 +154,7 @@ func (m *dcMachine) conditional(operator, name byte) error {
 	case '=':
 		holds = ordering == 0
 	}
-	if !holds {
+	if holds == negated {
 		return nil
 	}
 	stack := m.registers[name]

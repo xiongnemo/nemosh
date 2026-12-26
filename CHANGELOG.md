@@ -12,6 +12,8 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`sed`'s `e`, `dc`'s `?` and `!`** run commands, GNU's, through `sh -c`.
+- `free`'s free column is what nothing is in; it was the available column over again.
 - **`chown`, `chgrp`, `getconf` and `locale`**, Debian's: a file's owner on Windows is set and shown, and a
   script's `getconf _NPROCESSORS_ONLN` and `locale charmap` are answered.
 - **`exec prog >log 2>&1` writes to log.** The redirections of an `exec` with a command were passed over.

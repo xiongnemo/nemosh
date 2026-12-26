@@ -32,14 +32,14 @@ func TestFreeTable_isBusyboxs(t *testing.T) {
 		order []byte
 		want  string
 	}{
-		{want: header + row("Mem:   ", "3863128", "2814552", "1048576", "0", "524288", "1048576") +
+		{want: header + row("Mem:   ", "3863128", "2814552", "524288", "0", "524288", "1048576") +
 			row("Swap:  ", "2097152", "1048576", "1048576")},
-		{order: []byte("m"), want: header + row("Mem:   ", "3773", "2749", "1024", "0", "512", "1024") +
+		{order: []byte("m"), want: header + row("Mem:   ", "3773", "2749", "512", "0", "512", "1024") +
 			row("Swap:  ", "2048", "1024", "1024")},
 		{order: []byte("g"), want: header + row("Mem:   ", "4", "3", "1", "0", "1", "1") + row("Swap:  ", "2", "1", "1")},
-		{order: []byte("h"), want: header + row("Mem:   ", "3.7G", "2.7G", "1.0G", "0", "512.0M", "1.0G") +
+		{order: []byte("h"), want: header + row("Mem:   ", "3.7G", "2.7G", "512.0M", "0", "512.0M", "1.0G") +
 			row("Swap:  ", "2.0G", "1.0G", "1.0G")},
-		{order: []byte("mh"), want: header + row("Mem:   ", "3773", "2749", "1024", "0", "512", "1024") +
+		{order: []byte("mh"), want: header + row("Mem:   ", "3773", "2749", "512", "0", "512", "1024") +
 			row("Swap:  ", "2048", "1024", "1024")},
 	} {
 		var out bytes.Buffer

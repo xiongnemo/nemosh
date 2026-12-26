@@ -80,6 +80,11 @@ func runSedCommand(command *sedCommand, cycle *sedCycle) (sedControl, error) {
 		cycle.line = replaced
 		if made {
 			cycle.substituted = true
+			if command.substitute.execute {
+				if err := cycle.executePattern(); err != nil {
+					return sedNext, err
+				}
+			}
 			if command.substitute.print {
 				if err := cycle.writePattern(); err != nil {
 					return sedNext, err
@@ -89,6 +94,15 @@ func runSedCommand(command *sedCommand, cycle *sedCycle) (sedControl, error) {
 		}
 	case 'r', 'R', 'w', 'W', 'l':
 		return sedNext, runSedFileCommand(command, cycle)
+	case 'e':
+		if command.text == "" {
+			return sedNext, cycle.executePattern()
+		}
+		output, err := cycle.commandOutput(command.text)
+		if err == nil && output != "" {
+			err = cycle.output.writeRaw(output)
+		}
+		return sedNext, err
 	case 'y':
 		cycle.line = command.translate.apply(cycle.line)
 	case 'p':

@@ -98,8 +98,6 @@ func TestDcRefusals(t *testing.T) {
 		{script: "@ p", says: "bad character"},
 		{script: "_1 v p", says: "square root of a negative"},
 		{script: "2 0.5 ^ p", says: "not an integer"},
-		{script: "1 ! p", says: "shell escape"},
-		{script: "? p", says: "reading a line"},
 		{script: "1000 o 5 p", says: "between 2 and 999"},
 		{script: "_1 k 5 p", says: "must not be negative"},
 		{script: "[unterminated", says: "unterminated string"},
