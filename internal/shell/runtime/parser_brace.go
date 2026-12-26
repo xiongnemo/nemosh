@@ -143,6 +143,10 @@ func afterCommandIntroducer(line string, index int) bool {
 			break
 		}
 	}
+	// `for ((i=0;i<3;i++)) do {`: the separators of the header are its own.
+	if end := strings.LastIndex(prefix, "))"); end >= 0 {
+		prefix = prefix[end+2:]
+	}
 	fields := strings.Fields(prefix)
 	// A group's close ends a command too, so a reserved word after one begins the next: the
 	// `then` in `if { a; } then { b; }` introduced nothing, and its brace was data.

@@ -92,14 +92,16 @@ func (scanner *syntaxScanner) flushLogicalLine() {
 		offset += len(segment) - len(strings.TrimLeft(segment, logicalLineCutset))
 		if normalized := trimLogicalSegment(segment); normalized != "" {
 			cursor := 0
-			for _, line := range splitLeadingReservedWord(normalized) {
-				at := offset + cursor
-				if found := strings.Index(normalized[cursor:], line); found >= 0 {
-					at, cursor = offset+cursor+found, cursor+found+len(line)
+			for _, piece := range splitLeadingReservedWord(normalized) {
+				for _, line := range scanner.loopLines(piece) {
+					at := offset + cursor
+					if found := strings.Index(normalized[cursor:], line.text); found >= 0 && !line.given {
+						at, cursor = offset+cursor+found, cursor+found+len(line.text)
+					}
+					scanner.lines = append(scanner.lines, line.text)
+					scanner.starts = append(scanner.starts, scanner.segmentStart(at))
+					scanner.lineBreaks = append(scanner.lineBreaks, scanner.breaksWithin(at, len(line.text)))
 				}
-				scanner.lines = append(scanner.lines, line)
-				scanner.starts = append(scanner.starts, scanner.segmentStart(at))
-				scanner.lineBreaks = append(scanner.lineBreaks, scanner.breaksWithin(at, len(line)))
 			}
 		}
 	}

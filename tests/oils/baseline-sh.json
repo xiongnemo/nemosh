@@ -476,7 +476,6 @@
       "Unrecoverable: divide by zero in redirect word": "ash-only"
     },
     "for-expr.test.sh": {
-      "Accepts { } syntax too": "fail",
       "Arith lexer mode": "fail"
     },
     "func-parsing.test.sh": {

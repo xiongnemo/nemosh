@@ -40,6 +40,8 @@ patch number is the commits since that tag.
   reads as well as nemosh, and a shell in bash mode takes such a function when it starts,
   refusing one with anything after it, shellshock's shape. `declare -fx` exports too. As
   nemosh or sh, -f stays busybox's illegal option, which ends the script.
+- **`for ((i=0;i<3;i++)) { ...; }`**, and `for` and `select` over words with a body in braces, which
+  bash takes and busybox does not. `for ((...)) do { ...; }; done` was `missing }`.
 - **`read -e` and `-i TEXT`**, bash's: at a terminal the line is edited with the prompt's keys, TEXT
   in it to begin with, and Tab completes file names. In a script as at the prompt.
 - **`make`, busybox-w32's**, which is pdpmake: POSIX's make with `:=`, `+=`, `ifeq`, `include`,

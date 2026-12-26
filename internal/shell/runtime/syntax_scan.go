@@ -10,11 +10,13 @@ type syntaxScanner struct {
 	// starts is, for each of lines, the physical line its text starts on (line_numbers.go).
 	// logicalStart is the one the logical line in progress began on, and breaks the
 	// offsets in it where each later physical line began.
-	starts        []int
-	lineBreaks    [][]int
-	logicalStart  int
-	breaks        []int
-	logical       strings.Builder
+	starts       []int
+	lineBreaks   [][]int
+	logicalStart int
+	breaks       []int
+	logical      strings.Builder
+	// loopWaits is that the last line was a for's or a select's header; see for_brace_body.go.
+	loopWaits     bool
 	quotes        []byte
 	substitutions []openSubstitution
 	groupClosers  []byte
