@@ -12,6 +12,8 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`vi` has vim's text objects**, `ciw`, `di(`, `ya"`, `dap` and their like, after an operator or in
+  visual mode.
 - **`vi` has vim's macros, blocks, `:g` and mappings**: `qa ... q` and `@a`, `^V` (or `^Q`, where the
   terminal pastes on `^V`) with `I`, `A` and `c` on every line, `:g/pat/d` and `:v`, `:map` and `:ab`,
   read from `~/.exrc` too, `:m`, `:t`, `:j`, `:normal`, `&`, `p` over a selection and `|` between two

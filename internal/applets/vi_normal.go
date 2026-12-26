@@ -140,6 +140,8 @@ func (e *viEditor) secondKey(first, key rune) {
 		e.mark(key)
 	case first == '\'' || first == '`':
 		e.goToMark(first, key)
+	case (first == 'i' || first == 'a') && e.visual != 0:
+		e.selectObject(first == 'a', key)
 	case first == 'r' && e.visual != 0:
 		e.replaceSelection(key)
 	case first == 'r':

@@ -32,7 +32,7 @@ func (e *viEditor) operatorKey(key rune) {
 		e.op = 0
 	case key == e.op:
 		e.operateOnLines()
-	case strings.ContainsRune("fFtT'`g", key):
+	case strings.ContainsRune("fFtT'`gia", key):
 		e.pending = key
 	case key == '/' || key == '?':
 		// The pattern is typed first; commandLineKey finishes the operator with it.
@@ -61,6 +61,10 @@ func (e *viEditor) operateOnLines() {
 
 // operate is an operator over a motion, arg the key a motion like f takes.
 func (e *viEditor) operate(motion, arg rune) {
+	if motion == 'i' || motion == 'a' {
+		e.operateObject(motion == 'a', arg)
+		return
+	}
 	start, count := e.cursor(), e.combinedCount()
 	if e.op == 'c' && (motion == 'w' || motion == 'W') && !isViSpace(e.charAt(start)) {
 		e.applyOperator(start, e.changeWordEnd(motion, max(1, count)), false)

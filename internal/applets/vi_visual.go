@@ -32,8 +32,8 @@ func (e *viEditor) visualKey(key rune) bool {
 		at := e.cursor()
 		e.setCursor(e.visualStart)
 		e.visualStart = at
-	case 'r':
-		e.pending = 'r'
+	case 'r', 'i', 'a':
+		e.pending = key
 	case ':':
 		e.endVisual()
 		e.mode, e.command = viCommandLine, []rune(":'<,'>")
