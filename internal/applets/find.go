@@ -68,7 +68,7 @@ func newFindApplet() Applet {
 }
 
 func walkFindPath(run *findRun, displayRoot, hostRoot string, expression findExpression) error {
-	if expression.depthFirst || expression.follow != 0 {
+	if expression.depthFirst || expression.follow != 0 || endsInSeparator(displayRoot) {
 		return walkFindTree(run, displayRoot, hostRoot, expression)
 	}
 	return filepath.WalkDir(hostRoot, func(path string, entry fs.DirEntry, walkErr error) error {
@@ -80,6 +80,9 @@ func walkFindPath(run *findRun, displayRoot, hostRoot string, expression findExp
 		// for, not the host path the walk happens to be standing on.
 		if walkErr != nil {
 			return operandFailure(display, walkErr)
+		}
+		if entry != nil {
+			entry = entryAsLink(filepath.Dir(path), entry)
 		}
 		candidate := findCandidate{display: display, host: path, entry: entry, depth: depth, start: filepath.ToSlash(displayRoot)}
 		run.pruned = false

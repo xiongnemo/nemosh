@@ -116,6 +116,10 @@ func (r cpioRequest) finish(reader io.Reader, entry cpioEntry, native, safe stri
 }
 
 func (r cpioRequest) readSymlinkTarget(reader io.Reader, entry cpioEntry) (string, error) {
+	// No path is longer, and the size is the archive's word: 4 GB of it was 4 GB of memory.
+	if entry.size > 1<<16 {
+		return "", fmt.Errorf("%s is a link whose target is %d bytes, which no path is", entry.name, entry.size)
+	}
 	target := make([]byte, entry.size)
 	if _, err := io.ReadFull(reader, target); err != nil {
 		return "", fmt.Errorf("cannot read the link target of %s: %v", entry.name, err)
@@ -218,7 +222,7 @@ func (r cpioRequest) addOne(writer io.Writer, name string, serial int64, stderr 
 	if err != nil {
 		return operandFailure(name, err)
 	}
-	look := os.Lstat
+	look := lstat
 	if r.dereference {
 		look = os.Stat
 	}
@@ -245,7 +249,7 @@ func (r cpioRequest) addOne(writer io.Writer, name string, serial int64, stderr 
 		return writeCpioEntry(writer, entry, nil)
 	}
 	if info.Mode()&os.ModeSymlink != 0 {
-		target, err := os.Readlink(native)
+		target, err := readLinkTarget(native)
 		if err != nil {
 			return operandFailure(name, err)
 		}

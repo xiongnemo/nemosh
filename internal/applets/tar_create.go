@@ -150,7 +150,7 @@ func (r tarRequest) createArchiveOutput(ctx context.Context, stdout io.Writer) (
 // again. A link is otherwise stored as one, with its target, which it was stored without. The
 // error it returns ends the archive; a name it cannot store it passes over.
 func (r tarRequest) addTarEntry(c *tarCreation, native, name string, above []os.FileInfo) error {
-	info, err := os.Lstat(native)
+	info, err := lstat(native)
 	if err == nil && r.dereference {
 		info, err = os.Stat(native)
 	}
@@ -186,7 +186,9 @@ func (r tarRequest) addTarEntry(c *tarCreation, native, name string, above []os.
 	}
 	header, err := tar.FileInfoHeader(info, filepath.ToSlash(link))
 	if err != nil {
-		return err
+		// A kind of file tar has none for, a socket or an app execution alias.
+		c.passOver(fmt.Errorf("%s: not a file, a directory or a link", name))
+		return nil
 	}
 	// Stored with forward slashes and no drive letter, which is what makes the
 	// archive readable by tar on any platform -- and what stops this build

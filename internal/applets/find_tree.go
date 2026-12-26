@@ -8,7 +8,8 @@ import (
 )
 
 // The walk find takes where filepath.WalkDir will not do: under -depth, which wants a
-// directory's entries before the directory, and under -L and -H, which follow symbolic links.
+// directory's entries before the directory, under -L and -H, which follow symbolic links, and for a
+// PATH with a slash after it, which is what a link by that name leads to.
 //
 // -depth is busybox's ACTION_DEPTHFIRST, so `find . -depth` ends with `.`. -prune stops nothing
 // under it, as in both references: a directory's entries have been walked by the time it is
@@ -18,7 +19,11 @@ import (
 
 // walkFindTree walks one PATH so.
 func walkFindTree(run *findRun, displayRoot, hostRoot string, expression findExpression) error {
-	info, err := os.Lstat(hostRoot)
+	stat := lstat
+	if endsInSeparator(displayRoot) {
+		stat = os.Stat
+	}
+	info, err := stat(hostRoot)
 	if err != nil {
 		return operandFailure(displayRoot, err)
 	}
@@ -76,7 +81,7 @@ func walkFindEntries(run *findRun, displayRoot, hostRoot, path, display string, 
 		return operandFailure(display, err)
 	}
 	for _, child := range entries {
-		if err := walkFindNode(run, displayRoot, hostRoot, filepath.Join(path, child.Name()), child, expression, ancestors); err != nil {
+		if err := walkFindNode(run, displayRoot, hostRoot, filepath.Join(path, child.Name()), entryAsLink(path, child), expression, ancestors); err != nil {
 			return err
 		}
 	}

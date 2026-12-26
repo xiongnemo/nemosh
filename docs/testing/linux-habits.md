@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 132  |
+| works   | 133  |
 | partial | 11   |
 | refused | 8    |
 | missing | 10   |
@@ -155,6 +155,7 @@ A name in this table that Windows has runs Windows' program today, with Windows'
 | `ss -tulpn`, `ss -tlnp`, `ss -ant` | works | Recv-Q and Send-Q `-`; `ss -s` refused |
 | `ip a`, `ip r`, `ip -br a`, `ip link`, `ip -4 -o a` | works | to read with; a change refused with the PowerShell for it |
 | `traceroute`, `dig`, `host` | missing | Windows has `tracert` and `nslookup` |
+| `tar czf a.tgz .`, `cp -a node_modules x`, `find . -type l`, over a tree with junctions in it, pnpm's | works | a junction is a link; until 2026-12-27 tar and zip ended the archive at the first, and `cp -a` left it out |
 | `lsof -i :80`, `kill $(lsof -t -i:3000)`, `lsof -nP -iTCP -sTCP:LISTEN`, `lsof FILE` | works | who has a FILE by the Restart Manager, no administrator needed; until 2026-12-27 missing. `lsof -p PID` and `lsof` alone refused: every file of a process is told to an administrator only |
 | `column -t`, `-s,`, `-x`, `-N` | works | util-linux's |
 | `pstree`, `pstree -p`, `pstree PID` | works | psmisc's; threads folded |

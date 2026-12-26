@@ -36,7 +36,10 @@ type cpRun struct {
 	umask          uint32
 	// made are the directories this copy created or copied into, which is how a directory copied
 	// into itself is noticed rather than copied again inside its copy, for ever.
-	made   []os.FileInfo
+	made []os.FileInfo
+	// within are the directories being copied from, the one inside the other, which is how a link
+	// followed back to one of them is noticed; the whole was copied again at each turn.
+	within []os.FileInfo
 	failed bool
 	// linked is each file with more than one name copied so far and where its copy is, which
 	// --preserve=links links the next of its names to.
@@ -49,7 +52,7 @@ type cpRun struct {
 // where -H follows a link.
 func (r *cpRun) copy(source, dest pathOperand, top bool) bool {
 	deref := r.flags.dereference || top && r.flags.derefTop
-	stat := os.Lstat
+	stat := lstat
 	if deref {
 		stat = os.Stat
 	}
@@ -63,7 +66,7 @@ func (r *cpRun) copy(source, dest pathOperand, top bool) bool {
 	if dest.device {
 		return r.copyToDevice(source, dest, sourceInfo)
 	}
-	destInfo, err := os.Lstat(dest.host)
+	destInfo, err := lstat(dest.host)
 	destExists := err == nil
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return r.fail(cannotStat(dest.operand, err))
@@ -117,6 +120,13 @@ func (r *cpRun) copyDirectory(source, dest pathOperand, sourceInfo, destInfo os.
 			return r.fail(fmt.Errorf("recursion detected, omitting directory '%s'", source.operand))
 		}
 	}
+	for _, above := range r.within {
+		if os.SameFile(above, sourceInfo) {
+			return r.fail(fmt.Errorf("cannot copy cyclic symbolic link '%s'", source.operand))
+		}
+	}
+	r.within = append(r.within, sourceInfo)
+	defer func() { r.within = r.within[:len(r.within)-1] }()
 	created := destInfo == nil
 	if !created && !destInfo.IsDir() {
 		return r.fail(fmt.Errorf("target '%s' is not a directory", dest.operand))
@@ -202,7 +212,7 @@ func (r *cpRun) copyLink(source, dest pathOperand, info os.FileInfo, destExists 
 	if err != nil {
 		return r.fail(fmt.Errorf("%s: cannot read link: %s", source.operand, causeText(err)))
 	}
-	if err := os.Symlink(target, dest.host); err != nil {
+	if err := copyLinkTo(info, target, dest.host); err != nil {
 		return r.fail(fmt.Errorf("cannot create symlink '%s' to '%s': %s", dest.operand, target, causeText(err)))
 	}
 	if r.flags.keep.owner {

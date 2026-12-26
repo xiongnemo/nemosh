@@ -76,6 +76,8 @@ func appletUsageTextDebian() map[string]Usage {
 				"iproute2's ss, from Windows' socket tables, which say who owns each socket without an administrator: ss -tulpn.",
 				"Recv-Q and Send-Q are -: Windows says them of no socket without an administrator's tracing. A filter expression is refused; the lines are there to grep.",
 			}},
+		"jn": {Summary: "Make a junction, a directory that leads to another.", Operands: "DIR JUNC",
+			Notes: []string{"busybox-w32's jn. A junction needs neither an administrator nor Developer Mode, as a symbolic link does, and leads to a directory of this machine by its whole path. readlink says where, rm takes the junction alone, and cp -a, tar and find -type l have it as a link."}},
 		"lsof": {Summary: "Say which process has a port or a file.", Operands: "[FILE]...",
 			Options: map[string]string{"i": "sockets, or those with an end that is [46][tcp|udp][@HOST][:PORT[-PORT][,...]]",
 				"s": "with -i, TCP:STATE[,STATE], only those in a state, or with ^ before it not in one", "t": "the pids alone",

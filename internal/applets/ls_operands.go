@@ -77,7 +77,8 @@ func listOperands(ctx context.Context, stdout io.Writer, view ProcessView, targe
 //
 // A link named is followed, as busybox's ls_main follows one, unless the listing asks about
 // entries themselves -- -l, -i, -s or -F -- when it is the link that is shown; -H and -L follow it
-// whatever else is asked. `ls -l link` listed the directory a link points at.
+// whatever else is asked, and so does a slash after its name. `ls -l link` listed the directory a link
+// points at.
 func statLsOperand(view ProcessView, target string, options lsOptions) (lsEntry, error) {
 	if info, err := statDeviceOperand(view, target); err != nil {
 		return lsEntry{}, err
@@ -88,8 +89,8 @@ func statLsOperand(view ProcessView, target string, options lsOptions) (lsEntry,
 	if err != nil {
 		return lsEntry{}, err
 	}
-	follow := !(options.long || options.inode || options.blocks || options.classify) || options.follow != lsFollowOperands
-	stat := os.Lstat
+	follow := !(options.long || options.inode || options.blocks || options.classify) || options.follow != lsFollowOperands || endsInSeparator(target)
+	stat := lstat
 	if follow {
 		stat = os.Stat
 	}

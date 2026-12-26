@@ -74,6 +74,7 @@ var defaultApplets = [...]appletEntry{
 	{"install", newInstallApplet},
 	{"ip", newIpApplet},
 	{"ipcalc", newIpcalcApplet},
+	{"jn", newJnApplet},
 	{"join", newJoinApplet},
 	{"killall", newKillallApplet},
 	{"less", newLessApplet},

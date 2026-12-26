@@ -124,19 +124,33 @@ func (r *zipRun) collect(view ProcessView, name string) []zipEntry {
 	if !info.IsDir() || !r.recurse {
 		return r.keep(nil, zipEntry{name: zipName(name, r.junk), host: host, info: info})
 	}
-	var entries []zipEntry
-	_ = filepath.WalkDir(host, func(walked string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return nil
+	return r.under(nil, zipEntry{name: path.Clean(filepath.ToSlash(name)), host: host, info: info}, nil)
+}
+
+// under adds a directory and what it holds. A link is followed, as zip follows one without -y, so a
+// directory it leads to is gone into, but for one above it, and a link that leads nowhere is said. The
+// archive ended at a link to a directory, read as a file.
+func (r *zipRun) under(entries []zipEntry, directory zipEntry, above []fs.FileInfo) []zipEntry {
+	for _, ancestor := range above {
+		if os.SameFile(ancestor, directory.info) {
+			return entries
 		}
-		relative, _ := filepath.Rel(host, walked)
-		entryInfo, err := entry.Info()
-		if err != nil {
-			return nil
+	}
+	entries = r.keep(entries, zipEntry{name: zipName(directory.name, r.junk), host: directory.host, info: directory.info})
+	children, _ := os.ReadDir(directory.host)
+	for _, child := range children {
+		entry := zipEntry{name: path.Join(directory.name, child.Name()), host: filepath.Join(directory.host, child.Name())}
+		var err error
+		if entry.info, err = os.Stat(entry.host); err != nil {
+			fmt.Fprintf(r.stderr, "zip warning: name not matched: %s\n", entry.name)
+			continue
 		}
-		entries = r.keep(entries, zipEntry{name: zipName(path.Join(filepath.ToSlash(name), filepath.ToSlash(relative)), r.junk), host: walked, info: entryInfo})
-		return nil
-	})
+		if entry.info.IsDir() {
+			entries = r.under(entries, entry, append(above[:len(above):len(above)], directory.info))
+			continue
+		}
+		entries = r.keep(entries, zipEntry{name: zipName(entry.name, r.junk), host: entry.host, info: entry.info})
+	}
 	return entries
 }
 

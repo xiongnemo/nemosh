@@ -12,6 +12,7 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`jn DIR JUNC`** makes a junction, busybox-w32's: a link to a directory that needs no privilege.
 - **`lsof`** says who has a port or a file: `lsof -i :3000`, `kill $(lsof -t -i:3000)`,
   `lsof -nP -iTCP -sTCP:LISTEN`, and `lsof FILE`, which names the program that keeps Windows from
   deleting it. No administrator is needed.
@@ -127,6 +128,10 @@ patch number is the commits since that tag.
 
 ### Fixed
 
+- **A tree with a junction in it, pnpm's `node_modules`, is archived and copied whole.** `tar`, `cpio`
+  and `zip -r` ended the archive at the first one, `cp -a` left it out, and `find -type l`, `test -L`
+  and `ls -F` did not know it for a link.
+- **`cp -r` stops at a link that leads back to where it is**, which it copied again 63 levels deep.
 - **`env git --help` is git's help.** `env`, `nice`, `nohup`, `xargs`, `sudo` and `find -exec` took the
   `--help` of the program they run for their own, and `grep -e --help`, `awk '...' --help` one that was
   a pattern or an argument.

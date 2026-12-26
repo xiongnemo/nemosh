@@ -278,7 +278,7 @@ func statProcessPath(view ProcessView, path string, keepLink bool) (fs.FileInfo,
 		return nil, err
 	}
 	if keepLink {
-		return os.Lstat(native)
+		return lstat(native)
 	}
 	return os.Stat(native)
 }

@@ -87,7 +87,7 @@ func (r *cpRun) singleCopy(view ProcessView, source string, dest pathOperand) (b
 	if err != nil {
 		return false, err
 	}
-	stat := os.Lstat
+	stat := lstat
 	if r.flags.dereference || r.flags.derefTop {
 		stat = os.Stat
 	}
@@ -97,7 +97,7 @@ func (r *cpRun) singleCopy(view ProcessView, source string, dest pathOperand) (b
 	}
 	stat = os.Stat
 	if r.flags.noTargetDir {
-		stat = os.Lstat
+		stat = lstat
 	}
 	destInfo, destErr := r.statSource(dest, stat)
 	if destErr != nil && !errors.Is(destErr, fs.ErrNotExist) {

@@ -155,7 +155,7 @@ func (r *chmodRequest) change(ctx context.Context, native, shown string, depth i
 			r.report(inner, err)
 			continue
 		}
-		if err := r.change(ctx, filepath.Join(native, entry.Name()), inner, depth+1, entryInfo); err != nil {
+		if err := r.change(ctx, filepath.Join(native, entry.Name()), inner, depth+1, asLink(filepath.Join(native, entry.Name()), entryInfo)); err != nil {
 			return err
 		}
 	}

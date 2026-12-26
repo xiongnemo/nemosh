@@ -51,6 +51,7 @@ var commands = []Command{
 	{Name: "pstree", Short: "pacAUlnT", Operand: AnyPath},
 	{Name: "column", Short: "txLdsocRNl", ValueShort: "socRNl", Long: []string{"table", "fillrows", "keep-empty-lines", "table-noheadings", "separator", "input-separator", "output-separator", "output-width", "table-right", "table-columns", "table-columns-limit"}, ValueLong: []string{"separator", "input-separator", "output-separator", "output-width", "table-right", "table-columns", "table-columns-limit"}, Operand: AnyPath},
 	{Name: "ping", Short: "qnO46ciWwst", ValueShort: "ciWwst", Operand: AnyPath},
+	{Name: "jn", Operand: AnyPath},
 	{Name: "lsof", Short: "tnPwaispcu", ValueShort: "ispcu", Operand: AnyPath},
 	{Name: "ss", Short: "tulanp46Hs", Long: []string{"tcp", "udp", "listening", "all", "numeric", "processes", "ipv4", "ipv6", "no-header", "summary"}, Operand: AnyPath},
 	{Name: "ip", Short: "46o", Long: []string{"brief", "oneline"}, Operand: AnyPath},

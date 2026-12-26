@@ -8,10 +8,11 @@ import (
 )
 
 // The escapes busybox-w32 emits, measured on 2026-08-09: a directory is
-// \033[1;34m, an executable \033[1;32m, anything else \033[0;0m, and every name
-// is closed with \033[m rather than the fuller \033[0m.
+// \033[1;34m, an executable \033[1;32m, a link \033[1;36m, anything else \033[0;0m, and every
+// name is closed with \033[m rather than the fuller \033[0m.
 const (
 	lsColorDirectory  = "\033[1;34m"
+	lsColorLink       = "\033[1;36m"
 	lsColorExecutable = "\033[1;32m"
 	lsColorPlain      = "\033[0;0m"
 	lsColorReset      = "\033[m"
@@ -66,6 +67,9 @@ func colorForEntry(info os.FileInfo) string {
 	if info == nil {
 		return lsColorPlain
 	}
+	if info.Mode()&os.ModeSymlink != 0 {
+		return lsColorLink
+	}
 	if info.IsDir() {
 		return lsColorDirectory
 	}
@@ -100,5 +104,12 @@ func paintLsName(text string, entry lsEntry, options lsOptions) string {
 	case options.palette != nil:
 		return options.palette.paint(text, entry.name, entry.path, entry.info)
 	}
-	return colorForEntry(entry.info) + text + lsColorReset
+	// A link that was followed is still a link by its colour, as busybox asks lstat for it.
+	info := entry.info
+	if entry.followed {
+		if own, err := lstat(entry.path); err == nil {
+			info = own
+		}
+	}
+	return colorForEntry(info) + text + lsColorReset
 }

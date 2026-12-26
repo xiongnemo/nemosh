@@ -107,7 +107,7 @@ func newMvApplet() Applet {
 // newerThan is -u's question, as cp -u asks it: whether source was changed after dest. A stat
 // that fails leaves the move to say why.
 func newerThan(source, dest string) bool {
-	sourceInfo, sourceErr := os.Lstat(source)
+	sourceInfo, sourceErr := lstat(source)
 	destInfo, destErr := os.Stat(dest)
 	return sourceErr != nil || destErr != nil || sourceInfo.ModTime().After(destInfo.ModTime())
 }
@@ -139,7 +139,7 @@ func (r *mvRun) move(source, dest pathOperand, destExists bool) {
 	if err == nil {
 		return
 	}
-	sourceInfo, statErr := os.Lstat(source.host)
+	sourceInfo, statErr := lstat(source.host)
 	if !isCrossDeviceRename(err) || statErr != nil {
 		r.fail(cannotRename(source.operand, err))
 		return

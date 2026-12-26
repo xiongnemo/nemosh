@@ -49,7 +49,7 @@ func readLink(view ProcessView, operand string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	target, err := os.Readlink(native)
+	target, err := readLinkTarget(native)
 	if err == nil {
 		return target, nil
 	}

@@ -66,7 +66,8 @@ func listDirectory(stdout io.Writer, target, display string, options lsOptions, 
 		if options.lsLeavesOut(info) {
 			continue
 		}
-		item := lsEntry{name: name, info: info, path: filepath.Join(target, name)}
+		item := lsEntry{name: name, path: filepath.Join(target, name)}
+		item.info = asLink(item.path, info)
 		// -L follows every link, and asks about what each points at: a link, and only under
 		// -L. Every entry was stat'd first and the answer then thrown away, a probe of each
 		// for a plain `ls`.

@@ -38,8 +38,8 @@ func TestDefaultRegistry_printsTargetWithNewline_whenReadlinkRuns(t *testing.T) 
 	if err != nil {
 		t.Fatalf("expected readlink to succeed, got %v", err)
 	}
-	if got := stdout.String(); got != target+"\n" {
-		t.Fatalf("expected stdout %q, got %q", target+"\n", got)
+	if got, want := stdout.String(), filepath.ToSlash(target)+"\n"; got != want {
+		t.Fatalf("expected stdout %q, got %q", want, got)
 	}
 }
 
@@ -56,8 +56,8 @@ func TestDefaultRegistry_omitsNewline_whenReadlinkRunsWithDashN(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected readlink -n to succeed, got %v", err)
 	}
-	if got := stdout.String(); got != target {
-		t.Fatalf("expected stdout %q, got %q", target, got)
+	if got, want := stdout.String(), filepath.ToSlash(target); got != want {
+		t.Fatalf("expected stdout %q, got %q", want, got)
 	}
 }
 

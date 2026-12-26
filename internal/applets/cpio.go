@@ -181,10 +181,7 @@ func (r cpioRequest) readArchive(reader io.Reader, stdout, stderr io.Writer) err
 			// Names are listed exactly as the archive holds them, unchecked,
 			// because listing is how somebody inspects an archive they do not
 			// trust. Refusing here would hide the entry they are looking for.
-			if err := r.writeListing(*entry, stdout); err != nil {
-				return err
-			}
-			if err := r.skipBody(reader, *entry); err != nil {
+			if err := r.writeListing(reader, *entry, stdout); err != nil {
 				return err
 			}
 			continue
@@ -231,10 +228,22 @@ func (r cpioRequest) selects(name string) bool {
 	return len(r.wanted) == 0 || fnmatchAny(r.wanted, name)
 }
 
-func (r cpioRequest) writeListing(entry cpioEntry, stdout io.Writer) error {
+// writeListing is an entry's line, and reads past its data. A link's data is where it leads, which -v
+// says.
+func (r cpioRequest) writeListing(reader io.Reader, entry cpioEntry, stdout io.Writer) error {
 	if !r.verbose {
-		_, err := fmt.Fprintln(stdout, entry.name)
-		return err
+		if _, err := fmt.Fprintln(stdout, entry.name); err != nil {
+			return err
+		}
+		return r.skipBody(reader, entry)
+	}
+	name := entry.name
+	if entry.isSymlink() {
+		target, err := r.readSymlinkTarget(reader, entry)
+		if err != nil {
+			return err
+		}
+		name += " -> " + target
 	}
 	// busybox's columns exactly, measured: mode, uid/gid, a nine-wide size, then a
 	// full timestamp. GNU cpio prints an `ls -l`-style abbreviated date here
@@ -242,8 +251,11 @@ func (r cpioRequest) writeListing(entry cpioEntry, stdout io.Writer) error {
 	// ambiguous six months out.
 	when := time.Unix(entry.mtime, 0).In(zoneOf(r.view)).Format("2006-01-02 15:04:05")
 	_, err := fmt.Fprintf(stdout, "%s %d/%d %9d %s %s\n",
-		modeString(entry), entry.uid, entry.gid, entry.size, when, entry.name)
-	return err
+		modeString(entry), entry.uid, entry.gid, entry.size, when, name)
+	if err != nil || entry.isSymlink() {
+		return err
+	}
+	return r.skipBody(reader, entry)
 }
 
 // modeString is the `ls -l` first column, which is what cpio -tv prints. Only the
