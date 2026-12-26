@@ -44,6 +44,9 @@ patch number is the commits since that tag.
   session's own request, and hands every key to it as a sequence like `ESC[13;28;13;1;0;1_`,
   which the line editor skipped. The prompt turns it off with the reports it already turned
   off, and ConPTY keeps the mode on Terminal for itself. A `printf '\e[?9001h'` did the same.
+- **`a=6; a[1]=2` lost the 6.** An element written into a scalar makes it an array whose
+  element 0 is the scalar, as bash does; the scalar was dropped, so `${a[@]}` was `2` and `$a`
+  empty.
 
 ## v1.9.0 - 2026-12-01
 

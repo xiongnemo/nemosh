@@ -186,6 +186,11 @@ func (r Runtime) assignArrayElementText(ctx context.Context, reference arrayRefe
 	if err != nil {
 		return 1
 	}
+	// An element written into a scalar makes it an array whose element 0 is the scalar, as
+	// bash does: `a=6; a[1]=2` is (6 2). The scalar was dropped, and a[0] with it.
+	if scalar, isScalar := r.vars[reference.name]; isScalar && !r.isArrayName(reference.name) {
+		r.arrays.setElement(reference.name, 0, scalar)
+	}
 	// A negative subscript counts from the end, so it needs the length the array has
 	// now. This refused one outright while the literal `a[-1]=x` path counted it; the
 	// two answered the same question differently, and there is one of them now.
