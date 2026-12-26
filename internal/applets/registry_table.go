@@ -31,6 +31,8 @@ var defaultApplets = [...]appletEntry{
 	{"cp", newCpApplet},
 	{"cpio", newCpioApplet},
 	{"crc32", newCrc32Applet},
+	{"crond", newCrondApplet},
+	{"crontab", newCrontabApplet},
 	{"cut", newCutApplet},
 	{"cygpath", newCygpathApplet},
 	{"date", newDateApplet},

@@ -7,6 +7,12 @@ package capability
 type placeholderRow struct{ key, name string }
 
 var valuePlaceholderTableProcps = [...]placeholderRow{
+	{"crondl", "LEVEL"},
+	{"crondd", "LEVEL"},
+	{"crondL", "FILE"},
+	{"crondc", "DIR"},
+	{"crontabc", "DIR"},
+	{"crontabu", "USER"},
 	{"lsofi", "ADDRESS"},
 	{"lsofs", "TCP:STATE"},
 	{"lsofp", "PID"},

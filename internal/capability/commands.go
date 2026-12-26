@@ -51,6 +51,8 @@ var commands = []Command{
 	{Name: "pstree", Short: "pacAUlnT", Operand: AnyPath},
 	{Name: "column", Short: "txLdsocRNl", ValueShort: "socRNl", Long: []string{"table", "fillrows", "keep-empty-lines", "table-noheadings", "separator", "input-separator", "output-separator", "output-width", "table-right", "table-columns", "table-columns-limit"}, ValueLong: []string{"separator", "input-separator", "output-separator", "output-width", "table-right", "table-columns", "table-columns-limit"}, Operand: AnyPath},
 	{Name: "ping", Short: "qnO46ciWwst", ValueShort: "ciWwst", Operand: AnyPath},
+	{Name: "crond", Short: "fbSldLc", ValueShort: "ldLc", FileShort: "Lc", Operand: AnyPath},
+	{Name: "crontab", Short: "lercu", ValueShort: "cu", FileShort: "c", Operand: AnyPath},
 	{Name: "inotifyd", Operand: AnyPath},
 	{Name: "jn", Operand: AnyPath},
 	{Name: "lsof", Short: "tnPwaispcu", ValueShort: "ispcu", Operand: AnyPath},

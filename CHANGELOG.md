@@ -12,6 +12,8 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`crond` and `crontab`** run jobs at their times: `crontab -e`, `*/5 9-17 * * mon-fri CMD`, `@daily`,
+  `NAME=VALUE`, and `nohup crond &` to leave it running. `crontab` says so when none is.
 - **`inotifyd PROG DIR[:MASK]`** runs a program for each change in a directory, busybox-w32's, or
   prints each with `-` for PROG.
 - **`jn DIR JUNC`** makes a junction, busybox-w32's: a link to a directory that needs no privilege.

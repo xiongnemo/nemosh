@@ -76,6 +76,19 @@ func appletUsageTextDebian() map[string]Usage {
 				"iproute2's ss, from Windows' socket tables, which say who owns each socket without an administrator: ss -tulpn.",
 				"Recv-Q and Send-Q are -: Windows says them of no socket without an administrator's tracing. A filter expression is refused; the lines are there to grep.",
 			}},
+		"crond": {Summary: "Run the jobs of a crontab at their times.", Operands: "",
+			Options: map[string]string{"f": "accepted: it stays in the foreground anyway", "b": "refused: `nohup crond &` leaves it running", "S": "refused: Windows has no syslog",
+				"l": "say what is of this level or above, 8 without it and 7 for more", "d": "the same as -l", "L": "write the log to this file, at its end", "c": "the directory the crontabs are in"},
+			Notes: []string{
+				"It runs your own crontab, $XDG_CONFIG_HOME/nemosh/crontabs/USER or ~/.config/nemosh/crontabs/USER, which crontab installs. Each job is run by sh -c, or by what SHELL= names, at home; what it prints goes to the log.",
+				"Windows starts no crond: `nohup crond &` in ~/.nemoshrc has one from your first shell on, a second for the same crontab being refused.",
+			}},
+		"crontab": {Summary: "Install, list, edit or remove the crontab crond runs.", Operands: "[FILE|-]",
+			Options: map[string]string{"l": "print it", "e": "edit it, by VISUAL, EDITOR or vi", "r": "remove it", "c": "the directory the crontabs are in", "u": "accepted for yourself alone"},
+			Notes: []string{
+				"A line is five times and a command, `*/5 9-17 * * mon-fri CMD`, or @hourly, @daily, @weekly, @monthly, @yearly or @reboot and a command, or NAME=VALUE for the lines after it. A % is a %.",
+				"A crontab with a line that cannot be read is not installed, and it is said when no crond is running.",
+			}},
 		"inotifyd": {Summary: "Run a program for each change in a directory.", Operands: "PROG DIR[:MASK]...",
 			Notes: []string{
 				"PROG is run with the event, DIR and the name in it, and waited for; with - for PROG the three are printed, tabs between them.",

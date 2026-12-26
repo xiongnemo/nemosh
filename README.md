@@ -234,8 +234,8 @@ pointing at the same binary. It will not, and the reason is not effort.
 Scoop's shims share one flat directory, so a name belongs to whichever package
 wrote it last. BusyBox's own manifest shims every applet its `--list` reports; on
 the machine this was written on that is **171 shims** already pointing at
-`busybox.exe`, `cat`, `grep`, `find`, `sort` and `ls` among them. Nemosh has 188
-applets and **158 of those names are busybox-w32's too**. Installing it with
+`busybox.exe`, `cat`, `grep`, `find`, `sort` and `ls` among them. Nemosh has 190
+applets and **160 of those names are busybox-w32's too**. Installing it with
 per-applet shims would silently repoint them at a different implementation, and
 uninstalling either package afterwards would take the other's names with it.
 Anyone installing a Unix toolbox on Windows is likely to have BusyBox already,
@@ -247,14 +247,14 @@ file -- so shadowing them breaks scripts that never asked for this shell. An
 install that changes what a name means is worse than one that makes you type
 `nemosh find`; `scoop shim add` covers the case where someone wants one anyway.
 
-**Applet parity with BusyBox.** 188 applets on Windows against busybox-w32's
-179, 158 of them by the same name, and `flock`, `watch`, `which`, `time`,
+**Applet parity with BusyBox.** 190 applets on Windows against busybox-w32's
+179, 160 of them by the same name, and `flock`, `watch`, `which`, `time`,
 `timeout` and `kill` are builtins. The archivers, the compression formats but
 `lzop`, the text tools, `awk`, `bc` and the whole networking
 group busybox-w32 keeps are all in now, and `man` is this shell's own help, there being no
 man pages on Windows to format; `vi` is busybox-w32's with vim's ways where they differ,
 and `view` vim's read-only one; `mdcat` draws Markdown as Codex does, and pages it; `make` is
-busybox-w32's pdpmake, and leaves its name to a make on `PATH`, which is GNU's; what stays out includes `crond` and `crontab`, and `dpkg` and `rpm`.
+busybox-w32's pdpmake, and leaves its name to a make on `PATH`, which is GNU's; what stays out is `dpkg` and `rpm`.
 What matters more than the count is that an option this shell does not implement is
 refused by name rather than doing something else, which `docs/support-matrix.md`
 records applet by applet.

@@ -120,7 +120,10 @@ var runsUntilStopped = map[string]bool{"xargs -p": true, "xargs --interactive": 
 // sudo launches Windows's sudo.exe where no SSH session lends elevation, given every argument, -Z
 // among them, and itself where one does. Its options are held instead by TestSudo_* in
 // internal/applets, against a runner that launches nothing.
-var launchesSomething = map[string]bool{"su": true, "httpd": true, "sudo": true}
+//
+// crond runs until it is told to stop, and crontab -e is an editor and -r removes a crontab. Their
+// options are held by TestCrond_takesItsOptions and TestCrontab_* in internal/applets.
+var launchesSomething = map[string]bool{"su": true, "httpd": true, "sudo": true, "crond": true, "crontab": true}
 
 // And an option the table does not claim must be refused, or the claim is not
 // saying anything. An applet that accepts everything would pass the test above
@@ -251,8 +254,19 @@ func appletNames(t *testing.T) []string {
 	return names
 }
 
+// The tests here run every applet with every option it has, so they are given a home of their own: crond's
+// made a directory in the real one before this.
 func TestMain(m *testing.M) {
-	os.Exit(m.Run())
+	home, err := os.MkdirTemp("", "nemosh-capability-home-*")
+	if err != nil {
+		panic(err)
+	}
+	for _, name := range []string{"HOME", "USERPROFILE", "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME"} {
+		os.Setenv(name, home)
+	}
+	status := m.Run()
+	os.RemoveAll(home)
+	os.Exit(status)
 }
 
 // Every row is a command this shell ships, and every one of them is measured.
