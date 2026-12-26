@@ -57,6 +57,16 @@ func (o *sedOutput) writeLine(text string, ended bool) error {
 // writeText writes text that is not the pattern space, ended with a newline.
 func (o *sedOutput) writeText(text string) error { return o.writeEnded(text, true, '\n') }
 
+// endLine writes the ending owed, if one is.
+func (o *sedOutput) endLine() error {
+	if !o.owes {
+		return nil
+	}
+	o.owes = false
+	_, err := o.out.Write([]byte{o.owed})
+	return err
+}
+
 func (o *sedOutput) writeEnded(text string, ended bool, ending byte) error {
 	line := text
 	if o.owes {

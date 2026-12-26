@@ -1338,7 +1338,7 @@ first operand when `POSIXLY_CORRECT` is set. The applets busybox reads in order 
 | `shuf` | `-n -e -i -z -o`; `-o FILE` is opened once the input is read, so it may be the input, as busybox's is | refused by name |
 | `strings` | `-n -t -o -a -f`; `-f` puts `FILE: ` before each string, `{standard input}` for standard input, as busybox's does | refused by name |
 | `awk` | the POSIX language; `-F -v -f --`, and busybox's `-e PROGRAM` (read with any `-f` in the order given, as one program), `-E FILE` (`-f` that ends the options) and `-W` (said to be ignored); operands mixing files and `VAR=VALUE` | refused by name |
-| `sed` | `s/// p d q y = a i c h H g G x n N P D b t T : {} r w l`, s's flags `g p N i w` (`Ng` is the Nth match and every one after it, as GNU's is, where busybox's replaces them all), addresses (`N`, `$`, `/re/`, ranges, busybox's `addr,+N`, GNU's `0,/re/`, a range the first line can end, `!`), `-n -e -E -r -f -i[SUFFIX]`, and busybox-w32's `-b`, which keeps a line's carriage return as part of it, so `sed -b -i` writes a CRLF file back as CRLF; and GNU's `-z`/`--null-data`/`--zero-terminated`, a line ended by a NUL, read and written, the pattern space joined and parted by it, `= a i c l` ended by a newline still, as GNU's execute.c has them | refused by name |
+| `sed` | `s/// p d q y = a i c h H g G x n N P D b t T : {} r w l`, GNU's `Q R W z F v` and a status for `q` and `Q` and a length for `l`, `#` comments, s's flags `g p N i m w` (`Ng` is the Nth match and every one after it, as GNU's is, where busybox's replaces them all), addresses (`N`, `$`, `/re/`, `\cREc`, the empty `//`, which is the last pattern used, ranges, busybox's `addr,+N`, GNU's `0,/re/`, a range the first line can end, `first~step`, `addr,~N`, `/re/I` and `/re/M`, `!`), in a replacement GNU's `\U \L \u \l \E` and `\xHH \oNNN \dNNN \cX`, `-n -e -E -r -f -i[SUFFIX]`, GNU's `-s`, `-u` and `-l N`, `--posix` and `--follow-symlinks`, which change nothing, `--sandbox`, and `--version`, which says it is not GNU sed as busybox's does, and busybox-w32's `-b`, which keeps a line's carriage return as part of it, so `sed -b -i` writes a CRLF file back as CRLF; and GNU's `-z`/`--null-data`/`--zero-terminated`, a line ended by a NUL, read and written, the pattern space joined and parted by it, `= a i c l` ended by a newline still, as GNU's execute.c has them | refused by name; GNU's `e`, which runs the pattern space as a command, among them |
 | `seq` | `-w -s`, and `LAST`, `FIRST LAST`, `FIRST INCREMENT LAST` as strtod reads them, fractions included; a zero increment refused. GNU's `-f FORMAT`, one `%e %f %g %a` directive with C's flags, width and precision, `%g` with C's six digits, and the number just past `LAST` printed if it prints as `LAST`, as GNU prints it; and `--format`, `--separator`, `--equal-width` | refused by name |
 | `sleep` | duration operand; `sleep infinity` sleeps until it is stopped, as does any first operand beginning with inf in any case, as busybox's reads it | reported as an invalid duration |
 | `ssl_client` | `-s -h -n`; `-e` accepted; the certificate is always verified | refused by name |
@@ -2730,11 +2730,11 @@ which one it is decides whether `tail -f log | ...` shows anything before the lo
 growing. Measured against busybox-w32 by feeding one line down a pipe and holding it open.
 
 **These answer as the line arrives**: `cat`, `grep`, `awk`, `tr`, `nl`, `cut`, `rev`, `tee`,
-`fold`, `expand`, `unexpand`, `ts`, `head`, `factor`, `iconv`, `less`, and the interactive `bc`,
+`fold`, `expand`, `unexpand`, `ts`, `head`, `sed`, `factor`, `iconv`, `less`, and the interactive `bc`,
 `dc` and `ed`. `less` gathered the whole input before it drew, until 2026-11-16, and before it
 wrote with no terminal.
 
-**These gather the whole input first**, and so do busybox's: `sed`, `uniq`, `sort`, `tac`,
+**These gather the whole input first**, and so do busybox's: `uniq`, `sort`, `tac`,
 `shuf`, `wc`, `tail`, `tsort`, `split`, `strings`, `base64`, `base32`, `od`, `hexdump`,
 `xxd`, `uuencode` and the checksums. Some cannot do otherwise -- a digest has no partial
 answer, and `tac` needs the end before it can start -- and the rest match the reference,
@@ -2877,6 +2877,13 @@ Three things are worth knowing because they are not guessable:
   the moment it had.
 - **`$` needs one line of lookahead**, not the whole input. sed is a filter, and
   reading a log into memory to find out where it ends is not what a filter does.
+  Only a script that asks about `$` reads ahead: until 2026-12-27 every one did,
+  and `tail -f log | sed s/a/b/` showed each line once the next had come. `-u`
+  reads no more than it uses, so `(sed -u 1q; sort)` sorts under a heading.
+- **Several `-e` and `-f` are one script**, each beginning a line, as POSIX has
+  it: `-e '/x/{' -e p -e '}'`, and `-e 'a\' -e text`. A text goes on over lines that
+  end in a backslash. `$a\` with no text ends a file's last line where it had no
+  newline, GNU's; busybox writes a blank line for it.
 - **`p` without `-n` prints twice**, because the pattern space is also written at
   the end of the script. That is the reference behaviour and the reason `-n`
   exists.
@@ -2885,7 +2892,10 @@ Three things are worth knowing because they are not guessable:
   last line.
 
 Diagnostics match busybox to the character: `no address after comma`,
-`unmatched '/'`, `unsupported command ,`. 30 of 30 measured forms agree.
+`unmatched '/'`, `unsupported command ,`. Two hundred scripts were run through
+GNU sed 4.9 and busybox-w32 on 2026-12-27; where the two part, `px` for `p;x`
+and a FILE that cannot be read being status 1, this one is busybox's, and an
+unclosed `{` is refused as GNU's refuses it.
 
 Address `0` is refused with `invalid usage of line address 0`, which is GNU's
 answer: line numbering starts at 1. busybox instead lets `0` parse as *no*

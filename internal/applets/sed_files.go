@@ -20,8 +20,8 @@ import (
 // and is one file for every command that names it. A FILE runs to the end of the line, as
 // busybox reads it, so `w out; p` writes to a file called `out; p`. `l` writes the pattern
 // space unambiguously: a backslash doubled, \a \b \f \n \r \t \v, a byte that is no printable
-// character in octal, a line longer than 69 characters split with a backslash, and a `$` at
-// the end. They were `unsupported command r`, `w` and `l`.
+// character in octal, a line longer than 69 characters, or -l's length less one, split with a
+// backslash, and a `$` at the end. They were `unsupported command r`, `w` and `l`.
 
 // parseSedFileName reads a file command's FILE: blanks skipped, then everything to the end of
 // the line.
@@ -49,8 +49,12 @@ type sedWriteFile struct {
 func (p *sedProgram) openWriteFiles(ctx context.Context) (func() error, error) {
 	view := ProcessViewFromContext(ctx)
 	opened := map[string]*sedWriteFile{}
+	p.readers = map[string]*sedStream{}
 	closeAll := func() error {
 		var err error
+		for _, reader := range p.readers {
+			err = errors.Join(err, reader.Close())
+		}
 		for _, target := range opened {
 			err = errors.Join(err, target.file.Close())
 		}
@@ -61,7 +65,7 @@ func (p *sedProgram) openWriteFiles(ctx context.Context) (func() error, error) {
 		if command.action == 's' {
 			name = command.substitute.writeName
 		}
-		if name == "" || command.action == 'r' {
+		if name == "" || command.action == 'r' || command.action == 'R' {
 			continue
 		}
 		target, ok := opened[name]
@@ -78,29 +82,58 @@ func (p *sedProgram) openWriteFiles(ctx context.Context) (func() error, error) {
 	return closeAll, nil
 }
 
-// runSedFileCommand is r, w and l.
+// runSedFileCommand is r, R, w, W and l. R is GNU's r for one line, the next of FILE each time, and
+// W its w for the pattern space's first line.
 func runSedFileCommand(command *sedCommand, cycle *sedCycle) error {
 	switch command.action {
 	case 'r':
-		file, err := openProcessInput(cycle.view, command.file)
+		file, err := openProcessInput(cycle.program.view, command.file)
 		if err != nil {
 			return nil
 		}
 		defer file.Close()
 		scanner := bufio.NewScanner(file)
 		for scanner.Scan() {
-			cycle.appended = append(cycle.appended, strings.TrimSuffix(scanner.Text(), "\r"))
+			cycle.append(strings.TrimSuffix(scanner.Text(), "\r"))
 		}
 		return nil
+	case 'R':
+		line, _, ok, err := cycle.program.reader(command.file).Next()
+		if ok {
+			cycle.append(line)
+		}
+		return err
 	case 'w':
 		return cycle.writeFile(command.writeTo)
+	case 'W':
+		first, _, _ := strings.Cut(cycle.line, cycle.separator())
+		if err := cycle.output.flush(); err != nil {
+			return err
+		}
+		return command.writeTo.output.writeLine(first, true)
 	}
-	for _, line := range sedListLines(cycle.line) {
+	width := command.number
+	if width < 0 {
+		width = cycle.program.lineLength
+	}
+	for _, line := range sedListLines(cycle.line, width) {
 		if err := cycle.write(line); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// reader is the FILE of an R, opened the first time and read on from there. One that cannot be read
+// has no lines.
+func (p *sedProgram) reader(name string) *sedStream {
+	reader, opened := p.readers[name]
+	if !opened {
+		reader = p.newStream(func(error) {})
+		reader.add(name, func() (io.ReadCloser, error) { return openProcessInput(p.view, name) })
+		p.readers[name] = reader
+	}
+	return reader
 }
 
 // writeFile writes the pattern space to a `w` FILE.
@@ -114,16 +147,17 @@ func (c *sedCycle) writeFile(target *sedWriteFile) error {
 	return target.output.writeLine(c.line, c.ended)
 }
 
-// sedListLines is `l`'s output for a pattern space: escaped, split at 69 characters with a
-// backslash, and ended with `$`. An escape is never split.
-func sedListLines(text string) []string {
+// sedListLines is `l`'s output for a pattern space: escaped, broken into lines of width characters,
+// a backslash the last of each but the last, and ended with `$`. An escape is never split, and a
+// width of 0 breaks nothing.
+func sedListLines(text string, width int) []string {
 	var lines []string
 	var line strings.Builder
 	for len(text) > 0 {
 		character, size := utf8.DecodeRuneInString(text)
 		piece := sedListEscape(text[:size], character)
 		text = text[size:]
-		if line.Len()+len(piece) > 69 {
+		if width > 0 && line.Len()+len(piece) > width-1 {
 			lines = append(lines, line.String()+`\`)
 			line.Reset()
 		}

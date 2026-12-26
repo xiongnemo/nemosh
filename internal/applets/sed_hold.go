@@ -49,7 +49,7 @@ func runSedNextCommand(command *sedCommand, cycle *sedCycle) (sedControl, error)
 		// n prints first, then replaces. The print is the automatic one brought
 		// forward, so -n suppresses it exactly as it would at the end of the
 		// script.
-		if !cycle.quiet {
+		if !cycle.program.quiet {
 			if err := cycle.writePattern(); err != nil {
 				return sedQuit, err
 			}
@@ -76,7 +76,7 @@ func runSedNextCommand(command *sedCommand, cycle *sedCycle) (sedControl, error)
 		// `a b` and then a bare `c`. It is printed here rather than left to the
 		// end-of-cycle print, because ending the run has to skip that print for
 		// `q`'s sake and the two cannot share one signal.
-		if !cycle.quiet {
+		if !cycle.program.quiet {
 			if err := cycle.writePattern(); err != nil {
 				return sedQuit, err
 			}

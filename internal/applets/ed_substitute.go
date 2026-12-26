@@ -113,7 +113,7 @@ func edSubstituteLine(compiled *posixRegex, line, replacement string, global boo
 	}
 	// The same translation sed uses, so `&` and `\1` cannot come to mean two different
 	// things in two commands of the same shell.
-	template := parseSedReplacement(replacement)
+	template := parseSedReplacement(replacement, false)
 	var out strings.Builder
 	last := 0
 	replaced := false

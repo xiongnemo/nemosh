@@ -147,12 +147,9 @@ func TestSed_refusesWhatItCannotDo(t *testing.T) {
 		args     []string
 		wantWord string
 	}{
-		{args: []string{"-n", "1~2p", "s.txt"}, wantWord: "~"},
-		// GNU's `z` is absent, so a word beginning with it is refused by that
-		// letter; `l` served until it was implemented. `nosuchcommand` no longer
-		// serves: `n` is implemented now, so the first unimplemented letter in it is
-		// `o`, which is what busybox answers too.
-		{args: []string{"1,2z", "s.txt"}, wantWord: "z"},
+		// GNU's e, which runs the pattern space as a command, is absent. `nosuchcommand` is n, then o,
+		// which is no command, as busybox answers too.
+		{args: []string{"1,2e", "s.txt"}, wantWord: "e"},
 		{args: []string{"nosuchcommand", "s.txt"}, wantWord: "o"},
 	} {
 		t.Run(strings.Join(test.args, " "), func(t *testing.T) {

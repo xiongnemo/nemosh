@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"strings"
 )
 
 // -i, editing each file in place.
@@ -30,7 +32,8 @@ import (
 // address *range* running across the boundary, so `sed -i -n '2,3p' a b` prints
 // b's first line because a's range never closed. Measured 2026-08-22; that is
 // state reuse rather than a rule, and the divergence is recorded.
-func runSedInPlace(ctx context.Context, program *sedProgram, operands []string, suffix string, stderr io.Writer) error {
+func runSedInPlace(ctx context.Context, program *sedProgram, options sedOptions, stdout, stderr io.Writer) error {
+	operands, suffix := options.operands, options.suffix
 	if len(operands) == 0 {
 		// There is nothing to edit in place when the input is a stream. GNU says
 		// exactly this.
@@ -57,6 +60,10 @@ func runSedInPlace(ctx context.Context, program *sedProgram, operands []string, 
 			fmt.Fprintf(stderr, "sed: %v\n", err)
 			failed = true
 			continue
+		}
+		// q ends the run, the files after this one left as they are.
+		if program.quit {
+			break
 		}
 	}
 	if err := closeFiles(); err != nil {
@@ -85,15 +92,11 @@ func editSedFileInPlace(program *sedProgram, operand, native, suffix string) err
 	// unchanged rather than merely equivalent.
 	encoding := detectTextEncoding(original)
 	var transformed bytes.Buffer
-	stream := &sedStream{
-		binary: program.binary,
-		nul:    program.nullData,
-		openers: []func() (io.ReadCloser, error){func() (io.ReadCloser, error) {
-			return io.NopCloser(decodeTextInput(bytes.NewReader(original))), nil
-		}},
-		onOpenError: func(error) {},
-	}
-	if err := program.execute(stream, &transformed); err != nil {
+	stream := program.newStream(func(error) {})
+	stream.add(operand, func() (io.ReadCloser, error) {
+		return io.NopCloser(decodeTextInput(bytes.NewReader(original))), nil
+	})
+	if err := program.execute(stream, program.newOutput(&transformed)); err != nil {
 		return operandFailure(operand, err)
 	}
 	written := encoding.encode(transformed.Bytes())
@@ -105,7 +108,7 @@ func editSedFileInPlace(program *sedProgram, operand, native, suffix string) err
 	if suffix != "" {
 		// The original is renamed to the backup rather than copied, so the old
 		// bytes are never rewritten and a large file costs nothing to keep.
-		if err := os.Rename(native, native+suffix); err != nil {
+		if err := os.Rename(native, sedBackupName(native, suffix)); err != nil {
 			return operandFailure(operand, err)
 		}
 	}
@@ -113,6 +116,16 @@ func editSedFileInPlace(program *sedProgram, operand, native, suffix string) err
 		return operandFailure(operand, err)
 	}
 	return nil
+}
+
+// sedBackupName is where -i keeps the file as it was: its name with the suffix after it, or, GNU's,
+// a suffix with a * in it with the name in the star's place, `-i'old/*.bak'`, in the file's directory
+// unless the suffix names another.
+func sedBackupName(native, suffix string) string {
+	if !strings.Contains(suffix, "*") {
+		return native + suffix
+	}
+	return filepath.Join(filepath.Dir(native), strings.ReplaceAll(suffix, "*", filepath.Base(native)))
 }
 
 // reset clears the per-run state an address carries, so a program can be applied

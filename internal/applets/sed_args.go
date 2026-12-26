@@ -3,7 +3,9 @@ package applets
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
+	"strconv"
 	"strings"
 )
 
@@ -23,6 +25,10 @@ type sedOptions struct {
 	binary  bool
 	// nullData is -z, GNU's --null-data: a line ends with a NUL.
 	nullData bool
+	// separate is -s, each file a stream of its own; unbuffered -u; lineLength -l's N; sandbox
+	// --sandbox, no command that touches a file; and version --version. See sedProgram.
+	separate, unbuffered, sandbox, version bool
+	lineLength                             int
 }
 
 // sedArgs reads sed's options, leaving the operands.
@@ -31,7 +37,7 @@ type sedOptions struct {
 // here rather than at parse time: a missing script file is an error about that
 // file, not about a script.
 func sedArgs(ctx context.Context, args []string, stdin io.Reader) (sedOptions, error) {
-	var options sedOptions
+	options := sedOptions{lineLength: 70}
 	// Options may follow the script and the files, `sed s/a/b/ f -n`, as getopt lets them.
 	permute := optionsPermute(ProcessViewFromContext(ctx))
 	var operands []string
@@ -64,6 +70,9 @@ func sedArgs(ctx context.Context, args []string, stdin io.Reader) (sedOptions, e
 		index += consumed - 1
 	}
 	operands = append(operands, args[index:]...)
+	if options.version {
+		return options, nil
+	}
 	if len(options.scripts) == 0 {
 		if len(operands) == 0 {
 			return sedOptions{}, missingOperand()
@@ -88,6 +97,16 @@ func readSedFlags(ctx context.Context, arg string, args []string, index int, opt
 			options.binary = true
 		case 'z':
 			options.nullData = true
+		case 's':
+			options.separate = true
+		case 'u':
+			options.unbuffered = true
+		case 'l':
+			value, consumed, err := sedFlagValue(arg, args, index, position, 'l')
+			if err != nil {
+				return 0, err
+			}
+			return consumed, options.setLineLength(value)
 		case 'i':
 			// The suffix is attached and never a separate word, which is what
 			// keeps `sed -i script file` from taking the script as a suffix.
@@ -120,9 +139,25 @@ func readSedFlags(ctx context.Context, arg string, args []string, index int, opt
 	return 1, nil
 }
 
-// sedLongOptions are busybox's long options for sed, each taken as getopt_long takes one: by
-// any prefix that names it alone, so `--expr` is --expression.
-var sedLongOptions = []string{"expression", "file", "in-place", "null-data", "quiet", "regexp-extended", "silent", "zero-terminated"}
+// setLineLength is -l N, where l breaks a line.
+func (o *sedOptions) setLineLength(value string) error {
+	length, err := strconv.Atoi(value)
+	if err != nil || length < 0 {
+		return fmt.Errorf("invalid line length: %s", value)
+	}
+	o.lineLength = length
+	return nil
+}
+
+// sedLongOptions are busybox's long options for sed and GNU's, each taken as getopt_long takes one:
+// by any prefix that names it alone, so `--expr` is --expression. --posix and --follow-symlinks ask
+// for what this sed does anyway: its extensions take nothing from a POSIX script, and -i writes
+// through a link. --version is busybox's, which says it is not GNU sed: a script that greps it for
+// those words chooses how to spell -i by the answer.
+var sedLongOptions = [...]string{
+	"expression", "file", "follow-symlinks", "in-place", "line-length", "null-data", "posix", "quiet",
+	"regexp-extended", "sandbox", "separate", "silent", "unbuffered", "version", "zero-terminated",
+}
 
 // readSedLongOption reads one of them, reporting how many arguments it used. --expression and
 // --file take their value after `=` or as the next argument, and --in-place its suffix after
@@ -144,7 +179,7 @@ func readSedLongOption(ctx context.Context, arg string, args []string, index int
 	switch {
 	case name == "":
 		return 0, unknownLongOption(arg)
-	case name == "expression" || name == "file":
+	case name == "expression" || name == "file" || name == "line-length":
 		if !valued {
 			if index+1 >= len(args) {
 				return 0, missingOptionArgument(given)
@@ -161,6 +196,16 @@ func readSedLongOption(ctx context.Context, arg string, args []string, index int
 		options.extended = true
 	case "null-data", "zero-terminated":
 		options.nullData = true
+	case "separate":
+		options.separate = true
+	case "unbuffered":
+		options.unbuffered = true
+	case "sandbox":
+		options.sandbox = true
+	case "version":
+		options.version = true
+	case "line-length":
+		return consumed, options.setLineLength(value)
 	case "in-place":
 		options.inPlace, options.suffix = true, value
 	case "expression":

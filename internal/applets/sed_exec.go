@@ -32,19 +32,15 @@ const (
 
 // sedCycle is the state one line is processed with.
 type sedCycle struct {
-	line   string
-	number int
+	program *sedProgram
+	line    string
+	number  int
 	// ended is whether this cycle's input line was terminated. It rides along so
 	// every write can say which line it came from; see sed_output.go.
 	ended  bool
-	isLast bool
 	output *sedOutput
-	quiet  bool
-	// printed records whether anything was written for this line, so `q` can
-	// avoid printing the pattern space twice.
-	printed bool
 	// appended holds what `a` queued, written at the end of the cycle.
-	appended []string
+	appended []sedAppended
 	// hold is the hold space, which survives between lines. It is what makes
 	// `1!G;h;$p` reverse a file.
 	hold string
@@ -53,10 +49,11 @@ type sedCycle struct {
 	substituted bool
 	// stream is where `n` and `N` get another line from.
 	stream *sedStream
-	// view resolves r's FILE.
-	view ProcessView
-	// limit is the program's spaceLimit, 0 for none.
-	limit int
+}
+
+// at is the line as an address asks of it.
+func (c *sedCycle) at() sedLine {
+	return sedLine{text: c.line, number: c.number, isLast: c.stream.AtLast, last: &c.program.last}
 }
 
 // readNext takes another input line, for `n` and `N`.
@@ -66,41 +63,20 @@ type sedCycle struct {
 // wrong one.
 func (c *sedCycle) readNext() (string, bool, error) {
 	line, ended, ok, err := c.stream.Next()
-	if ok {
-		// n and N replace the pattern space with a later line, so the cycle's answer
-		// to "was my source terminated" has to move with it.
-		c.ended = ended
-	}
 	if err != nil || !ok {
 		return "", false, err
 	}
+	// n and N replace the pattern space with a later line, so the cycle's answer
+	// to "was my source terminated" has to move with it.
+	c.ended = ended
 	c.number++
-	c.isLast = c.stream.AtLast()
 	return line, true, nil
-}
-
-// runSedCommands walks a command list, recursing into blocks.
-func runSedCommands(commands []*sedCommand, cycle *sedCycle) (sedControl, error) {
-	for _, command := range commands {
-		if !command.address.selects(cycle.line, cycle.number, cycle.isLast) {
-			continue
-		}
-		control, err := runSedCommand(command, cycle)
-		if err != nil || control != sedNext {
-			return control, err
-		}
-	}
-	return sedNext, nil
 }
 
 func runSedCommand(command *sedCommand, cycle *sedCycle) (sedControl, error) {
 	switch command.action {
-	case '{':
-		// A block runs its own list under this command's address, which is the
-		// whole point: `/x/{p;q}` applies both to the matching line only.
-		return runSedCommands(command.block, cycle)
 	case 's':
-		replaced, made := command.substitute.replace(cycle.line)
+		replaced, made := command.substitute.replace(cycle.line, &cycle.program.last)
 		cycle.line = replaced
 		if made {
 			cycle.substituted = true
@@ -111,7 +87,7 @@ func runSedCommand(command *sedCommand, cycle *sedCycle) (sedControl, error) {
 			}
 			return sedNext, cycle.writeFile(command.writeTo)
 		}
-	case 'r', 'w', 'l':
+	case 'r', 'R', 'w', 'W', 'l':
 		return sedNext, runSedFileCommand(command, cycle)
 	case 'y':
 		cycle.line = command.translate.apply(cycle.line)
@@ -130,9 +106,19 @@ func runSedCommand(command *sedCommand, cycle *sedCycle) (sedControl, error) {
 		return runSedFirstLineCommand(command, cycle)
 	case 'd':
 		return sedDeleted, nil
-	case 'q':
-		// The pattern space is still printed unless -n, then the run ends.
-		if cycle.quiet {
+	case 'z':
+		cycle.line = ""
+	case 'F':
+		return sedNext, cycle.write(cycle.stream.name)
+	case 'q', 'Q':
+		cycle.program.quit, cycle.program.exit = true, max(command.number, 0)&0xff
+		// The pattern space is still printed unless -n, then the run ends. Q is q without that,
+		// and without what `a` queued.
+		if command.action == 'Q' {
+			cycle.appended = nil
+			return sedQuit, nil
+		}
+		if cycle.program.quiet {
 			return sedQuit, nil
 		}
 		return sedQuit, cycle.writePattern()
@@ -142,22 +128,15 @@ func runSedCommand(command *sedCommand, cycle *sedCycle) (sedControl, error) {
 
 // write writes text as a line of its own, ended with a newline whatever the input line was: =,
 // i, c, a and r's lines, and l's.
-func (c *sedCycle) write(text string) error { return c.printedIf(c.output.writeText(text)) }
+func (c *sedCycle) write(text string) error { return c.output.writeText(text) }
 
 // writeRecord writes some of the pattern space as a line of its own, ended with the separator
 // whatever the input line was: p's and P's.
-func (c *sedCycle) writeRecord(text string) error { return c.printedIf(c.output.writeLine(text, true)) }
+func (c *sedCycle) writeRecord(text string) error { return c.output.writeLine(text, true) }
 
 // writePattern writes the pattern space with its input line's ending, as n, q and s///p do
 // and the print at the end of the cycle.
-func (c *sedCycle) writePattern() error { return c.printedIf(c.output.writeLine(c.line, c.ended)) }
-
-func (c *sedCycle) printedIf(err error) error {
-	if err == nil {
-		c.printed = true
-	}
-	return err
-}
+func (c *sedCycle) writePattern() error { return c.output.writeLine(c.line, c.ended) }
 
 // separator is what joins and parts lines in the pattern space, a newline or -z's NUL.
 func (c *sedCycle) separator() string { return string(c.output.separator) }

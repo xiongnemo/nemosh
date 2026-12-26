@@ -83,7 +83,7 @@ var commands = []Command{
 	{Name: "rmdir", Short: "pv", Long: []string{"parents", "verbose", "ignore-fail-on-non-empty"}, Operand: Directory},
 	{Name: "md5sum", Short: "bcstw", Long: []string{"binary", "check", "ignore-missing", "quiet", "status", "strict", "text", "warn"}, Operand: AnyPath},
 	{Name: "mdcat", Short: "cCPpw", ValueShort: "w", Long: []string{"color", "colour", "no-color", "no-colour", "no-pager", "paginate", "columns", "theme"}, ValueLong: []string{"columns", "theme"}, Operand: AnyPath},
-	{Name: "sed", Short: "nefErizb", ValueShort: "ef", FileShort: "f", AttachedShort: "i", Long: []string{"quiet", "silent", "expression", "file", "regexp-extended", "in-place", "null-data", "zero-terminated"}, ValueLong: []string{"expression", "file"}, Operand: AnyPath},
+	{Name: "sed", Short: "nefErizbsul", ValueShort: "efl", FileShort: "f", AttachedShort: "i", Long: []string{"quiet", "silent", "expression", "file", "regexp-extended", "in-place", "null-data", "zero-terminated", "separate", "unbuffered", "line-length", "posix", "sandbox", "follow-symlinks", "version"}, ValueLong: []string{"expression", "file", "line-length"}, Operand: AnyPath},
 	{Name: "sha256sum", Short: "bcstw", Long: []string{"binary", "check", "ignore-missing", "quiet", "status", "strict", "text", "warn"}, Operand: AnyPath},
 	{Name: "sha1sum", Short: "bcstw", Long: []string{"binary", "check", "ignore-missing", "quiet", "status", "strict", "text", "warn"}, Operand: AnyPath},
 	{Name: "sha384sum", Short: "bcstw", Long: []string{"binary", "check", "ignore-missing", "quiet", "status", "strict", "text", "warn"}, Operand: AnyPath},

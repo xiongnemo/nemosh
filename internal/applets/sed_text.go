@@ -12,25 +12,34 @@ import "strings"
 // would have taken `p` as the next one.
 
 // parseSedTextCommand reads `a`, `i` or `c` and its text, returning what is left
-// of the script.
-func parseSedTextCommand(script string) (string, string) {
-	rest := script[1:]
-	if strings.HasPrefix(rest, `\`) {
+// of the script. A line of the text that ends in a backslash goes on with the next, as POSIX has
+// it, `a\` newline `one\` newline `two`: only the first was read, and the next was a command.
+//
+// bare is a backslash with nothing at all after it, which has no text rather than an empty line of
+// it: GNU's `$a\`, how a file is given the newline its last line lacks. busybox writes a blank line.
+func parseSedTextCommand(script string) (text string, bare bool, rest string) {
+	rest = script[1:]
+	if after := strings.TrimLeft(rest, " \t"); strings.HasPrefix(after, `\`) {
 		// A backslash introduces the text and protects its leading whitespace:
 		// `a\  spaced` keeps both spaces, where `a  spaced` does not. It may be
 		// followed by a newline, which is the POSIX spelling with the text on the
 		// following line.
-		rest = rest[1:]
-		rest = strings.TrimPrefix(rest, "\n")
+		rest = strings.TrimPrefix(after[1:], "\n")
+		if rest == "" {
+			return "", true, ""
+		}
 	} else {
 		// Without one, leading blanks are separators rather than text.
-		rest = strings.TrimLeft(rest, " \t")
+		rest = after
 	}
-	text, remainder, found := strings.Cut(rest, "\n")
-	if !found {
-		remainder = ""
+	end := 0
+	for end < len(rest) && rest[end] != '\n' {
+		if rest[end] == '\\' && end+1 < len(rest) {
+			end++
+		}
+		end++
 	}
-	return unescapeSedText(text), remainder
+	return unescapeSedText(rest[:end]), false, rest[end:]
 }
 
 // unescapeSedText interprets the escapes the text commands honour. `\n` and `\t`
@@ -78,14 +87,17 @@ func unescapeSedText(text string) string {
 func runSedTextCommand(command *sedCommand, cycle *sedCycle) (sedControl, error) {
 	switch command.action {
 	case 'i':
+		if command.bare {
+			return sedNext, nil
+		}
 		return sedNext, cycle.write(command.text)
 	case 'a':
-		cycle.appended = append(cycle.appended, command.text)
+		cycle.appended = append(cycle.appended, sedAppended{command.text, command.bare})
 		return sedNext, nil
 	}
 	// 'c': the pattern space is discarded either way, and the text is written
 	// only as the address's run of lines ends.
-	if command.address.atRangeEnd() {
+	if command.address.atRangeEnd() && !command.bare {
 		if err := cycle.write(command.text); err != nil {
 			return sedDeleted, err
 		}
@@ -93,11 +105,26 @@ func runSedTextCommand(command *sedCommand, cycle *sedCycle) (sedControl, error)
 	return sedDeleted, nil
 }
 
-// flushAppended writes what `a` queued, after the pattern space and regardless of
+// sedAppended is a line queued for after the pattern space, or with bare set only the end of the line
+// before it, if that had none.
+type sedAppended struct {
+	text string
+	bare bool
+}
+
+func (c *sedCycle) append(text string) { c.appended = append(c.appended, sedAppended{text: text}) }
+
+// flushAppended writes what `a`, `r` and `R` queued, after the pattern space and regardless of
 // how the cycle ended.
 func (c *sedCycle) flushAppended() error {
-	for _, text := range c.appended {
-		if err := c.write(text); err != nil {
+	for _, line := range c.appended {
+		var err error
+		if line.bare {
+			err = c.output.endLine()
+		} else {
+			err = c.write(line.text)
+		}
+		if err != nil {
 			return err
 		}
 	}

@@ -31,14 +31,14 @@ func FuzzSed(f *testing.F) {
 		if !utf8.ValidString(script) || !utf8.ValidString(input) || len(script) > 128 || len(input) > 256 || fuzzLongNumber.MatchString(script) {
 			t.Skip()
 		}
-		program, err := parseSedProgram([]string{script}, false, false)
+		program, err := parseSedProgram(sedOptions{scripts: []string{script}})
 		if err != nil {
 			return
 		}
 		for _, command := range program.instructions {
 			// No file, and no command that can go round for ever on its own -- `:a;ba` and
 			// `G;D` are loops in every sed -- so a run that does not end is a defect.
-			if strings.IndexByte("rwbtTD", command.action) >= 0 || command.substitute.writeName != "" {
+			if strings.IndexByte("rRwWbtTD", command.action) >= 0 || command.substitute.writeName != "" {
 				return
 			}
 		}
@@ -47,6 +47,6 @@ func FuzzSed(f *testing.F) {
 		// memory on 2026-10-18. Every sed does that, so it is a limit of the run, not a defect.
 		program.spaceLimit = 1 << 20
 		var stdout, stderr bytes.Buffer
-		_ = program.run(context.Background(), nil, strings.NewReader(input), &stdout, &stderr)
+		_ = program.run(context.Background(), nil, false, strings.NewReader(input), &stdout, &stderr)
 	})
 }

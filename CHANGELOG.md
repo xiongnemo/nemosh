@@ -12,6 +12,13 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`sed` reads the scripts GNU's and busybox's read.** `#` comments, `/foo/s//bar/`, `\|re|p`, a
+  block or a text over several `-e`, a text over several lines, blanks around a comma and among
+  an `s`'s flags were errors, but the last, `s/a/b/ p`, which printed every line. GNU's are in as
+  well: `\U \L \u \l \E` and `\x41` in a replacement, which came out as the letters, `1~2` and
+  `2,~4`, `/re/I`, `s///m`, `Q R W z F`, `q5`, `l 40`, `-s`, `-u`, `-l`, `$a\` to end a last line,
+  and `-i'old/*'`. And it is no longer a line behind: `tail -f log | sed s/a/b/` showed each line
+  once the next had come.
 - **Regular expressions are POSIX's, in grep, sed, awk, ed, vi, expr, find -regex and `[[ =~ ]]`.**
   Back-references match, `grep -E '(\w+) \1'` and `sed '$!N; /^\(.*\)\n\1$/!P; D'`, where each
   was refused, and several patterns that were answered wrongly without a word are answered right:

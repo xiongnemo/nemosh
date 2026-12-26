@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 113  |
+| works   | 116  |
 | partial | 12   |
 | refused | 7    |
 | missing | 13   |
@@ -79,6 +79,9 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `tar -I zstd` | refused | no zstd |
 | `sed -i`, `-i.bak`, `-n '10,20p'`, `-E`, `'/^#/d'` | works | |
 | `sed -z` | works | GNU's --null-data |
+| `sed 's/\b./\u&/g'`, `sed 's/.*/\U&/'`, `sed -n '1~2p'`, `sed '/x/I d'`, `sed 's/\x1b\[[0-9;]*m//g'`, `sed -s -n '$p' *.txt`, `sed 5q3`, `(sed -u 1q; sort)` | works | GNU's, which busybox's lacks; until 2026-12-27 the letters themselves, or an error |
+| `sed -f script.sed` with `#` comments, `sed '/foo/s//bar/'`, `sed '\\|/usr\\|d'`, `sed -e '/x/{' -e d -e '}'`, `sed -i '$a\' f` | works | until 2026-12-27 each an error |
+| `tail -f log \| sed 's/a/b/'` | works | until 2026-12-27 a line behind |
 | `awk -F: '{print $1}'`, `-v`, `printf`, `tolower`, `length(arr)` | works | |
 | `awk gensub()` | works | busybox's awk has it (c23c5eb7) |
 | `awk BEGINFILE {...}`, `ENDFILE {...}` | refused | by name, as the program is read (d3c84b48) |

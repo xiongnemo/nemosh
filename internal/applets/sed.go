@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"strconv"
 	"strings"
 )
 
@@ -26,22 +25,33 @@ func newSedApplet() Applet {
 		if err != nil {
 			return err
 		}
+		if options.version {
+			// busybox's line, which a script that greps it for GNU sed is meant to find.
+			_, err := fmt.Fprintln(stdout, "This is not GNU sed version 4.0")
+			return err
+		}
 		// Parsed whole before a line is read, so a caller piping sed into
 		// something else never receives half an answer.
-		program, err := parseSedProgram(options.scripts, options.quiet, options.extended)
+		program, err := parseSedProgram(options)
 		if err != nil {
 			return err
 		}
-		program.binary, program.nullData = options.binary, options.nullData
 		if options.inPlace {
-			return runSedInPlace(ctx, program, options.operands, options.suffix, stderr)
+			err = runSedInPlace(ctx, program, options, stdout, stderr)
+		} else {
+			err = program.run(ctx, options.operands, options.separate, stdin, stdout, stderr)
 		}
-		return program.run(ctx, options.operands, stdin, stdout, stderr)
+		// q's status is the script's own answer, and wins over a file that could not be read.
+		if program.exit != 0 {
+			return ExitStatus(program.exit)
+		}
+		return err
 	}}
 }
 
-// run applies the program to the operands as one stream.
-func (p *sedProgram) run(ctx context.Context, operands []string, stdin io.Reader, stdout, stderr io.Writer) error {
+// run applies the program to the operands as one stream, or under -s to each by itself: its lines
+// numbered from 1, its last line $, no range or hold space carried into the next.
+func (p *sedProgram) run(ctx context.Context, operands []string, separate bool, stdin io.Reader, stdout, stderr io.Writer) error {
 	p.view = ProcessViewFromContext(ctx)
 	closeFiles, err := p.openWriteFiles(ctx)
 	if err != nil {
@@ -51,39 +61,46 @@ func (p *sedProgram) run(ctx context.Context, operands []string, stdin io.Reader
 	// filter_output.go. It wrote each line as it was made.
 	output := newFilterOutput(stdout)
 	failed := false
-	stream := &sedStream{binary: p.binary, nul: p.nullData, onOpenError: func(err error) {
+	stream := p.newStream(func(err error) {
 		_ = output.Flush()
 		fmt.Fprintf(stderr, "sed: %v\n", err)
 		failed = true
-	}}
+	})
 	if len(operands) == 0 {
-		stream.openers = []func() (io.ReadCloser, error){
-			func() (io.ReadCloser, error) { return io.NopCloser(output.input(stdin)), nil },
+		stream.add("-", func() (io.ReadCloser, error) { return io.NopCloser(output.input(stdin)), nil })
+	}
+	for _, name := range operands {
+		stream.add(name, func() (io.ReadCloser, error) {
+			file, err := OpenProcessOperand(ctx, p.view, name, stdin)
+			if err != nil {
+				// busybox's fopen_or_warn: the name bare, and on to the next.
+				return nil, operandFailure(name, err)
+			}
+			// Decoded, because a regular expression cannot match across UTF-16
+			// code units: `sed s/hello/x/` over a file Notepad wrote used to match
+			// nothing and copy it through. Printed output is UTF-8, the same rule
+			// grep follows; `-i` is the case that has to put the encoding back, and
+			// it does -- see sed_inplace.go.
+			return decodedCloser{Reader: output.input(decodeTextInput(file)), closer: file}, nil
+		})
+	}
+	// One output for every stream, which owes the last file's missing newline to the next.
+	lines := p.newOutput(output)
+	var runErr error
+	for _, part := range stream.parts(separate) {
+		p.reset()
+		runErr = p.execute(part, lines)
+		if err := part.Close(); runErr == nil {
+			runErr = err
 		}
-	} else {
-		view := ProcessViewFromContext(ctx)
-		for _, operand := range operands {
-			name := operand
-			stream.openers = append(stream.openers, func() (io.ReadCloser, error) {
-				file, err := OpenProcessOperand(ctx, view, name, stdin)
-				if err != nil {
-					// busybox's fopen_or_warn: the name bare, and on to the next.
-					return nil, operandFailure(name, err)
-				}
-				// Decoded, because a regular expression cannot match across UTF-16
-				// code units: `sed s/hello/x/` over a file Notepad wrote used to match
-				// nothing and copy it through. Printed output is UTF-8, the same rule
-				// grep follows; `-i` is the case that has to put the encoding back, and
-				// it does -- see sed_inplace.go.
-				return decodedCloser{Reader: output.input(decodeTextInput(file)), closer: file}, nil
-			})
+		if runErr != nil || p.quit {
+			break
 		}
 	}
-	runErr := p.execute(stream, output)
 	if flushErr := output.Flush(); runErr == nil {
 		runErr = flushErr
 	}
-	closeErr := errors.Join(stream.Close(), closeFiles())
+	closeErr := closeFiles()
 	if runErr != nil {
 		return runErr
 	}
@@ -99,13 +116,8 @@ func (p *sedProgram) run(ctx context.Context, operands []string, stdin io.Reader
 	return nil
 }
 
-// execute runs the script over every line.
-//
-// The pattern space is one line: there is no N, D or hold space here, so each
-// line is read, transformed, and either printed or not.
-func (p *sedProgram) execute(stream *sedStream, stdout io.Writer) error {
-	// The writer ends each line as the command writing it says; see sed_output.go.
-	output := p.newOutput(stdout)
+// execute runs the script over every line of one stream.
+func (p *sedProgram) execute(stream *sedStream, output *sedOutput) error {
 	number := 0
 	hold := ""
 	for {
@@ -117,18 +129,7 @@ func (p *sedProgram) execute(stream *sedStream, stdout io.Writer) error {
 			return nil
 		}
 		number++
-		cycle := &sedCycle{
-			line:   line,
-			ended:  ended,
-			number: number,
-			isLast: stream.AtLast(),
-			output: output,
-			quiet:  p.quiet,
-			hold:   hold,
-			stream: stream,
-			view:   p.view,
-			limit:  p.spaceLimit,
-		}
+		cycle := &sedCycle{program: p, line: line, ended: ended, number: number, output: output, hold: hold, stream: stream}
 		control, err := runSedProgram(p, cycle)
 		if err != nil {
 			return err
@@ -151,6 +152,11 @@ func (p *sedProgram) execute(stream *sedStream, stdout io.Writer) error {
 		if err := cycle.flushAppended(); err != nil {
 			return err
 		}
+		if p.unbuffered {
+			if err := output.flush(); err != nil {
+				return err
+			}
+		}
 		if control == sedQuit {
 			return nil
 		}
@@ -159,7 +165,7 @@ func (p *sedProgram) execute(stream *sedStream, stdout io.Writer) error {
 
 type sedSubstitute struct {
 	// pattern is compiled, not searched for. It used to be a literal needle handed to
-	// strings.Index; see sed_regex.go for what that cost.
+	// strings.Index; see sed_regex.go for what that cost. nil is the empty one, the last used.
 	pattern     *posixRegex
 	replacement sedReplacement
 	global      bool
@@ -181,8 +187,12 @@ type sedSubstitute struct {
 //
 // It answers whether a replacement was made, which is what p and t ask: `s/a/a/` makes one,
 // though the line is as it was, as busybox's do_subst_command answers.
-func (s sedSubstitute) replace(line string) (string, bool) {
-	matches := s.pattern.FindAllStringSubmatchIndex(line, -1)
+func (s sedSubstitute) replace(line string, last *sedLastPattern) (string, bool) {
+	pattern := last.use(s.pattern)
+	if pattern == nil {
+		return line, false
+	}
+	matches := pattern.FindAllStringSubmatchIndex(line, -1)
 	if matches == nil {
 		return line, false
 	}
@@ -204,10 +214,10 @@ func (s sedSubstitute) replace(line string) (string, bool) {
 	return out.String(), made
 }
 
-// parseSedSubstituteCommand reads one `s///` starting at the `s`, and returns
+// substitute reads one `s///` starting at the `s`, and returns
 // what is left of the script so a `;` can bring another command after it.
-func parseSedSubstituteCommand(script string, extended bool) (sedSubstitute, string, error) {
-	if len(script) < 3 || script[0] != 's' {
+func (p *sedParser) substitute(script string) (sedSubstitute, string, error) {
+	if len(script) < 3 {
 		return sedSubstitute{}, "", fmt.Errorf("unsupported sed script: %s", script)
 	}
 	delimiter := script[1]
@@ -220,80 +230,55 @@ func parseSedSubstituteCommand(script string, extended bool) (sedSubstitute, str
 	if err != nil {
 		return sedSubstitute{}, "", err
 	}
-	if pattern == "" {
-		return sedSubstitute{}, "", fmt.Errorf("malformed sed substitute: s%c%s", delimiter, script[2:])
-	}
-	flags, rest := splitSedSubstituteFlags(rest)
-	substitute := sedSubstitute{replacement: parseSedReplacement(replacement)}
-	// w FILE ends the flags, and the command: FILE runs to the end of the line.
-	if strings.HasPrefix(rest, "w") {
-		if substitute.writeName, rest, err = parseSedFileName(rest[1:]); err != nil {
-			return sedSubstitute{}, "", err
-		}
-	}
-	ignoreCase, err := parseSedSubstituteFlags(flags, &substitute)
+	substitute := sedSubstitute{replacement: parseSedReplacement(replacement, true)}
+	options, rest, err := substitute.flags(rest)
 	if err != nil {
 		return sedSubstitute{}, "", err
 	}
-	if substitute.pattern, err = compileSedPattern(pattern, extended, rxOptions{fold: ignoreCase}); err != nil {
-		return sedSubstitute{}, "", err
+	// w FILE ends the flags, and the command: FILE runs to the end of the line.
+	if strings.HasPrefix(rest, "w") {
+		if substitute.writeName, rest, err = p.fileName(rest[1:]); err != nil {
+			return sedSubstitute{}, "", err
+		}
 	}
-	return substitute, rest, nil
+	substitute.pattern, err = p.pattern(pattern, options)
+	return substitute, rest, err
 }
 
-// splitSedSubstituteFlags takes the flag letters that follow the closing
-// delimiter, stopping at whatever ends the command.
+// flags reads the letters after the closing delimiter, up to the w or whatever ends the command,
+// and answers with what they ask of the pattern. Blanks may stand among them, as both references
+// have it: `s/a/b/ p` printed every line, its p taken for the next command.
 //
-// This is why the substitution parser had to be rewritten to report a remainder:
-// with `;` separating commands, the tail after `s/a/b/` may be another command
-// rather than the end of the script, and the old splitter consumed everything.
-//
-// p is one of them. It was not, so the splitter stopped at it and the p was read as the next
-// command, a print of every line: `sed -n 's/a/X/p'` printed the lines it changed nothing on.
-func splitSedSubstituteFlags(rest string) (string, string) {
-	end := 0
-	for end < len(rest) && strings.IndexByte("gpiI0123456789", rest[end]) >= 0 {
-		end++
+// `i` and `I` are case-insensitive matching, busybox's, and `m` and `M` GNU's, with ^ and $ at
+// each line of the pattern space. Anything else is refused where a command cannot end.
+func (s *sedSubstitute) flags(rest string) (rxOptions, string, error) {
+	var options rxOptions
+	for {
+		rest = strings.TrimLeft(rest, " \t\r")
+		if rest == "" || strings.IndexByte("w;\n}#", rest[0]) >= 0 {
+			return options, rest, nil
+		}
+		switch flag := rest[0]; {
+		case flag == 'g':
+			s.global = true
+		case flag == 'p':
+			s.print = true
+		case flag == 'i' || flag == 'I':
+			options.fold = true
+		case flag == 'm' || flag == 'M':
+			options.multiline = true
+		case isDecimalDigit(flag):
+			value, remainder, err := sedNumber(rest)
+			if err != nil || value == 0 {
+				return options, "", errors.New("number option to `s' command may not be zero")
+			}
+			s.occurrence, rest = value, remainder
+			continue
+		default:
+			return options, "", fmt.Errorf("unknown option to `s': %c", flag)
+		}
+		rest = rest[1:]
 	}
-	return rest[:end], rest[end:]
-}
-
-// parseSedSubstituteFlags reads the letters after the closing delimiter.
-//
-// `i` and `I` are case-insensitive matching, which busybox has and this refused
-// -- and refused incoherently: splitSedSubstituteFlags *consumed* the letter and
-// then this rejected it, so the two halves of one parser disagreed about which
-// flags exist. Either the splitter should have stopped at `i` or this should have
-// accepted it; busybox accepts it, so this does. The rest go into the substitution;
-// ignoreCase is answered, since the pattern is compiled with it.
-func parseSedSubstituteFlags(flags string, into *sedSubstitute) (bool, error) {
-	ignoreCase := false
-	for index := 0; index < len(flags); index++ {
-		switch {
-		case flags[index] == 'g':
-			into.global = true
-			continue
-		case flags[index] == 'p':
-			into.print = true
-			continue
-		case flags[index] == 'i' || flags[index] == 'I':
-			ignoreCase = true
-			continue
-		case flags[index] < '0' || flags[index] > '9':
-			return false, fmt.Errorf("unknown option to `s': %c", flags[index])
-		}
-		end := index
-		for end < len(flags) && flags[end] >= '0' && flags[end] <= '9' {
-			end++
-		}
-		value, err := strconv.Atoi(flags[index:end])
-		if err != nil || value == 0 {
-			return false, fmt.Errorf("number option to `s' command may not be zero")
-		}
-		into.occurrence = value
-		index = end - 1
-	}
-	return ignoreCase, nil
 }
 
 // newOutput is a writer for the program's lines, ending the pattern space with -z's NUL when it

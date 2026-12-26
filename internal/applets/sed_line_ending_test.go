@@ -1,12 +1,7 @@
 package applets_test
 
 import (
-	"context"
-	"io"
 	"testing"
-	"time"
-
-	"github.com/xiongnemo/nemosh/internal/applets"
 )
 
 // A line sed writes ends as the command writing it says, as busybox's puts_maybe_newline has
@@ -47,34 +42,5 @@ func TestSed_endsEachLineAsTheCommandWritingItSays(t *testing.T) {
 		if err != nil || stdout != test.want {
 			t.Errorf("sed %q = %q (err %v), want %q", test.args, stdout, err, test.want)
 		}
-	}
-}
-
-// A line goes out with its newline, so whoever reads sed's output as it comes has whole lines:
-// with the next line read and the input still open, the first is written, newline and all. It
-// waited for the second to be written first.
-func TestSed_writesALineAndItsNewlineTogether(t *testing.T) {
-	sed, ok := applets.DefaultRegistry.Lookup("sed")
-	if !ok {
-		t.Fatal("expected sed to be registered")
-	}
-	input, feed := io.Pipe()
-	out := &lockedBuffer{}
-	done := make(chan error, 1)
-	go func() { done <- sed.Run(context.Background(), []string{"s/a/b/"}, input, out, io.Discard) }()
-	// sed reads a line ahead, to know the last, so the first is written once the second is in.
-	if _, err := io.WriteString(feed, "abc\ndef\n"); err != nil {
-		t.Fatal(err)
-	}
-	for deadline := time.Now().Add(5 * time.Second); out.String() == "" && time.Now().Before(deadline); {
-		time.Sleep(10 * time.Millisecond)
-	}
-	got := out.String()
-	feed.Close()
-	if err := <-done; err != nil {
-		t.Fatal(err)
-	}
-	if got != "bbc\n" {
-		t.Errorf("with the input open, sed had written %q, want %q", got, "bbc\n")
 	}
 }

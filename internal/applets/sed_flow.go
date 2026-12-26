@@ -79,7 +79,7 @@ func runSedProgram(program *sedProgram, cycle *sedCycle) (sedControl, error) {
 			counter++
 			continue
 		}
-		if !command.address.selects(cycle.line, cycle.number, cycle.isLast) {
+		if !command.address.selects(cycle.at()) {
 			if command.action == '{' {
 				counter = command.jump
 				continue
@@ -114,8 +114,8 @@ func runSedProgram(program *sedProgram, cycle *sedCycle) (sedControl, error) {
 		}
 		// One command grows a space by a bounded factor, so a check after each holds both near
 		// the limit.
-		if cycle.limit > 0 && (len(cycle.line) > cycle.limit || len(cycle.hold) > cycle.limit) {
-			return sedQuit, fmt.Errorf("the pattern or hold space outgrew %d bytes", cycle.limit)
+		if limit := program.spaceLimit; limit > 0 && (len(cycle.line) > limit || len(cycle.hold) > limit) {
+			return sedQuit, fmt.Errorf("the pattern or hold space outgrew %d bytes", limit)
 		}
 		switch control {
 		case sedNext:
