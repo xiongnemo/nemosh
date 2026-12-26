@@ -6,6 +6,8 @@ package capability
 // rest by usageText, so nothing that reads the table knows there is a split.
 func appletUsageTextDebian() map[string]Usage {
 	return map[string]Usage{
+		"make":    makeUsage("The name is left to a make on PATH, which is GNU's, almost always, as most makefiles are; pdpmake is always this one."),
+		"pdpmake": makeUsage("The same as make, whatever make PATH has."),
 		"zip": {Summary: "Put files into a zip archive, or update one.", Operands: "ARCHIVE NAME... [-x PATTERN...]",
 			Options: map[string]string{"r": "go into directories", "q": "say nothing", "j": "keep each name alone, without its directories",
 				"D": "make no entries for directories", "x": "leave out what these patterns match, up to the next option",

@@ -47,6 +47,20 @@ func DetachedLaunch(ctx context.Context) bool {
 	return detached
 }
 
+type launchDirectoryKey struct{}
+
+// WithLaunchDirectory asks the shell to launch the program run under ctx in directory, a native
+// path, rather than where the shell is, as make -C asks.
+func WithLaunchDirectory(ctx context.Context, directory string) context.Context {
+	return context.WithValue(ctx, launchDirectoryKey{}, directory)
+}
+
+// LaunchDirectory is the directory ctx asks for, or none.
+func LaunchDirectory(ctx context.Context) string {
+	directory, _ := ctx.Value(launchDirectoryKey{}).(string)
+	return directory
+}
+
 type unelevatedLaunchKey struct{}
 
 // WithUnelevatedLaunch asks the shell to launch the program run under ctx with this process's token
@@ -65,8 +79,19 @@ func UnelevatedLaunch(ctx context.Context) bool {
 // commandFor is what a command an applet runs names: an applet, as busybox-w32 prefers one, or
 // else a program.
 func commandFor(ctx context.Context, name string) (Applet, bool) {
-	if applet, ok := DefaultRegistry.Lookup(name); ok {
+	if applet, ok := appletFor(ctx, name); ok {
 		return applet, true
 	}
 	return programFor(ctx, name)
+}
+
+// appletFor is the applet a command of that name runs, none for one that leaves its name to the
+// program PATH has by it, as the shell's own lookup answers.
+func appletFor(ctx context.Context, name string) (Applet, bool) {
+	if YieldsToProgram(name) {
+		if _, ok := programFor(ctx, name); ok {
+			return nil, false
+		}
+	}
+	return DefaultRegistry.Lookup(name)
 }

@@ -63,7 +63,10 @@ func (r Runtime) runProgram(ctx context.Context, name string, args []string, vie
 		fmt.Fprintf(stderr, "%s: %v\n", name, err)
 		return status
 	}
-	directory, err := r.nativeWorkingDirectory()
+	directory, err := applets.LaunchDirectory(ctx), error(nil)
+	if directory == "" {
+		directory, err = r.nativeWorkingDirectory()
+	}
 	if err == nil {
 		directory, err = requireAbsoluteNativePath("working directory", directory)
 	}

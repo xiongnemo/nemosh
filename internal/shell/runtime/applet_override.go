@@ -45,6 +45,11 @@ func (r Runtime) lookupApplet(name string) (applets.Applet, bool) {
 	if !found || !r.appletPreferred(name) {
 		return nil, false
 	}
+	// make's own way: PATH's first without being asked, since that is GNU make; see
+	// applets.YieldsToProgram.
+	if applets.YieldsToProgram(name) && r.externalExists(name) {
+		return nil, false
+	}
 	return applet, true
 }
 

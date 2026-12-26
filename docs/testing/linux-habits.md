@@ -22,7 +22,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | status  | rows |
 | ---     | ---  |
 | works   | 108  |
-| partial | 10   |
+| partial | 11   |
 | refused | 6    |
 | missing | 13   |
 
@@ -124,6 +124,7 @@ A name in this table that Windows has runs Windows' program today, with Windows'
 
 | invocation | status | note |
 | --- | --- | --- |
+| `make`, `make -C dir`, `make -n`, `make -k`, `make X=1 target` | partial | a make on PATH, GNU's, is what runs; with none, busybox's, POSIX's with `:=`, `ifeq` and `include`, and GNU's functions, pattern rules and `-B` refused; one command at a time |
 | `ping -c 4 HOST`, `-i`, `-W`, `-q`, `-6` | works | iputils'; Windows' still runs as `ping.exe` |
 | `tree -L 2`, `-a`, `-d`, `-I`, `-h` | works | tree(1)'s; Windows' still runs as `tree.com` |
 | `hostname -I`, `hostname -f`, `-s`, `-d`, `-i`, `-A` | works | Debian's; Windows' still runs as `hostname.exe` |

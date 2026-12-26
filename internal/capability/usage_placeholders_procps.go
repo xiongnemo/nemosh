@@ -109,4 +109,13 @@ var valuePlaceholderTableProcps = [...]placeholderRow{
 	{"xargsarg-file", "FILE"},
 	{"mktempp", "DIR"},
 	{"mktempsuffix", "SUFFIX"},
+	// busybox's make, and the other name for it.
+	{"makej", "JOBS"},
+	{"makef", "FILE"},
+	{"makeC", "DIR"},
+	{"makex", "PRAGMA"},
+	{"pdpmakej", "JOBS"},
+	{"pdpmakef", "FILE"},
+	{"pdpmakeC", "DIR"},
+	{"pdpmakex", "PRAGMA"},
 }

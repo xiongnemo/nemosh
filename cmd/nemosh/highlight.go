@@ -3,6 +3,7 @@ package main
 import (
 	"strings"
 
+	"github.com/xiongnemo/nemosh/internal/applets"
 	"github.com/xiongnemo/nemosh/internal/capability"
 	"github.com/xiongnemo/nemosh/internal/shell/runtime"
 )
@@ -211,7 +212,8 @@ func optionStanding(command, word string) optionVerdict {
 		return notAnOption
 	}
 	entry, ok := capability.Lookup(command)
-	if !ok {
+	if !ok || applets.YieldsToProgram(command) {
+		// Whose options make's are is for PATH to say: GNU make's, wherever there is one.
 		return notAnOption
 	}
 	if word == "--" {

@@ -36,6 +36,12 @@ List separators are space, comma, and semicolon — not tab — and a name match
 only when both of its ends land on a separator or the end of the value, so
 `concat` in the list does not disable `cat`.
 
+`make` is the one applet that loses to a program of its name without being asked
+(`applets.YieldsToProgram`): what `PATH` has is GNU make, almost always, and so are most
+makefiles, so a machine with GNU make keeps it and one without still has a make. busybox-w32
+runs its own first, as it does every applet's. `pdpmake`, its other name for it, is always the
+applet, and env, xargs, nohup and drop ask the same question the shell does.
+
 Two deliberate differences from busybox:
 
 - The value is read from the shell's own variable table, the way `PATH` already

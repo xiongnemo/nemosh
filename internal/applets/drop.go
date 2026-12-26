@@ -50,7 +50,7 @@ func (a dropApplet) Run(ctx context.Context, args []string, stdin io.Reader, std
 func (a dropApplet) plan(ctx context.Context, options appletOptions, operands []string) (Applet, []string, error) {
 	if len(operands) > 0 && !options.has('c') {
 		name := operands[0]
-		if _, ok := DefaultRegistry.Lookup(name); ok {
+		if _, ok := appletFor(ctx, name); ok {
 			return a.self(ctx, operands)
 		}
 		return a.find(ctx, name, operands[1:])

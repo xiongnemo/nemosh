@@ -40,6 +40,11 @@ patch number is the commits since that tag.
   reads as well as nemosh, and a shell in bash mode takes such a function when it starts,
   refusing one with anything after it, shellshock's shape. `declare -fx` exports too. As
   nemosh or sh, -f stays busybox's illegal option, which ends the script.
+- **`make`, busybox-w32's**, which is pdpmake: POSIX's make with `:=`, `+=`, `ifeq`, `include`,
+  double-colon rules, wildcards and suffix rules that chain, for a machine that has none. A
+  make on PATH is still what `make` runs, since that is GNU make and so are most makefiles;
+  `pdpmake` is always this one. GNU's functions and pattern rules are refused by name, where
+  busybox's makes nothing of `$(wildcard *.c)`.
 - **`exec -a NAME`** runs a program with NAME for its argv[0], as busybox-w32's and bash's do;
   it was a command named `-a`. In bash mode `exec -c` and `exec -l` are bash's too.
 

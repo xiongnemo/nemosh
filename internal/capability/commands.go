@@ -61,6 +61,8 @@ var commands = []Command{
 	{Name: "ln", Short: "sfnbSvT", ValueShort: "S", Operand: AnyPath},
 	{Name: "ls", Short: "aAlhC1xtSUrRdFpgnisQqcuXvLHkwT", ValueShort: "wT", Long: []string{"color", "full-time", "group-directories-first", "time-style", "sort", "time", "all", "almost-all", "reverse", "human-readable", "recursive", "directory", "classify", "inode", "size", "numeric-uid-gid", "dereference", "dereference-command-line", "quote-name", "hide-control-chars"}, ValueLong: []string{"time-style", "sort", "time"}, Operand: AnyPath},
 	{Name: "mkdir", Short: "mpv", ValueShort: "m", Long: []string{"mode", "parents", "verbose"}, ValueLong: []string{"mode"}, Operand: Directory},
+	{Name: "make", Short: "eiknpqrsStjfCx", ValueShort: "jfCx", FileShort: "fC", Long: []string{"posix"}, Operand: AnyPath},
+	{Name: "pdpmake", Short: "eiknpqrsStjfCx", ValueShort: "jfCx", FileShort: "fC", Long: []string{"posix"}, Operand: AnyPath},
 	{Name: "mktemp", Short: "dqutp", ValueShort: "p", Long: []string{"directory", "dry-run", "quiet", "suffix", "tmpdir"}, ValueLong: []string{"suffix"}, Operand: AnyPath},
 	{Name: "mv", Short: "finTtvu", ValueShort: "t", Operand: AnyPath},
 	{Name: "nohup", Operand: AnyPath},

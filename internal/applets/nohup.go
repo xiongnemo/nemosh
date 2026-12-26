@@ -74,7 +74,7 @@ func runNohup(ctx context.Context, args []string, stdin io.Reader, stdout, stder
 // nohupProgram is the program nohup runs for name, and its arguments: an applet is this program
 // told the applet's name, so that it is a process the shell can launch out of the session.
 func nohupProgram(ctx context.Context, name string, args []string) (Applet, []string, bool) {
-	if _, ok := DefaultRegistry.Lookup(name); ok {
+	if _, ok := appletFor(ctx, name); ok {
 		self, err := os.Executable()
 		if err != nil {
 			return nil, nil, false
