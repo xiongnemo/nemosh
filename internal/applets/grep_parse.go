@@ -46,7 +46,7 @@ func grepArgs(ctx context.Context, args []string, stdin io.Reader) (grepFlags, [
 		// and refused as the bare `-` it began with, so the diagnostic said
 		// `unsupported grep option: --` and named nothing the user had typed.
 		if strings.HasPrefix(arg, "--") {
-			used, err := parseGrepLongOption(args, index, &flags)
+			used, err := parseGrepLongOption(ctx, args, index, &flags, stdin)
 			if err != nil {
 				return grepFlags{}, nil, err
 			}

@@ -2,6 +2,19 @@ package capability
 
 import "strings"
 
+// grepLong is GNU's long names for grep, in this order: those about a search with -r, which zgrep
+// has not, then the others that take a value, then the rest.
+var grepLong = []string{"include", "exclude", "exclude-dir",
+	"regexp", "file", "max-count", "after-context", "before-context", "context", "binary-files",
+	"color", "text", "line-buffered", "null-data", "byte-offset", "ignore-case", "invert-match", "word-regexp", "line-regexp",
+	"extended-regexp", "fixed-strings", "basic-regexp", "perl-regexp", "count", "line-number", "only-matching",
+	"files-with-matches", "files-without-match", "with-filename", "no-filename", "no-messages", "quiet", "silent", "recursive", "dereference-recursive"}
+
+const (
+	grepLongSearch = 3
+	grepLongValued = 10
+)
+
 // grepUsage is the help of grep under one of its names, and of zgrep under one of its own: one
 // table of what the options are, of which each has those its row declares.
 func grepUsage(name, summary string) Usage {
@@ -44,6 +57,14 @@ func grepUsage(name, summary string) Usage {
 		"null-data":     "the same as -z",
 		"byte-offset":   "the same as -b",
 	}
+	for long, letter := range map[string]string{"regexp": "e", "file": "f", "max-count": "m", "after-context": "A",
+		"before-context": "B", "context": "C", "ignore-case": "i", "invert-match": "v", "word-regexp": "w", "line-regexp": "x",
+		"extended-regexp": "E", "fixed-strings": "F", "basic-regexp": "G", "perl-regexp": "P", "count": "c", "line-number": "n",
+		"only-matching": "o", "files-with-matches": "l", "files-without-match": "L", "with-filename": "H", "no-filename": "h",
+		"no-messages": "s", "quiet": "q", "silent": "q", "recursive": "r", "dereference-recursive": "R"} {
+		all[long] = "the same as -" + letter
+	}
+	all["binary-files"] = "text is -a, without-match is -I, and binary what is done anyway"
 	usage := Usage{Summary: summary, Operands: "[PATTERN] [FILE]...", Options: map[string]string{}}
 	row, _ := Lookup(name)
 	for option, gloss := range all {

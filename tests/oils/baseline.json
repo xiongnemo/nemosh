@@ -241,7 +241,6 @@
       "Ignore globs with char patterns like [!ab]": "fail"
     },
     "interactive.test.sh": {
-      "Error message with bad oshrc file (currently ignored)": "fail",
       "HISTFILE is written in interactive shell": "fail",
       "HISTFILE=my-history loads history from that file, and writes back to it": "fail",
       "HISTFILE=my-history with history -a": "fail",
