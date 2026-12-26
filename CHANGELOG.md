@@ -121,6 +121,9 @@ patch number is the commits since that tag.
 - **The prompt drew options that work as mistakes**: `cut -f1`, `head -5`, `sed -i.bak`, `set -e`,
   `kill -9`, `test -f`, `find -name` and `ls --help` among them. What follows a letter with a value
   is the value now, and nothing is said of a command whose options are not listed.
+- **`: {fd}>log` closed the descriptor with the command**, though the shell's own help said it
+  stayed open: `echo x >&$fd` after it failed. It stays now, as in bash, and `shopt -s
+  varredir_close` closes it with the command.
 - **In bash mode a `&` in `${x/pattern/[&]}` is what matched**, and `read 'a[1]'` assigns an element,
   as in bash 5.2. `shopt patsub_replacement` turns the first on or off in either mode.
 - **`set -x` in bash mode writes its lines as bash does**: its quoting, a line for each assignment,

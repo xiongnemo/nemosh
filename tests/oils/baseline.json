@@ -290,8 +290,7 @@
     "redirect.test.sh": {
       "2\u0026\u003e1 (is it a redirect or is it like a\u0026\u003e1)": "fail",
       "\u003c\u003e for read/write named pipes": "fail",
-      "Descriptor redirect with filename": "ash-only",
-      "Parsing of x={myvar} and related cases": "fail"
+      "Descriptor redirect with filename": "ash-only"
     },
     "regex.test.sh": {
       "Operator chars ; \u0026 but not |": "fail"
@@ -319,8 +318,7 @@
       "temp assignment x=~ env": "fail"
     },
     "toysh.test.sh": {
-      "Brace Expansion": "fail",
-      "{abc}\u003c\u003c\u003c - http://landley.net/notes-2019.html#09-12-2019": "fail"
+      "Brace Expansion": "fail"
     },
     "type-compat.test.sh": {
       "append in arith context": "fail",

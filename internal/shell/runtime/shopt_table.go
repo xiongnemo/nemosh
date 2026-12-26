@@ -132,7 +132,7 @@ var shoptOptions = []shoptOption{
 	{name: "restricted_shell", kind: shoptStartup},
 	acts("shift_verbose", func(o *shellOptions) *bool { return &o.shiftVerbose }),
 	actsOn("sourcepath", func(o *shellOptions) *bool { return &o.sourcePath }),
-	fixed("varredir_close", false, "a {name} redirection's descriptor stays open after the command"),
+	acts("varredir_close", func(o *shellOptions) *bool { return &o.varRedirClose }),
 	acts("xpg_echo", func(o *shellOptions) *bool { return &o.xpgEcho }),
 }
 

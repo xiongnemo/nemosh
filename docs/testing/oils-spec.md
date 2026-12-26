@@ -9,12 +9,12 @@ Measured on Windows, with the cases of Oils `15de8fd` (2026-05-30), against
 - bash: GNU bash, version 5.3.15(2)-release (x86_64-pc-cygwin)
 - busybox: BusyBox v1.38.0-FRP-6075-g169694ebd (2026-05-06 12:57:04 UTC)
 
-**nemosh passes 2417 of the 2548 cases bash passes: 94.9%.**
+**nemosh passes 2418 of the 2548 cases bash passes: 94.9%.**
 
-Of the other 131, it does 16 the way the files record of ash, which may be busybox's
-way, and 115 neither way.
+Of the other 130, it does 16 the way the files record of ash, which may be busybox's
+way, and 114 neither way.
 
-Run as sh, busybox's name for its ash, it passes 2120 of them and does 119 the way the
+Run as sh, busybox's name for its ash, it passes 2121 of them and does 119 the way the
 files record of ash: `tests/oils/baseline-sh.json`, which `NEMOSH_OILS_AS=sh` compares
 with, holds that name to what it does while the bash name follows bash where the two
 references part.
@@ -26,7 +26,7 @@ references part.
 | left out on Windows | 70 |
 | measured | 2665 |
 | that bash passes | 2548 |
-| that nemosh passes of those | 2417 |
+| that nemosh passes of those | 2418 |
 
 Left out on Windows, as cases no shell can be measured on there, for the reasons
 `tests/oils/exclusions.json` gives:
@@ -158,7 +158,7 @@ busybox does the way the file records of ash.
 | temp-binding.test.sh | 4 | 3 | 3 | 100.0% | 0 | 2 | 4 |
 | tilde.test.sh | 14 | 12 | 12 | 100.0% | 0 | 11 | 10 |
 | toysh-posix.test.sh | 22 | 22 | 22 | 100.0% | 0 | 14 | 22 |
-| toysh.test.sh | 8 | 7 | 6 | 85.7% | 0 | 6 | 1 |
+| toysh.test.sh | 8 | 7 | 7 | 100.0% | 0 | 7 | 1 |
 | type-compat.test.sh | 7 | 5 | 4 | 80.0% | 0 | 4 | 0 |
 | unicode.test.sh | 7 | 2 | 1 | 50.0% | 0 | 1 | 2 |
 | var-num.test.sh | 5 | 5 | 5 | 100.0% | 0 | 5 | 5 |
@@ -178,4 +178,4 @@ busybox does the way the file records of ash.
 | word-split.test.sh | 55 | 53 | 51 | 96.2% | 1 | 47 | 53 |
 | xtrace.test.sh | 19 | 17 | 13 | 76.5% | 0 | 12 | 9 |
 | zsh-idioms.test.sh | 3 | 3 | 3 | 100.0% | 0 | 2 | 2 |
-| all | 2665 | 2548 | 2417 | 94.9% | 16 | 2120 | 1447 |
+| all | 2665 | 2548 | 2418 | 94.9% | 16 | 2121 | 1447 |

@@ -62,6 +62,9 @@ func (r Runtime) bindRedirectOperations(table *fdTable, operations []redirectOpe
 		case redirectClose:
 			err = table.close(operation.target)
 		}
+		if err == nil && operation.name != "" {
+			err = r.keepNamed(table, operation)
+		}
 		if err != nil {
 			if failure := (redirectFailure{}); errors.As(err, &failure) {
 				return err

@@ -124,3 +124,35 @@ func (t *fdTable) lowestFree(floor int) int {
 	}
 	return -1
 }
+
+// keepNamed has a `{name}` redirection outlive the command it is on, as bash's does: `: {fd}>log`
+// opens a log for the commands after it, and `: {fd}>&-` closes it. table is the command's own, and
+// for exec's the shell's, which needs nothing. `shopt -s varredir_close` leaves it the command's.
+func (r Runtime) keepNamed(table *fdTable, operation redirectOperation) error {
+	if table == r.fds || r.options.varRedirClose {
+		return nil
+	}
+	if operation.kind == redirectClose {
+		return r.fds.close(operation.target)
+	}
+	return r.fds.share(operation.target, table)
+}
+
+// share gives t the descriptor fd that from has, open until both have closed it.
+func (t *fdTable) share(fd int, from *fdTable) error {
+	entry, err := from.lookup(fd)
+	if err != nil {
+		return err
+	}
+	if err := entry.description.retain(); err != nil {
+		return err
+	}
+	t.mu.Lock()
+	previous := t.entries[fd]
+	t.entries[fd] = &fdEntry{description: entry.description, capability: entry.capability}
+	t.mu.Unlock()
+	if previous != nil {
+		return previous.description.release()
+	}
+	return nil
+}
