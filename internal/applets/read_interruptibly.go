@@ -55,6 +55,9 @@ func ReadInterruptibly(ctx context.Context, file *os.File, buffer []byte) (int, 
 			return 0, err
 		}
 		read, err := file.Read(buffer)
+		if read == 0 {
+			awaitConsoleInterrupt(ctx, file)
+		}
 		if read == 0 && ctx.Err() != nil {
 			return 0, ctx.Err()
 		}
@@ -71,6 +74,9 @@ func ReadInterruptibly(ctx context.Context, file *os.File, buffer []byte) (int, 
 		}
 	}()
 	read, err := file.Read(buffer)
+	if read == 0 {
+		awaitConsoleInterrupt(ctx, file)
+	}
 	close(stop)
 	<-watching
 	if read == 0 && ctx.Err() != nil {

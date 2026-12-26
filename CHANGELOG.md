@@ -111,6 +111,10 @@ patch number is the commits since that tag.
 - **The prompt drew options that work as mistakes**: `cut -f1`, `head -5`, `sed -i.bak`, `set -e`,
   `kill -9`, `test -f`, `find -name` and `ls --help` among them. What follows a letter with a value
   is the value now, and nothing is said of a command whose options are not listed.
+- **Ctrl-C at a `read` did not stop the script.** After `read -p "Continue? "` it went on to the next
+  command, its INT trap not run, and so did one with `x=$(cat)`: the console ends the read a moment
+  before the interrupt is heard of, and that was taken for the end of the input. It stops now, as
+  busybox-w32's does; Ctrl-Z is still the end of the input.
 - **`tar`, `cpio` and `unzip` make the links an archive holds.** tar passed over every one, hard links
   too, and exited 0 without the files; cpio and unzip wrote a file holding where a symbolic link
   led. Symbolic links are made last, so nothing is extracted through one. Windows allows them under
