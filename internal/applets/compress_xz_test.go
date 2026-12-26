@@ -81,8 +81,6 @@ func TestXz_saysWhatItCannotRead(t *testing.T) {
 		{applet: "xzcat", stdin: "not xz at all", says: "invalid magic"},
 		{applet: "lzcat", stdin: string(lzmaFixture[:12]), says: "bad lzma header"},
 		{applet: "lzcat", stdin: string(lzmaFixture[:30]), says: "corrupted data"},
-		{applet: "xz", stdin: "plain", says: "only -d is here"},
-		{applet: "lzma", stdin: "plain", says: "only -d is here"},
 	} {
 		_, stderr, err := runSmall(t, dir, test.stdin, test.applet)
 		if err == nil || !strings.Contains(stderr+err.Error(), test.says) {

@@ -76,12 +76,14 @@ func tarOldStyle(args []string) []string {
 
 type tarRequest struct {
 	// verbose counts -t and -v, as busybox's verboseFlag does; see tar_listing.go.
-	verbose    int
-	toStdout   bool
-	gzip       bool
-	bzip2      bool
-	xz         bool
-	lzma       bool
+	verbose  int
+	toStdout bool
+	gzip     bool
+	bzip2    bool
+	xz       bool
+	lzma     bool
+	// lzw is -Z, a .tar.Z, which is read and not written.
+	lzw        bool
 	autoDetect bool
 	file       string
 	directory  string

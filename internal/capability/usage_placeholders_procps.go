@@ -7,6 +7,11 @@ package capability
 type placeholderRow struct{ key, name string }
 
 var valuePlaceholderTableProcps = [...]placeholderRow{
+	{"nicen", "N"},
+	{"niceadjustment", "N"},
+	{"renicen", "N"},
+	{"renicepriority", "N"},
+	{"renicerelative", "N"},
 	{"pgrepP", "PPID"},
 	{"pkillP", "PPID"},
 	{"pgrepu", "USERLIST"},

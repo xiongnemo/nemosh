@@ -61,7 +61,7 @@ func (r tarRequest) create(ctx context.Context, stdout, stderr io.Writer) error 
 	stream := out
 	var closer io.Closer
 	if method != "" {
-		writer, err := compressor(out, method, -1)
+		writer, err := compressor(out, method, -1, "")
 		if err != nil {
 			return err
 		}

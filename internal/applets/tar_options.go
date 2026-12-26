@@ -2,6 +2,7 @@ package applets
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -16,7 +17,7 @@ import (
 // tarLongOptions are the long forms that stand for a letter.
 const tarLongOptions = "list=t extract=x create=c directory=C file=f to-stdout=O no-same-owner=o " +
 	"verbose=v keep-old=k dereference=h bzip2=j files-from=T exclude-from=X gzip=z " +
-	"auto-compress=a touch=m xz=J"
+	"auto-compress=a touch=m xz=J get=x gunzip=z ungzip=z compress=Z uncompress=Z"
 
 // tarLongValued are the long forms of a letter that takes a value.
 func tarLongValued(name string) bool {
@@ -83,7 +84,7 @@ func newTarRequest(ctx context.Context, args []string, stdin io.Reader) (tarRequ
 	if err != nil {
 		return request, appletOptions{}, err
 	}
-	options, operands, err := parseAppletOptions(ctx, words, "ctxvzjJaOkmoh", "fCTX")
+	options, operands, err := parseAppletOptions(ctx, words, "ctxvzjJZaOkmoh", "fCTX")
 	if err != nil {
 		return request, options, err
 	}
@@ -94,7 +95,10 @@ func newTarRequest(ctx context.Context, args []string, stdin io.Reader) (tarRequ
 		}
 	}
 	request.gzip, request.bzip2, request.autoDetect = options.has('z'), options.has('j'), options.has('a')
-	request.xz = options.has('J')
+	request.xz, request.lzw = options.has('J'), options.has('Z')
+	if request.lzw && options.has('c') {
+		return request, options, errors.New("-Z reads a .tar.Z and does not write one: -z, -j or -J compresses")
+	}
 	request.file, request.directory = options.value('f'), options.value('C')
 	request.keepOld, request.keepTime, request.dereference = options.has('k'), !options.has('m'), options.has('h')
 	for _, list := range options.all('T') {

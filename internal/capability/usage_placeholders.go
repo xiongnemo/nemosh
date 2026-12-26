@@ -1,5 +1,7 @@
 package capability
 
+import "slices"
+
 // The argument names, split out of usage_text.go when that file reached the
 // 250-line ceiling AGENTS.md sets. This is the natural seam: a separate table
 // answering a separate question, held by its own two tests in usage_test.go --
@@ -10,11 +12,6 @@ package capability
 // Without these the synopsis would read `-k VALUE`, which says nothing.
 var valuePlaceholderTable = [...]placeholderRow{
 	{"fce", "EDITOR"},
-	{"nicen", "N"},
-	{"niceadjustment", "N"},
-	{"renicen", "N"},
-	{"renicepriority", "N"},
-	{"renicerelative", "N"},
 	{"sedl", "N"},
 	{"sedline-length", "N"},
 	{"vic", "COMMAND"},
@@ -257,7 +254,7 @@ func valuePlaceholders(key string) (string, bool) {
 	return "", false
 }
 
-// valuePlaceholderRows is both tables, this file's and usage_placeholders_procps.go's, in turn.
+// valuePlaceholderRows is the tables in turn: this file's, usage_placeholders_procps.go's and the compressors'.
 func valuePlaceholderRows() []placeholderRow {
-	return append(valuePlaceholderTable[:len(valuePlaceholderTable):len(valuePlaceholderTable)], valuePlaceholderTableProcps[:]...)
+	return slices.Concat(valuePlaceholderTable[:], valuePlaceholderTableProcps[:], compressPlaceholders[:])
 }

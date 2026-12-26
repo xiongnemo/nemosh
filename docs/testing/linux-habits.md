@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 126  |
+| works   | 127  |
 | partial | 11   |
 | refused | 8    |
 | missing | 11   |
@@ -79,6 +79,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `rm -I` | works | |
 | `cp --preserve=all`, `--no-preserve=mode`, `-a` keeping hard links | works | ownership as Windows keeps it; `context`, `xattr` by name refused |
 | `tar xzvf`, `czf`, `tf`, `xf -C`, `--exclude`, `cJf`, `xf a.tar.gz` with no z | works | the data says how it is compressed, as busybox reads it; until 2026-12-27 a gzip without z was `unexpected EOF` |
+| `gzip -k`, `gzip --best f`, `gzip -r logs`, `gzip -l a.gz`, `gzip -n9`, `xz -T0 big.log`, `xz -9e`, `xz -l a.xz`, `lzma f`, `uncompress a.Z`, `bzip2 --keep f` | works | the file's time kept; until 2026-12-27 xz and lzma only read, and the rest but -k were unknown options |
 | `tar -I zstd` | refused | no zstd |
 | `find . \| cpio -pdm ../copy`, `find . \| cpio -o -H newc -R root:root > initrd`, `cpio -idmv < a.cpio` | works | GNU's -p, which busybox-w32's lacks |
 | `sed -i`, `-i.bak`, `-n '10,20p'`, `-E`, `'/^#/d'` | works | |

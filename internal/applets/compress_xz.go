@@ -16,10 +16,9 @@ import (
 // busybox's unxz makes none.
 func init() { xz.SHA256New = digest.SHA256 }
 
-// unxz, xzcat, unlzma and lzcat, and xz and lzma with -d: they read through
-// ulikunitz/xz, and they only read, as busybox's do, whose xz and lzma without -d answer
-// with their usage. tar writes both all the same, -cJ and -c --lzma, which busybox's tar
-// does through an xz program it finds on PATH; here the encoders are in the binary.
+// xz, unxz, xzcat, lzma, unlzma and lzcat, through ulikunitz/xz. busybox's xz and lzma only read,
+// and answer with their usage without -d; these write too, as xz-utils' do, since tar's -cJ and
+// -c --lzma have the encoders in the binary, where busybox's tar runs an xz it finds on PATH.
 //
 // What busybox says of data they cannot read is said here too: an xz stream cut short or
 // damaged is `corrupted data`, and an lzma header that will not read is `bad lzma header`.
@@ -90,10 +89,24 @@ func (r xzFaults) Read(p []byte) (int, error) {
 	return n, err
 }
 
-// xzCompressor is tar's encoder for -J and --lzma.
-func xzCompressor(out io.Writer, codec string) (io.WriteCloser, error) {
-	if codec == "lzma" {
-		return lzma.NewWriter(out)
+// xzCompressor compresses at a level, 0 to 9, or 6 for -1, which is how much it looks back over: xz's
+// own table of it, 256 KB to 64 MB. One thread compresses, and to somewhat more than xz's own.
+func xzCompressor(out io.Writer, codec string, level int, check string) (io.WriteCloser, error) {
+	if level < 0 {
+		level = 6
 	}
-	return xz.NewWriter(out)
+	dictionary := [10]int{1 << 18, 1 << 20, 1 << 21, 1 << 22, 1 << 22, 1 << 23, 1 << 23, 1 << 24, 1 << 25, 1 << 26}[level]
+	if codec == "lzma" {
+		return lzma.WriterConfig{DictCap: dictionary}.NewWriter(out)
+	}
+	config := xz.WriterConfig{DictCap: dictionary}
+	switch check {
+	case "none":
+		config.NoCheckSum = true
+	case "crc32":
+		config.CheckSum = xz.CRC32
+	case "sha256":
+		config.CheckSum = xz.SHA256
+	}
+	return config.NewWriter(out)
 }

@@ -159,6 +159,7 @@ var defaultApplets = [...]appletEntry{
 	{"tty", newTtyApplet},
 	{"ttysize", newTtysizeApplet},
 	{"uname", newUnameApplet},
+	{"uncompress", newUncompressApplet},
 	{"unexpand", newUnexpandApplet},
 	{"uniq", newUniqApplet},
 	{"unix2dos", newUnix2dosApplet},

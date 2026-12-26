@@ -12,6 +12,10 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`xz` and `lzma` compress**, at levels 0 to 9, and `gzip`, `bzip2` and `xz` take the options and
+  the long names of GNU's and xz-utils' own: `gzip --best -k`, `-n`, `-N`, `-r`, `-l`, `-v`, `-S`,
+  `xz -T0 -9e`, `xz -l`, `--check=sha256`, `--format=lzma`. The file made keeps the other's time.
+  `uncompress`, `gunzip`, `zcat`, `zgrep` and `tar -Z` read compress's old .Z.
 - **`nice` and `renice`**, over Windows' priority classes: `nice -n 19 make`, `renice -n 10 -p PID`,
   and `ps -eo pid,ni,comm` shows them.
 - **`TZ` is the time zone**, `TZ=Asia/Tokyo date`, `TZ=UTC ls -l`, `export TZ=America/New_York`: a

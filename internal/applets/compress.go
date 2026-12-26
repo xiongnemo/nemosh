@@ -7,19 +7,20 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 )
 
 // gzip, gunzip, zcat, bzip2, bunzip2 and bzcat, and xz, unxz, xzcat, lzma, unlzma and
-// lzcat, which only read; see compress_xz.go.
+// lzcat, see compress_xz.go, and uncompress, which reads .Z and gzip, as Debian's does.
 //
 // These are *stream filters*, which is why Windows shipping `tar.exe` does not
 // cover them: `... | gzip > x.gz` and `zcat log.gz | grep` are pipelines, and
 // bsdtar cannot stand in for either. Stock Windows has no gzip at all -- measured,
 // `System32` holds `tar.exe` and `curl.exe` and neither `gzip` nor `unzip`.
 //
-// One implementation, twelve names, the mode chosen by the name -- the same shape
+// One implementation, thirteen names, the mode chosen by the name -- the same shape
 // the checksums and dos2unix use. bzip2 compresses through dsnet/compress, since the
 // standard library only decompresses it; see compress_write.go. The name was left
 // unregistered for want of a writer.
@@ -32,8 +33,6 @@ type compressMode struct {
 	decompress bool
 	// alwaysStdout is zcat and bzcat: they never touch the file on disk.
 	alwaysStdout bool
-	// readOnly is xz and lzma, which decompress or do nothing, as busybox's do.
-	readOnly bool
 	// suffixes are the extensions this codec's files carry, longest first, and
 	// the first is what compression appends.
 	suffixes []string
@@ -47,6 +46,10 @@ func newGunzipApplet() Applet {
 	return newCompressApplet("gunzip", compressMode{codec: "gzip", decompress: true, suffixes: []string{".gz", ".tgz", ".z"}})
 }
 
+func newUncompressApplet() Applet {
+	return newCompressApplet("uncompress", compressMode{decompress: true, suffixes: []string{".gz", ".tgz", ".z"}})
+}
+
 func newZcatApplet() Applet {
 	return newCompressApplet("zcat", compressMode{decompress: true, alwaysStdout: true, suffixes: []string{".gz", ".tgz", ".z"}})
 }
@@ -56,7 +59,7 @@ func newBzip2Applet() Applet {
 }
 
 func newXzApplet() Applet {
-	return newCompressApplet("xz", compressMode{codec: "xz", readOnly: true, suffixes: []string{".xz"}})
+	return newCompressApplet("xz", compressMode{codec: "xz", suffixes: []string{".xz"}})
 }
 
 func newUnxzApplet() Applet {
@@ -68,7 +71,7 @@ func newXzcatApplet() Applet {
 }
 
 func newLzmaApplet() Applet {
-	return newCompressApplet("lzma", compressMode{codec: "lzma", readOnly: true, suffixes: []string{".lzma"}})
+	return newCompressApplet("lzma", compressMode{codec: "lzma", suffixes: []string{".lzma"}})
 }
 
 func newUnlzmaApplet() Applet {
@@ -89,42 +92,18 @@ func newBzcatApplet() Applet {
 
 func newCompressApplet(name string, mode compressMode) Applet {
 	return simpleApplet{name: name, runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
-		options, paths, err := parseAppletOptions(ctx, args, "cdfkt123456789", "")
+		request, paths, err := compressRequestOf(ctx, name, mode, args)
 		if err != nil {
 			return err
 		}
-		request := compressRequest{
-			applet:     name,
-			mode:       mode,
-			decompress: mode.decompress || options.has('d'),
-			toStdout:   mode.alwaysStdout || options.has('c'),
-			keep:       options.has('k'),
-			force:      options.has('f'),
-			test:       options.has('t'),
-			level:      compressionLevel(options),
-		}
-		if mode.readOnly && !request.decompress && !request.test {
-			// busybox's answers with its usage, `xz -d [-cfk] [FILE]...`.
-			return fmt.Errorf("only -d is here: busybox's %s does not compress either", name)
-		}
-		if request.test {
-			// -t reads and discards, so it never writes and never removes.
-			request.decompress, request.toStdout, request.keep = true, true, true
+		if request.list {
+			return request.listFiles(ctx, paths, stdout, stderr)
 		}
 		if len(paths) == 0 {
 			return request.filter(stdin, stdout)
 		}
 		return request.eachFile(ctx, paths, stdin, stdout, stderr)
 	}}
-}
-
-func compressionLevel(options appletOptions) int {
-	for digit := '9'; digit >= '1'; digit-- {
-		if options.has(byte(digit)) {
-			return int(digit - '0')
-		}
-	}
-	return gzip.DefaultCompression
 }
 
 type compressRequest struct {
@@ -136,7 +115,13 @@ type compressRequest struct {
 	keep       bool
 	force      bool
 	test       bool
-	level      int
+	// list is -l, recursive -r, named -N, which stores and restores the name and the time, verbose -v,
+	// quiet -q and check xz's --check.
+	list, recursive, named, verbose, quiet bool
+	check                                  string
+	// original is the file being compressed, whose name and time -N stores.
+	original os.FileInfo
+	level    int
 }
 
 // filter is the no-operand form: stdin to stdout.
@@ -147,7 +132,9 @@ type compressRequest struct {
 // a pipe does not. This reads sequentially and handles both, which is a
 // divergence where the reference is simply broken.
 func (r compressRequest) filter(stdin io.Reader, stdout io.Writer) error {
-	if r.test {
+	if counted, ok := stdout.(*countingWriter); ok && r.test {
+		counted.out = io.Discard
+	} else if r.test {
 		stdout = io.Discard
 	}
 	_, err := r.copyThrough(stdin, stdout)
@@ -160,21 +147,35 @@ func (r compressRequest) filter(stdin io.Reader, stdout io.Writer) error {
 // output, as busybox's bbunpack takes one; it was looked for as a file.
 func (r compressRequest) eachFile(ctx context.Context, paths []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	view := ProcessViewFromContext(ctx)
-	failed := false
+	failed, passed := false, false
+	if r.recursive {
+		paths = r.inDirectories(view, paths)
+	}
 	for _, path := range paths {
 		var err error
 		if path == "-" {
 			err = r.filter(stdin, stdout)
 		} else {
-			err = r.oneFile(view, path, stdout)
+			err = r.oneFile(view, path, stdout, stderr)
+		}
+		if errors.Is(err, errHasSuffix) {
+			// xz's words, and its status for a warning.
+			if !r.quiet {
+				fmt.Fprintf(stderr, "%s: %s: File already has '%s' suffix, skipping\n", r.applet, path, r.mode.suffixes[0])
+			}
+			passed = true
+			continue
 		}
 		if err != nil {
 			fmt.Fprintf(stderr, "%s: %v\n", r.applet, err)
 			failed = true
 		}
 	}
-	if failed {
+	switch {
+	case failed:
 		return ExitStatus(1)
+	case passed:
+		return ExitStatus(2)
 	}
 	return nil
 }
@@ -184,7 +185,7 @@ func (r compressRequest) eachFile(ctx context.Context, paths []string, stdin io.
 // directory among what cannot be, and only then named and written. The name was looked
 // at first, so `gunzip nope` was an unknown suffix and a second `gzip f` said f.gz
 // already existed, where there was no f to compress.
-func (r compressRequest) oneFile(view ProcessView, path string, stdout io.Writer) error {
+func (r compressRequest) oneFile(view ProcessView, path string, stdout, stderr io.Writer) error {
 	native, err := resolveHostPath(view, path)
 	if err != nil {
 		return operandFailure(path, err)
@@ -198,10 +199,19 @@ func (r compressRequest) oneFile(view ProcessView, path string, stdout io.Writer
 		return cannotOpen(path, err)
 	}
 	if !r.toStdout {
-		return r.rewriteFile(view, native, path, info, source)
+		if !r.decompress && r.mode.codec == "xz" && strings.HasSuffix(strings.ToLower(path), r.mode.suffixes[0]) {
+			source.Close()
+			return errHasSuffix
+		}
+		return r.rewriteFile(view, native, path, info, source, stderr)
 	}
 	defer source.Close()
-	return fileFault(path, r.filter(source, stdout))
+	counted := &countingWriter{out: stdout}
+	if err := r.filter(source, counted); err != nil {
+		return fileFault(path, err)
+	}
+	r.report(stderr, path, "", info.Size(), counted.count)
+	return nil
 }
 
 // rewriteFile is the default: write the companion file, then remove the original
@@ -217,13 +227,17 @@ func (r compressRequest) oneFile(view ProcessView, path string, stdout io.Writer
 // both -- and so Windows will actually let the remove happen. Holding the source open
 // across the remove failed with "The process cannot access the file because it is
 // being used by another process" -- measured, and invisible on Unix.
-func (r compressRequest) rewriteFile(view ProcessView, native, path string, info os.FileInfo, source io.ReadCloser) error {
+func (r compressRequest) rewriteFile(view ProcessView, native, path string, info os.FileInfo, source io.ReadCloser, stderr io.Writer) error {
 	target, err := r.targetName(native)
 	if err != nil {
 		source.Close()
 		return operandFailure(path, err)
 	}
 	shown, _ := r.targetName(path)
+	if stored := r.storedName(native); stored != "" {
+		target = filepath.Join(filepath.Dir(native), stored)
+		shown = joinOperand(filepath.ToSlash(filepath.Dir(filepath.FromSlash(path))), stored)
+	}
 	// unlink(2)'s, which leaves a directory where it is.
 	if found, err := os.Lstat(target); err == nil && r.force && !found.IsDir() {
 		os.Remove(target)
@@ -233,7 +247,9 @@ func (r compressRequest) rewriteFile(view ProcessView, native, path string, info
 		source.Close()
 		return cannotOpen(shown, err)
 	}
-	stamp, writeErr := r.copyThrough(source, destination)
+	counted := &countingWriter{out: destination}
+	r.original = info
+	stamp, writeErr := r.copyThrough(source, counted)
 	closeErr := destination.Close()
 	if err := source.Close(); err != nil && closeErr == nil {
 		closeErr = err
@@ -247,9 +263,13 @@ func (r compressRequest) rewriteFile(view ProcessView, native, path string, info
 		}
 		return operandFailure(path, closeErr)
 	}
-	if !stamp.IsZero() {
-		os.Chtimes(target, stamp, stamp)
+	// The time the data holds, or else the file's own, as GNU's three programs keep it: a log rotated
+	// with xz is still of the day it was written. busybox's leaves the new file its own time.
+	if stamp.IsZero() {
+		stamp = info.ModTime()
 	}
+	os.Chtimes(target, stamp, stamp)
+	r.report(stderr, path, shown, info.Size(), counted.count)
 	if r.keep {
 		return nil
 	}
@@ -271,9 +291,12 @@ func (r compressRequest) copyThrough(source io.Reader, destination io.Writer) (t
 		}
 		return time.Time{}, err
 	}
-	writer, err := compressor(destination, r.mode.codec, r.level)
+	writer, err := compressor(destination, r.mode.codec, r.level, r.check)
 	if err != nil {
 		return time.Time{}, err
+	}
+	if member, ok := writer.(*gzip.Writer); ok && r.named && r.original != nil {
+		member.Name, member.ModTime = r.original.Name(), r.original.ModTime()
 	}
 	if _, err := io.Copy(writer, source); err != nil {
 		return time.Time{}, err

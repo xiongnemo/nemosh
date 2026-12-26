@@ -30,6 +30,10 @@ func (r tarRequest) decompressed(input io.Reader) (io.Reader, error) {
 		compressed, bunzip, unxz = tarCompression(buffered)
 	}
 	switch {
+	case (r.lzw || compressed || !bunzip && !unxz && !unlzma) && startsWith(buffered, lzwMagic):
+		return newLzwReader(buffered)
+	case r.lzw:
+		return nil, faultMagic
 	case bunzip:
 		return bzip2.NewReader(buffered), nil
 	case unxz:

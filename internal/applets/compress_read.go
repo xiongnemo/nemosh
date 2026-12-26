@@ -33,7 +33,7 @@ var (
 )
 
 // decompressor reads input as codec's data. zcat's codec is "", and the data's first
-// bytes choose it, as busybox's "clever zcat" has them: gzip's, bzip2's or xz's. A FILE is
+// bytes choose it, as busybox's "clever zcat" has them: gzip's, compress's, bzip2's or xz's. A FILE is
 // read whole with its name ignored, so `zcat a.bz2` is bzcat's answer.
 func decompressor(codec string, input io.Reader) (io.Reader, error) {
 	buffered := bufio.NewReader(input)
@@ -44,6 +44,8 @@ func decompressor(codec string, input io.Reader) (io.Reader, error) {
 			return nil, compressFault("short read")
 		case bytes.HasPrefix(head, gzipMagic):
 			codec = "gzip"
+		case bytes.HasPrefix(head, lzwMagic):
+			codec = "Z"
 		case bytes.HasPrefix(head, bzip2Magic):
 			codec = "bzip2"
 		case bytes.HasPrefix(head, xzMagic):
@@ -52,7 +54,13 @@ func decompressor(codec string, input io.Reader) (io.Reader, error) {
 			return nil, compressFault("no gzip/bzip2/xz magic")
 		}
 	}
+	if codec == "gzip" && startsWith(buffered, lzwMagic) {
+		// gunzip reads .Z too, as GNU's does.
+		codec = "Z"
+	}
 	switch codec {
+	case "Z":
+		return newLzwReader(buffered)
 	case "xz":
 		return xzDecompressor(buffered)
 	case "lzma":
