@@ -40,6 +40,8 @@ patch number is the commits since that tag.
   reads as well as nemosh, and a shell in bash mode takes such a function when it starts,
   refusing one with anything after it, shellshock's shape. `declare -fx` exports too. As
   nemosh or sh, -f stays busybox's illegal option, which ends the script.
+- **`exec -a NAME`** runs a program with NAME for its argv[0], as busybox-w32's and bash's do;
+  it was a command named `-a`. In bash mode `exec -c` and `exec -l` are bash's too.
 
 ### Fixed
 

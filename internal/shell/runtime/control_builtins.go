@@ -60,10 +60,11 @@ func (r Runtime) controlFlowBuiltin(ctx context.Context, args []string, assignme
 		}), true
 	case "exec":
 		// `--` ends exec's options, as in both references: `exec -- 3>&1` is exec with only
-		// redirections, and `exec -- echo hi` runs echo. It ran a command called --.
-		command := args[1:]
-		if len(command) > 0 && command[0] == "--" {
-			command = command[1:]
+		// redirections, and `exec -- echo hi` runs echo. It ran a command called --. The
+		// options are busybox's -a, and bash's -c and -l in bash mode; see exec_options.go.
+		request, command, status, done := r.execOptions(args[1:])
+		if done {
+			return lineResult{status: status}, true
 		}
 		if len(command) == 0 {
 			return lineResult{status: r.execRedirect(operations)}, true
@@ -75,7 +76,7 @@ func (r Runtime) controlFlowBuiltin(ctx context.Context, args []string, assignme
 		if temporary := r.withLocalAssignments(assignments); temporary != nil {
 			runner = *temporary
 		}
-		status := runner.execBuiltin(ctx, command)
+		status = runner.execBuiltin(runner.execContext(ctx, command, request), command)
 		// An exec that failed leaves the shell running, with its arrays as they were.
 		r.restoreShadowed(runner)
 		return lineResult{status: status, control: flowExec}, true

@@ -78,6 +78,8 @@ func (r Runtime) runExternal(ctx context.Context, args []string) int {
 	}
 	cmd.Dir = launchDirectory
 	cmd.Env = r.childEnvironment()
+	// `exec -a NAME`, `-c` and `-l`; see exec_options.go.
+	applyExecRequest(ctx, cmd)
 	stdin, err := r.fds.reader(0)
 	if err != nil {
 		if !errors.Is(err, errDescriptorAbsent) && !errors.Is(err, errDescriptorClosed) {
