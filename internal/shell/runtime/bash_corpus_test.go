@@ -60,7 +60,7 @@ func loadBashCases(t *testing.T, name string) []bashCase {
 	if err := json.Unmarshal(data, &cases); err != nil {
 		t.Fatalf("parse %s: %v", name, err)
 	}
-	if len(cases) == 0 {
+	if len(cases) == 0 && name != "bash_gaps.json" {
 		t.Fatalf("%s is empty, so this proves nothing", name)
 	}
 	for _, testcase := range cases {
@@ -91,7 +91,11 @@ func TestBashCorpus(t *testing.T) {
 }
 
 func TestBashGaps(t *testing.T) {
-	for _, testcase := range loadBashCases(t, "bash_gaps.json") {
+	cases := loadBashCases(t, "bash_gaps.json")
+	if len(cases) == 0 {
+		t.Skip("no gap is known")
+	}
+	for _, testcase := range cases {
 		t.Run(caseName(testcase.Script), func(t *testing.T) {
 			if !testcase.launcherApplies() {
 				t.Skipf("a gap only when jobs are %ss", testcase.Jobs)

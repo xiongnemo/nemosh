@@ -63,7 +63,7 @@ func TestRuntime_launchBackgroundClosesSnapshot_whenStdinReplacementFails(t *tes
 	}
 
 	// When
-	result := rt.launchBackgroundSnapshot(worker, func(Runtime) lineResult {
+	result := rt.launchBackgroundSnapshot(worker, nil, func(Runtime) lineResult {
 		return lineResult{status: 0}
 	})
 
@@ -96,7 +96,7 @@ func TestRuntime_launchBackgroundCancelsSnapshot_whenAdmissionFails(t *testing.T
 	runCalled := false
 
 	// When
-	result := rt.launchBackgroundSnapshot(worker, func(Runtime) lineResult {
+	result := rt.launchBackgroundSnapshot(worker, nil, func(Runtime) lineResult {
 		runCalled = true
 		return lineResult{status: 0}
 	})

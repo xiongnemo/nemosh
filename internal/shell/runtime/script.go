@@ -21,15 +21,21 @@ func (r Runtime) RunScript(ctx context.Context, script string) int {
 }
 
 func (r Runtime) runScript(ctx context.Context, script string, runExitTrap bool) int {
-	status, _ := r.runScriptResult(ctx, script, 1, runExitTrap, 0)
+	status, _ := r.runScriptFrom(ctx, script, 1, runExitTrap, 0, r.scriptFile != "")
 	return status
 }
 
-// runScriptResult parses script as beginning on source line first, for $LINENO: 1 for a
+// runScriptResult is runScriptFrom for a text that is not a file's.
+func (r Runtime) runScriptResult(ctx context.Context, script string, first int, runExitTrap bool, savedStatus int) (int, flowControl) {
+	return r.runScriptFrom(ctx, script, first, runExitTrap, savedStatus, false)
+}
+
+// runScriptFrom parses script as beginning on source line first, for $LINENO: 1 for a
 // script of its own, the running command's line for eval. savedStatus is `$?` as the text
 // begins: eval's and a sourced file's is the status before them, as both references have it.
-// It was 0, so `false; eval 'echo $?'` said 0. Text that runs nothing answers 0, as there.
-func (r Runtime) runScriptResult(ctx context.Context, script string, first int, runExitTrap bool, savedStatus int) (int, flowControl) {
+// It was 0, so `false; eval 'echo $?'` said 0. Text that runs nothing answers 0, as there. file is
+// whether it is a script's or a sourced file's, whose lines set -v writes; see script_echo.go.
+func (r Runtime) runScriptFrom(ctx context.Context, script string, first int, runExitTrap bool, savedStatus int, file bool) (int, flowControl) {
 	var prepared Script
 	var parseErr error
 	if !r.BashMode() {
@@ -45,6 +51,10 @@ func (r Runtime) runScriptResult(ctx context.Context, script string, first int, 
 		whilePinned(ctx, func() { status, control, parseErr = r.runChunks(ctx, script, first, 0, true) })
 	case r.BashMode():
 		status, control, parseErr = r.runChunks(ctx, script, first, savedStatus, false)
+	case parseErr == nil && file && r.echoingScript(script):
+		lines := splitLines(script)
+		text := &readText{lines: lines, first: first, end: len(lines), print: r.aliasReading()}
+		whilePinned(ctx, func() { status, control, _ = r.runRead(ctx, prepared.program, savedStatus, runExitTrap, text) })
 	// The script's own run, the one with an EXIT trap to run, is the top level; eval and
 	// `.` are not.
 	case parseErr == nil && runExitTrap:

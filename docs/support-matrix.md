@@ -52,11 +52,10 @@ these names why, and names what busybox-w32 does with the same name.
 | `suspend` | 126 | bash's, which stops the shell itself; nothing here can suspend a process, this shell included. It said `not found`, 127. |
 | `enable -n`, `-f`, `-d` | 2 | A builtin here is part of the shell, so there is none to switch off and none to load; a program of the same name runs when it is named by its path. `enable` itself lists the builtins as bash does, `-s` the special ones, and says `not a shell builtin` of a name that is not one. |
 | `set -b` | 2 | Completion is already reported at the next prompt, which is the default behaviour it would be switching off. What `-b` asks for is the report *immediately*, mid-command, and there is no notification channel to switch on for that. |
-| `set -v` | 2 | A script is parsed in full before any of it runs, so by the time the option is set there is no unread input left to echo. `nemosh -v` is refused for the same reason. `set -n` acts: nothing after it runs, as in both references, and `nemosh -n SCRIPT` is the syntax check. |
 | `set -m`, `set -o monitor` | 2 | There is no job control to switch on: nothing here can stop a job and resume it, which is what `fg` and `bg` are refused for too. busybox-w32 accepts the option, with job control compiled out. |
 
 The shell's own command line takes what busybox's does:
-`nemosh [-ils] [-|+aCeEfnux] [-|+o NAME]... [-c COMMAND [NAME [ARG]...] | SCRIPT [ARG]...]`.
+`nemosh [-ils] [-|+aCeEfnuvx] [-|+o NAME]... [-c COMMAND [NAME [ARG]...] | SCRIPT [ARG]...]`.
 The letters mean what `set` makes them mean, so `nemosh -eu -o pipefail script` works,
 and so does a script that begins `#!/bin/sh -e`, which is launched as `nemosh -e script`.
 Only `-c` and `-i` were read before, and only as the first argument; every other
@@ -158,7 +157,7 @@ it is easier to see them together.
 
 | | Implemented | Why it can be |
 | --- | --- | --- |
-| `jobs`, `wait`, `wait %N ...`, `wait -n` | yes | bookkeeping over the shell's own job table. Several operands answer the last one's status; `wait -n` answers whichever job ends first; one the shell does not know is 127. A pid that is no child is passed over in silence and leaves the status as it was, 127 before any other, as busybox's waitcmd leaves it; it said bash's `pid N is not a child of this shell`. `jobs` in a pipeline stage or a command substitution lists the shell's jobs, as both references do, so `jobs -p \| wc -l` and `kill $(jobs -p)` work; they saw an empty table before. In a subshell `( )` the table is its own, and empty, as in both |
+| `jobs`, `wait`, `wait %N ...`, `wait -n` | yes | bookkeeping over the shell's own job table. Several operands answer the last one's status; `wait -n` answers whichever job ends first; one the shell does not know is 127. A pid that is no child is passed over in silence and leaves the status as it was, 127 before any other, as busybox's waitcmd leaves it; it said bash's `pid N is not a child of this shell`. `jobs` in a pipeline stage or a command substitution lists the shell's jobs, as both references do, so `jobs -p \| wc -l` and `kill $(jobs -p)` work; they saw an empty table before. At a prompt and in bash mode a job's line ends with its command, on one line where bash writes a compound one over several, and in bash mode the order and the columns are bash's; a busybox script writes no command. `%name` and `%?text` find a job by it, and one two jobs answer to finds none. With `shopt -s checkjobs` an `exit` at a prompt lists the jobs still running and stays, the first time. In a subshell `( )` the table is its own, and empty, as in both |
 | `disown`, `disown -a -r -h`, `disown %N` or a pid | yes | bash's, which busybox has not got: the job leaves the table, so `jobs`, `wait` and `%N` no longer see it. It is not ended, and it would not have been: a job here outlives the shell disowned or not, since the shell sends no hangup when it exits, which is why `-h` keeps the job and does nothing more. Closing the console window ends every process attached to it, a disowned job too, as Windows does it. After `disown`, `wait PID` answers 127, where bash can still wait for the process, which is its child |
 | `logout` | yes | `exit` in a login shell (`nemosh -l`); elsewhere bash's `not login shell: use 'exit'`, status 1, and the shell goes on |
 | `kill %N` | yes | a job is a process: the signal goes over its control pipe, and KILL ends its Job Object. A goroutine job (`NEMOSH_JOBS=goroutine`) is ended by cancelling its context |
@@ -639,6 +638,7 @@ Where bash mode follows bash, one place at a time as each is measured:
 | test and `[` | busybox's: `[ -a / ]` and `[ -z -a ] ]` an unknown operand, 2; `a: bad number`, `x: unknown operand`, `missing ]` | bash 5.3's test.c: by how many arguments, -a and -o between two words their AND and OR, bash's grammar past four, unary -a for -e, -N; `a: integer expected`, `x: unary operator expected`, `y: binary operator expected`, `too many arguments`, `` missing `]' ``, after the shell's prefix |
 | `[[ A -eq B ]]` and the other numeric tests | A and B are numbers, `x+1: bad number` | A and B are arithmetic expressions, `[[ x+1 -eq 3 ]]` |
 | `&` in `${x/pattern/[&]}` | itself; `shopt -s patsub_replacement` makes it the match | the text that matched, bash 5.2's; quoted or after a backslash it is itself |
+| `$'...'` in a default in double quotes, `"${x:-$'a\tb'}"` | left as written; `shopt -s extquote` reads it | read, bash's extquote, on as there |
 | `read 'a[1]'`, `read 'h[key]'` | `a[1]: not a valid variable name` | the element is assigned |
 | `trap` listing a signal | `trap -- 'cmd' INT` | `trap -- 'cmd' SIGINT`, as `trap -p` lists it under both |
 | `unset f` with no variable f | the function f stays | the function f is unset |
@@ -1119,11 +1119,31 @@ loops record the whole command now, as the edited one always did.
 - A command name with a slash is a path, as busybox and POSIX have it, so a function
   defined with one -- ble.sh's `ble/is-array` -- is never what runs, and `type` and
   `command -v` say so. bash looks the name up among the functions first and calls it.
+- Every name bash's `shopt` has is known, since a script's first lines are often `shopt -s` of
+  several under `set -e`. These act: `autocd`, `cdable_vars`, `cdspell` (at a prompt),
+  `checkjobs`, `checkwinsize`, `dotglob`, `execfail`, `expand_aliases`, `extdebug`, `extquote`,
+  `failglob`, `globstar`, `histverify`, `inherit_errexit`, `lastpipe`, `localvar_inherit`,
+  `localvar_unset`, `nocaseglob`, `nocasematch`, `nullglob`, `patsub_replacement`,
+  `promptvars`, `shift_verbose`, `sourcepath`, `varredir_close` and `xpg_echo`. These have the
+  one value here, and asking for the other is refused with the reason, status 1:
+  `extglob`, `globasciiranges` and `globskipdots` on, `array_expand_once`,
+  `assoc_expand_once`, `bash_source_fullpath`, `compat31` to `compat44`, `gnu_errfmt` and
+  `noexpand_translation` off. The rest, which are about history, completion, mail and the
+  hangup of jobs, are remembered and reported and change nothing; `shopt -p NAME` says what
+  each is set to.
 - `$"..."` is the double-quoted string, as bash reads it with no message catalog to
   translate it from: the `$` goes, in an operator's word too. busybox has no such string,
   and reads a `$` and a double-quoted string.
 - A `$((` that no `))` closes is a syntax error, busybox's `missing '))'`; bash reads it
   again as a command substitution holding a subshell, so `$((cmd) 2>&1)` runs cmd.
+- `exec CMD >log 2>&1` runs CMD with its redirections made, as both references do; until
+  2026-12-27 they were passed over. A CMD that is not there is `exec: CMD: not found`, 127, and
+  ends a script with its EXIT trap run, as in both, but not a session, nor under bash's
+  `shopt -s execfail` a script.
+- `set -v`, and `nemosh -v SCRIPT`, write each line of a script on standard error before what
+  it holds runs, comments and blank lines with it, as both references write them as they
+  read; a file's lines alone, busybox's, and in bash mode eval's text and `-c`'s too. A
+  syntax error ends the script before any line, as it does without `-v`, but in bash mode.
 - What `exec` does with only redirections, inside a function, eval, `.` or a group, is
   still in force after it, as in both references: `f() { exec 3>log; }; f; echo x >&3`
   writes to log. Not when the call has redirections of its own: after `f 2>/dev/null`

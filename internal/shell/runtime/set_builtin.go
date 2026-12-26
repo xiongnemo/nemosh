@@ -203,9 +203,6 @@ func inertShellOptions(key byte) (string, bool) {
 	case 'b':
 		return "asynchronous job completion is reported when `wait` or `jobs` asks, " +
 			"not the moment it happens; there is no notification channel to switch on", true
-	case 'v':
-		return "a script is parsed in full before any of it runs, so there is no " +
-			"moment at which its lines are read one by one to be echoed", true
 	case 'm':
 		return "there is no job control to switch on: nothing here can stop a job " +
 			"and resume it, which is what fg and bg are refused for too", true

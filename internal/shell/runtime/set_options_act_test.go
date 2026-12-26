@@ -135,29 +135,6 @@ func TestRuntime_tracesWithNoPrefixOncePS4IsUnset(t *testing.T) {
 	}
 }
 
-// -v needs input that is still unread when the option is set, to echo it as it is read, and
-// a script here is parsed in full before any of it runs. Half-working would be the same lie
-// as storing the flag and reporting it through `$-`. -n, which only has to run nothing
-// more, acts; see set_noexec_test.go.
-func TestRuntime_refusesTheOptionsThatNeedUnreadInput(t *testing.T) {
-	for _, testCase := range []struct{ option, fragment string }{
-		{option: "-v", fragment: "read one by one to be echoed"},
-	} {
-		t.Run(testCase.option, func(t *testing.T) {
-			// When
-			status, stdout, stderr := runSetScript(t, "set "+testCase.option+"\necho ran\n")
-
-			// Then
-			if status != 0 || stdout != "ran\n" {
-				t.Fatalf("status = %d, stdout = %q, want the refusal not to stop the script", status, stdout)
-			}
-			if !strings.Contains(stderr, "not implemented") || !strings.Contains(stderr, testCase.fragment) {
-				t.Fatalf("stderr = %q, want a not-implemented diagnostic saying why", stderr)
-			}
-		})
-	}
-}
-
 func TestRuntime_exportsEveryAssignment_whenAllExportIsOn(t *testing.T) {
 	// When
 	status, stdout, _ := runSetScript(t, "set -a\nmarker=value\nenv | grep '^marker='\n")

@@ -47,6 +47,9 @@ func (r *Runtime) ParseSessionInput(source string) (Script, error) {
 	script, err := parseBudgeted(source, budget)
 	if err == nil {
 		script.hints = budget.hints
+		if r.options.verbose {
+			r.echoLines([]string{source})
+		}
 	}
 	if !errors.Is(err, ErrIncompleteScript) {
 		r.interactive.linesRead += strings.Count(strings.TrimSuffix(source, "\n"), "\n") + 1

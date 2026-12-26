@@ -49,8 +49,9 @@ func jobsAreProcesses(value string) bool {
 // whose binary is not nemosh, can point it at one that is.
 var jobExecutable = os.Executable
 
-// launchProcessJob starts node as a job process and records it.
-func (r Runtime) launchProcessJob(node programNode) lineResult {
+// launchProcessJob starts node as a job process and records it, written the command as it was given:
+// node is without the parentheses of a subshell, which the process is.
+func (r Runtime) launchProcessJob(node, written programNode) lineResult {
 	state := r.captureJobState(node)
 	// The job's own first line, where `$LINENO` counts from; the shell's current line is
 	// the command before it.
@@ -100,7 +101,7 @@ func (r Runtime) launchProcessJob(node programNode) lineResult {
 		go func() { _ = command.Wait(); _ = handoff.finish(); tree.close(); sender.close() }()
 		return r.jobLaunchFailure(err)
 	}
-	record.pid, record.deliver, record.ended = command.Process.Pid, sender.send, r.signals.childEnded
+	record.pid, record.deliver, record.ended, record.node = command.Process.Pid, sender.send, r.signals.childEnded, written
 	r.vars["!"] = strconv.Itoa(record.pid)
 	r.markVarMutation("!")
 	if r.announcesJobs() {

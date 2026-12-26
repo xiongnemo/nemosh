@@ -49,6 +49,9 @@ func (r Runtime) changeDirectory(as string, args []string) int {
 		}
 	}
 	target = candidates[len(candidates)-1]
+	if named, ok := r.cdByAnotherName(target); ok && as == "cd" {
+		return r.tryChangeDirectory(as, named, true, false, physical)
+	}
 	return r.tryChangeDirectory(as, target, printResult, false, physical)
 }
 

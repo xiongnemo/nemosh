@@ -83,8 +83,8 @@ func (r Runtime) expandOperand(ctx context.Context, word string, role operandRol
 			out.WriteString(literalIn(role, r.expandDoubleQuotedText(ctx, word[index+1:end], savedStatus)))
 			index = end + 1
 		// `$'...'` quotes where a single quote does: `"${x%$'b'*}"` is a, which git-prompt.sh
-		// relies on, where a double-quoted value takes it as its text.
-		case char == '$' && !(r.operandQuoted && role == operandValue) && ansiQuoteClose(word, index) >= 0:
+		// relies on, where a double-quoted value takes it as its text, but under bash's extquote.
+		case char == '$' && (r.options.extQuote || !(r.operandQuoted && role == operandValue)) && ansiQuoteClose(word, index) >= 0:
 			text, width, _ := decodeAnsiQuote(word[index:])
 			out.WriteString(literalIn(role, text))
 			index += width

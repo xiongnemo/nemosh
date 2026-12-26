@@ -68,7 +68,7 @@ func (r Runtime) dotResult(ctx context.Context, args []string, savedStatus int, 
 	return child.withDotArguments(args[1:], func() lineResult {
 		debug, debugSet := child.hideDebugTrap(false)
 		defer child.restoreDebugTrap(debug, debugSet)
-		status, control := child.runScriptResult(ctx, string(data), 1, false, savedStatus)
+		status, control := child.runScriptFrom(ctx, string(data), 1, false, savedStatus, true)
 		if _, set := r.traps[trapRETURN]; set && (control == flowNone || control == flowReturn) {
 			child.runTrap(ctx, trapRETURN, status)
 		}

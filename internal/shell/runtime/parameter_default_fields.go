@@ -160,8 +160,9 @@ func (r Runtime) buildOperand(ctx context.Context, build *fieldBuilder, word str
 			}
 			r.buildQuotedText(ctx, build, word[index+1:end], savedStatus)
 			index = end + 1
-		case char == '$' && !quoted && ansiQuoteClose(word, index) >= 0:
-			// `${u:-$'a\'b'}` is a'b in both references; inside double quotes it is the text.
+		case char == '$' && (!quoted || r.options.extQuote) && ansiQuoteClose(word, index) >= 0:
+			// `${u:-$'a\'b'}` is a'b in both references; inside double quotes it is the text in
+			// busybox, and the string in bash, whose extquote is on in bash mode.
 			text, width, _ := decodeAnsiQuote(word[index:])
 			build.text(text, false)
 			index += width

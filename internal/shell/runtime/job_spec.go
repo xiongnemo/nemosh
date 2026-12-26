@@ -11,8 +11,8 @@ import (
 // before it. A job leaves the table once its end is reported, so when the current job is
 // waited for, the previous one becomes current. %% and %- were "invalid job".
 //
-// %name and %?text name a job by the command it runs, and a command here keeps no written
-// form to match -- busybox-w32 has none in a script either -- so they name no job.
+// %name and %?text name a job by the command it runs, as job_text.go writes it; one that two jobs' answer
+// to names none. They named no job at all.
 
 // resolveJobSpec is the job a spec names, and 0 for none.
 func (s *jobScope) resolveJobSpec(spec string) jobID {
@@ -26,7 +26,7 @@ func (s *jobScope) resolveJobSpec(spec string) jobID {
 	}
 	value, err := strconv.ParseUint(strings.TrimPrefix(spec, "%"), 10, 64)
 	if err != nil {
-		return 0
+		return s.jobNamed(strings.TrimPrefix(spec, "%"))
 	}
 	return jobID(value)
 }

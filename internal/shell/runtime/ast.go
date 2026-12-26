@@ -159,6 +159,9 @@ type braceGroup struct {
 	// says such a redirection's failure on, and for a function's body where its definition begins;
 	// 0 for none. See compoundRedirectLine.
 	line int
+	// implied is a group no one wrote: a compound with something before or after it, `if ...; fi | cat`,
+	// is held as one. A job's text leaves its braces out; see job_text.go.
+	implied bool
 }
 
 func (braceGroup) commandNode() {}

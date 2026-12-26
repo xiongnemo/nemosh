@@ -12,6 +12,12 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`exec prog >log 2>&1` writes to log.** The redirections of an `exec` with a command were passed over.
+  One whose command is not there runs the EXIT trap, and leaves a session open.
+- **`set -v`** writes a script's lines as they run, in the order both references read them.
+- **`jobs` says what each job runs**, at a prompt and in bash mode, and `kill %name` and `%?text` find one by
+  it. `if ...; fi & b &` at the end of a line is two jobs, and was one.
+- **`shopt`'s `cdable_vars`, `cdspell`, `checkjobs`, `execfail` and `extquote`** act.
 - **`ip` reads neighbours, counters and the way to an address**: `ip neigh`, `ip -s link`, `ip route get 1.1.1.1`.
   `tree` has colours, `-C` and by `LS_COLORS`; `top` a `VIRT` column; and `nc -e` says why it is refused.
 - **`ar` changes an archive**: `ar r` adds and replaces, `q`, `d` and `u` are GNU's, and a long name is

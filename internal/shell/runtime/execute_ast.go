@@ -105,9 +105,9 @@ func (r Runtime) executeNode(ctx context.Context, node programNode, savedStatus 
 	case backgroundNode:
 		body := jobBody(value.value)
 		if r.processJobsEnabled() {
-			return r.launchProcessJob(body)
+			return r.launchProcessJob(body, value.value)
 		}
-		return r.launchBackground(func(worker Runtime) lineResult {
+		return r.launchBackground(value.value, func(worker Runtime) lineResult {
 			return worker.executeNode(worker.jobScope.ctx, body, savedStatus)
 		})
 	case listNode:
@@ -142,12 +142,13 @@ func (r Runtime) executeTypedList(ctx context.Context, item list, savedStatus in
 				return trapped
 			}
 		}
+		written := listNode{value: list{items: []listItem{{value: entry.value}}}}
 		if entry.background && r.processJobsEnabled() {
-			result = r.launchProcessJob(listNode{value: list{items: []listItem{{value: jobAndOr(entry.value)}}}})
+			result = r.launchProcessJob(listNode{value: list{items: []listItem{{value: jobAndOr(entry.value)}}}}, written)
 		} else if entry.background {
 			value := jobAndOr(entry.value)
 			saved := status
-			result = r.launchBackground(func(worker Runtime) lineResult {
+			result = r.launchBackground(written, func(worker Runtime) lineResult {
 				return worker.executeTypedAndOr(worker.jobScope.ctx, value, saved)
 			})
 		} else {
@@ -187,16 +188,16 @@ func jobAndOr(item andOr) andOr {
 	return andOr{pipelines: []pipeline{{commands: []commandNode{group}}}}
 }
 
-func (r Runtime) launchBackground(run func(Runtime) lineResult) lineResult {
+func (r Runtime) launchBackground(node programNode, run func(Runtime) lineResult) lineResult {
 	worker, err := r.subshellSnapshot(r.jobScope.ctx)
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%s%v\n", r.diagnosticPrefix(), err)
 		return lineResult{status: 1}
 	}
-	return r.launchBackgroundSnapshot(worker, run)
+	return r.launchBackgroundSnapshot(worker, node, run)
 }
 
-func (r Runtime) launchBackgroundSnapshot(worker Runtime, run func(Runtime) lineResult) lineResult {
+func (r Runtime) launchBackgroundSnapshot(worker Runtime, node programNode, run func(Runtime) lineResult) lineResult {
 	// Its traps and inbox are its own, whatever worker shares; see shellState and jobTraps.
 	worker.detach()
 	worker.traps, worker.listedTraps = map[trapName]string{}, nil
@@ -222,7 +223,7 @@ func (r Runtime) launchBackgroundSnapshot(worker Runtime, run func(Runtime) line
 		fmt.Fprintf(r.streams.Stderr, "%s%v\n", r.diagnosticPrefix(), errors.Join(err, worker.fds.closeAll()))
 		return lineResult{status: 1}
 	}
-	record.deliver, record.ended = worker.signals.offer, r.signals.childEnded
+	record.deliver, record.ended, record.node = worker.signals.offer, r.signals.childEnded, node
 	// `$!` for a job that is a goroutine -- NEMOSH_JOBS=goroutine, or a runtime with a
 	// registry of its own -- is a **job specification** and not a process id: there is
 	// no pid to report (a job that is a process reports its own, job_process.go). Naming

@@ -42,10 +42,7 @@ type readText struct {
 // topLevel false, as executeRead does. It answers as they do, 0 when nothing ran, and the syntax
 // error that ended it, if any.
 func (r Runtime) runChunks(ctx context.Context, source string, first, savedStatus int, topLevel bool) (int, flowControl, error) {
-	lines := strings.SplitAfter(source, "\n")
-	if last := len(lines) - 1; last >= 0 && lines[last] == "" {
-		lines = lines[:last]
-	}
+	lines := splitLines(source)
 	status, ran, whole, parsed := savedStatus, false, true, 0
 	for start := 0; start < len(lines); {
 		text := &readText{lines: lines, first: first, start: start, end: len(lines), reading: maps.Clone(r.readingAliases()), print: r.aliasReading(), bash: r.BashMode()}

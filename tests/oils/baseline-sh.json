@@ -327,8 +327,6 @@
     },
     "builtin-set.test.sh": {
       "'set' and 'eval' round trip": "fail",
-      "A single + is an ignored flag; not an argument": "fail",
-      "set - leading single dash is ignored, turns off xtrace verbose (#2364)": "fail",
       "set -eu (flag parsing)": "fail"
     },
     "builtin-special.test.sh": {
@@ -605,14 +603,12 @@
       "$- with pipefail": "fail",
       "-u is nounset": "fail",
       "nounset": "fail",
-      "set without args lists variables": "fail",
-      "stubbed out bash options": "fail"
+      "set without args lists variables": "fail"
     },
     "sh-usage.test.sh": {
       "LC_CTYPE=invalid": "fail",
       "Set LC_ALL LC_CTYPE LC_COLLATE LANG - affects glob ?": "fail",
-      "osh --eval": "fail",
-      "sh - and sh -- stop flag processing": "fail"
+      "osh --eval": "fail"
     },
     "smoke.test.sh": {
       "failed command": "fail"

@@ -140,10 +140,6 @@
       "read -r -d '' for NUL strings, e.g. find -print0": "fail",
       "read bash bug": "fail"
     },
-    "builtin-set.test.sh": {
-      "A single + is an ignored flag; not an argument": "fail",
-      "set - leading single dash is ignored, turns off xtrace verbose (#2364)": "fail"
-    },
     "builtin-special.test.sh": {
       "Prefix assignments persist after readonly, but NOT exported (set -o posix)": "ash-only",
       "Special builtins can't be redefined as shell functions (set -o posix)": "fail",
@@ -284,13 +280,9 @@
     "regex.test.sh": {
       "Operator chars ; \u0026 but not |": "fail"
     },
-    "sh-options.test.sh": {
-      "stubbed out bash options": "fail"
-    },
     "sh-usage.test.sh": {
       "LC_CTYPE=invalid": "fail",
-      "Set LC_ALL LC_CTYPE LC_COLLATE LANG - affects glob ?": "fail",
-      "sh - and sh -- stop flag processing": "fail"
+      "Set LC_ALL LC_CTYPE LC_COLLATE LANG - affects glob ?": "fail"
     },
     "smoke.test.sh": {
       "failed command": "fail"
@@ -367,7 +359,6 @@
     },
     "xtrace.test.sh": {
       "Regression: xtrace for \"declare -a a+=(v)\"": "fail",
-      "set -o verbose prints unevaluated code": "fail",
       "xtrace with unprintable chars": "fail",
       "xtrace with whitespace, quotes, and backslash": "fail"
     }

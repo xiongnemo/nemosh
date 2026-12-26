@@ -1,6 +1,10 @@
 package runtime
 
-import "context"
+import (
+	"context"
+	"fmt"
+	"strings"
+)
 
 func (r Runtime) execBuiltin(ctx context.Context, args []string) int {
 	if len(args) == 0 {
@@ -32,4 +36,35 @@ func (r Runtime) execRedirect(operations []redirectOperation) int {
 		return 1
 	}
 	return 0
+}
+
+// execCommand is exec with a command, once its redirections are made, which `exec prog >log 2>&1` had
+// none of: they were passed over, and the program wrote where the shell did.
+//
+// A command that is not there ends a script, with its EXIT trap run, as both references end one, but
+// not a session, nor under bash's execfail a script.
+func (r Runtime) execCommand(ctx context.Context, command []string, request execRequest, assignments []assignment) lineResult {
+	missing := len(r.commandKinds(command[0])) == 0
+	// A prefix assignment is in the environment of the command exec runs, as it is for
+	// any command: `pre=x exec printenv pre` says x in both references. It was made in
+	// the shell alone, and the command never saw it.
+	runner := r
+	if temporary := r.withLocalAssignments(assignments); temporary != nil {
+		runner = *temporary
+	}
+	status := 127
+	if missing && !strings.ContainsAny(command[0], `/\`) {
+		fmt.Fprintf(r.streams.Stderr, "%sexec: %s: not found\n", r.diagnosticPrefix(), command[0])
+	} else {
+		status = runner.execBuiltin(runner.execContext(ctx, command, request), command)
+	}
+	// An exec that failed leaves the shell running, with its arrays as they were.
+	r.restoreShadowed(runner)
+	switch {
+	case !missing:
+		return lineResult{status: status, control: flowExec}
+	case r.options.execFail || r.interactive.session && r.subshellDepth == 0:
+		return lineResult{status: status}
+	}
+	return lineResult{status: status, control: flowExit}
 }

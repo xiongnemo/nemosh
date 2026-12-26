@@ -9,12 +9,12 @@ Measured on Windows, with the cases of Oils `15de8fd` (2026-05-30), against
 - bash: GNU bash, version 5.3.15(2)-release (x86_64-pc-cygwin)
 - busybox: BusyBox v1.38.0-FRP-6075-g169694ebd (2026-05-06 12:57:04 UTC)
 
-**nemosh passes 2427 of the 2548 cases bash passes: 95.3%.**
+**nemosh passes 2432 of the 2548 cases bash passes: 95.4%.**
 
-Of the other 121, it does 13 the way the files record of ash, which may be busybox's
-way, and 108 neither way.
+Of the other 116, it does 13 the way the files record of ash, which may be busybox's
+way, and 103 neither way.
 
-Run as sh, busybox's name for its ash, it passes 2128 of them and does 118 the way the
+Run as sh, busybox's name for its ash, it passes 2132 of them and does 118 the way the
 files record of ash: `tests/oils/baseline-sh.json`, which `NEMOSH_OILS_AS=sh` compares
 with, holds that name to what it does while the bash name follows bash where the two
 references part.
@@ -26,7 +26,7 @@ references part.
 | left out on Windows | 70 |
 | measured | 2665 |
 | that bash passes | 2548 |
-| that nemosh passes of those | 2427 |
+| that nemosh passes of those | 2432 |
 
 Left out on Windows, as cases no shell can be measured on there, for the reasons
 `tests/oils/exclusions.json` gives:
@@ -92,7 +92,7 @@ busybox does the way the file records of ash.
 | builtin-printf.test.sh | 63 | 55 | 54 | 98.2% | 0 | 50 | 57 |
 | builtin-process.test.sh | 10 | 9 | 7 | 77.8% | 0 | 7 | 6 |
 | builtin-read.test.sh | 64 | 63 | 61 | 96.8% | 0 | 57 | 60 |
-| builtin-set.test.sh | 24 | 24 | 22 | 91.7% | 0 | 20 | 20 |
+| builtin-set.test.sh | 24 | 24 | 24 | 100.0% | 0 | 22 | 20 |
 | builtin-special.test.sh | 12 | 11 | 9 | 81.8% | 1 | 8 | 10 |
 | builtin-times.test.sh | 1 | 1 | 1 | 100.0% | 0 | 1 | 1 |
 | builtin-trap-bash.test.sh | 23 | 23 | 21 | 91.3% | 0 | 21 | 4 |
@@ -150,8 +150,8 @@ busybox does the way the file records of ash.
 | serialize.test.sh | 10 | 9 | 9 | 100.0% | 0 | 8 | 10 |
 | sh-func.test.sh | 12 | 12 | 12 | 100.0% | 0 | 10 | 10 |
 | sh-options-bash.test.sh | 9 | 9 | 9 | 100.0% | 0 | 7 | 0 |
-| sh-options.test.sh | 39 | 39 | 38 | 97.4% | 0 | 33 | 12 |
-| sh-usage.test.sh | 23 | 22 | 20 | 90.9% | 0 | 19 | 18 |
+| sh-options.test.sh | 39 | 39 | 39 | 100.0% | 0 | 34 | 12 |
+| sh-usage.test.sh | 23 | 22 | 21 | 95.5% | 0 | 20 | 18 |
 | smoke.test.sh | 18 | 18 | 17 | 94.4% | 0 | 17 | 16 |
 | strict-options.test.sh | 17 | 15 | 15 | 100.0% | 0 | 11 | 7 |
 | subshell.test.sh | 2 | 2 | 2 | 100.0% | 0 | 2 | 2 |
@@ -176,6 +176,6 @@ busybox does the way the file records of ash.
 | whitespace.test.sh | 5 | 0 | 0 | - | 0 | 0 | 0 |
 | word-eval.test.sh | 8 | 7 | 7 | 100.0% | 0 | 7 | 6 |
 | word-split.test.sh | 55 | 53 | 51 | 96.2% | 1 | 47 | 53 |
-| xtrace.test.sh | 19 | 17 | 13 | 76.5% | 0 | 12 | 9 |
+| xtrace.test.sh | 19 | 17 | 14 | 82.4% | 0 | 12 | 9 |
 | zsh-idioms.test.sh | 3 | 3 | 3 | 100.0% | 0 | 2 | 2 |
-| all | 2665 | 2548 | 2427 | 95.3% | 13 | 2128 | 1447 |
+| all | 2665 | 2548 | 2432 | 95.4% | 13 | 2132 | 1447 |

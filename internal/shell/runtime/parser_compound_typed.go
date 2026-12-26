@@ -40,7 +40,7 @@ func parseTypedProgram(lines []string, spans []compoundSpan, byStart map[int]int
 		}
 		if recognized {
 			if background {
-				node = backgroundNode{value: node}
+				node = inBackground(node)
 			}
 			program = append(program, node)
 			continue
@@ -287,7 +287,7 @@ func wrapCompoundWithSuffix(node programNode, suffix string, budget *parseBudget
 	if err != nil {
 		return nil, err
 	}
-	group := braceGroup{body: Script{program: []programNode{node}}, redirects: operations, line: budget.line()}
+	group := braceGroup{body: Script{program: []programNode{node}}, redirects: operations, line: budget.line(), implied: true}
 	item := listItem{value: andOr{pipelines: []pipeline{{commands: []commandNode{group}}}}}
 	return listNode{value: list{items: []listItem{item}}}, nil
 }

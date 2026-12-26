@@ -65,7 +65,7 @@ func wrapCompoundIntoPipeline(node programNode, prefix string, budget *parseBudg
 	if len(prior.items) == 0 {
 		return nil, errMissingPipelineStage
 	}
-	group := braceGroup{body: Script{program: []programNode{node}}}
+	group := braceGroup{body: Script{program: []programNode{node}}, implied: true}
 	// The last pipeline of the last and-or item is the one the pipe belonged to:
 	// `x && a | while ...` pipes into the `a` stage, not into `x`.
 	item := len(prior.items) - 1
@@ -114,7 +114,7 @@ func wrapCompoundBeforeOperator(node programNode, operator, rest string, budget 
 	if len(following.items) == 0 || len(following.items[0].value.pipelines) == 0 {
 		return nil, errMissingPipelineStage
 	}
-	group := braceGroup{body: Script{program: []programNode{node}}}
+	group := braceGroup{body: Script{program: []programNode{node}}, implied: true}
 	if operator == "&" {
 		// A list item of its own, in the background, before the rest.
 		item := listItem{value: andOr{pipelines: []pipeline{{commands: []commandNode{group}}}}, background: true}

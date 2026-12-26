@@ -16,11 +16,18 @@ import (
 // runRead runs a program read from text a line at a time, as executeStatements runs one, and
 // answers the line to read the rest of text again from, or 0 to go on past text.end.
 func (r Runtime) runRead(ctx context.Context, program []programNode, status int, topLevel bool, text *readText) (int, flowControl, int) {
-	boundary := text.start
+	boundary, said := text.start, text.start
 	for from := 0; from < len(program); {
 		to := lineGroupEnd(program, from)
 		var control flowControl
+		echoing := r.options.verbose
+		if echoing {
+			said = r.echoUpTo(text, said, statementLine(program[from])-text.first, true)
+		}
 		status, control = r.executeStatements(ctx, program[from:to], status, topLevel, true)
+		if !echoing && r.options.verbose {
+			said = r.echoUpTo(text, said, statementLine(program[from])-text.first, false)
+		}
 		if control != flowNone || r.lifecycle.exitSuppressed || ctx.Err() != nil {
 			return status, control, 0
 		}
@@ -31,6 +38,9 @@ func (r Runtime) runRead(ctx context.Context, program []programNode, status int,
 				return status, flowNone, line
 			}
 		}
+	}
+	if r.options.verbose {
+		r.echoLines(text.lines[said:text.end])
 	}
 	return status, flowNone, 0
 }

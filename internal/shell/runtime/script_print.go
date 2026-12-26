@@ -15,6 +15,8 @@ type scriptPrinter struct {
 	out     strings.Builder
 	depth   int
 	pending []redirectOperation
+	// asWritten leaves out the braces of a group no one wrote, for a text that is only read.
+	asWritten bool
 }
 
 const printIndent = "    "
@@ -245,6 +247,12 @@ func (p *scriptPrinter) command(node commandNode) string {
 		}
 		return strings.Join(words, " ") + p.redirects(value.redirects)
 	case braceGroup:
+		if p.asWritten && value.implied && len(value.body.program) == 1 {
+			switch value.body.program[0].(type) {
+			case ifNode, loopNode, caseNode:
+				return p.inline(value.body.program[0]) + p.redirects(value.redirects)
+			}
+		}
 		return "{ " + p.inlineStatements(value.body.program) + " }" + p.redirects(value.redirects)
 	case subshellCommand:
 		return "( " + strings.TrimSuffix(p.inlineStatements(value.body.program), ";") + " )" + p.redirects(value.redirects)

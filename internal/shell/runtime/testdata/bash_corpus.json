@@ -1943,5 +1943,11 @@
     "stdout": "same\ndiffers\n",
     "status": 0,
     "reference": "bash-5.3"
+  },
+  {
+    "script": "shopt -s execfail 2>/dev/null; exec /nonexistent_prog 2>/dev/null; echo on",
+    "stdout": "on\n",
+    "status": 0,
+    "reference": "bash-5.3"
   }
 ]

@@ -35,6 +35,8 @@ type jobRecord struct {
 	// signal is what `kill` ended this job with, or 0. It decides the job's
 	// status and how it is named -- see complete.
 	signal int
+	// node is the command the job runs, which `jobs` and %NAME read; see job_text.go.
+	node programNode
 	// pid is the job's process when it is one (job_process.go), and 0 for a goroutine.
 	pid int
 	// deliver hands the job a signal it may catch, and reports whether the job took it;

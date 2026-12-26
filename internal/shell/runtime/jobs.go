@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -47,8 +48,7 @@ func jobCondition(record *jobRecord) (string, bool) {
 }
 
 // padJobLine pads a job's line to column 33, where both references go on to write the
-// command the job runs. A command here keeps no written form, so nothing follows, as in a
-// busybox script.
+// command the job runs, but in a busybox script; see jobReport.
 func padJobLine(text string) string {
 	return text + strings.Repeat(" ", max(33-len(text), 1))
 }
@@ -119,6 +119,10 @@ func (r Runtime) jobs(args []string) int {
 	if len(records) > 1 {
 		previous = records[1].id
 	}
+	if r.BashMode() {
+		// bash's order, the first started first.
+		slices.Reverse(records)
+	}
 	records, status := r.selectJobs(records, request)
 	if request.pids {
 		return max(status, r.jobPIDs(records))
@@ -128,7 +132,7 @@ func (r Runtime) jobs(args []string) int {
 	// afterwards says nothing. This used to answer `[1] Done(1)` every time it was asked.
 	var reported []*jobRecord
 	for _, record := range records {
-		line, finished := jobLine(record, jobMarker(record.id, current, previous), request.long)
+		line, finished := r.jobReport(record, jobMarker(record.id, current, previous), request.long)
 		if finished && own {
 			reported = append(reported, record)
 		}
@@ -223,7 +227,7 @@ func (r Runtime) ReportFinishedJobs() {
 	records := r.jobScope.snapshot()
 	current, previous := r.jobScope.currentAndPrevious()
 	for _, record := range records {
-		line, finished := jobLine(record, jobMarker(record.id, current, previous), false)
+		line, finished := r.jobReport(record, jobMarker(record.id, current, previous), false)
 		if !finished {
 			continue
 		}

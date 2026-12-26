@@ -228,7 +228,7 @@ func compoundAsList(node programNode) list {
 	if listed, ok := node.(listNode); ok && len(listed.value.items) > 0 && len(listed.value.items[0].value.pipelines) > 0 {
 		return listed.value
 	}
-	group := braceGroup{body: Script{program: []programNode{node}}}
+	group := braceGroup{body: Script{program: []programNode{node}}, implied: true}
 	return list{items: []listItem{{value: andOr{pipelines: []pipeline{{commands: []commandNode{group}}}}}}}
 }
 
@@ -261,7 +261,7 @@ func parseFunctionAfterOperator(line string, budget *parseBudget, depth int) (pr
 			return nil, true, err
 		}
 		if background {
-			node = backgroundNode{value: node}
+			node = inBackground(node)
 		}
 		return node, true, nil
 	}
@@ -315,7 +315,7 @@ func parseNegatedDefinition(line string, budget *parseBudget, depth int) (progra
 	}
 	node, err := wrapCompoundAfterOperator(definition, "", "!", budget, depth)
 	if err == nil && background {
-		node = backgroundNode{value: node}
+		node = inBackground(node)
 	}
 	return node, true, err
 }

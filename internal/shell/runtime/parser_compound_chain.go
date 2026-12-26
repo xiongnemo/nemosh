@@ -1,6 +1,9 @@
 package runtime
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // A compound joined to the one before it: `for ...; done | while read l; do ...; done`, `if
 // ...; fi && if ...; fi`, `esac || while ...`. POSIX 2.9.3 makes each pipeline of an and-or
@@ -66,7 +69,7 @@ func compoundProgramNode(lines []string, spans []compoundSpan, byStart map[int]i
 		}
 	}
 	if span.background {
-		node = backgroundNode{value: node}
+		node = inBackground(node)
 	}
 	return node, span.end, nil
 }
@@ -136,4 +139,16 @@ func joinCompounds(left programNode, operator string, right programNode, budget 
 	last.background = first.background
 	prior.items = append(prior.items, following.items[1:]...)
 	return listNode{value: prior}, nil
+}
+
+// inBackground is node with an & after it, which is its last item's when it is a list: `if ...; fi & b &`
+// is two jobs, and was one that ran both.
+func inBackground(node programNode) programNode {
+	listed, ok := node.(listNode)
+	if !ok || len(listed.value.items) < 2 {
+		return backgroundNode{value: node}
+	}
+	items := slices.Clone(listed.value.items)
+	items[len(items)-1].background = true
+	return listNode{value: list{items: items}}
 }

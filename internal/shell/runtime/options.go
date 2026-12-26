@@ -51,7 +51,11 @@ type shellOptions struct {
 	vi      bool
 	// autoCD is `shopt -s autocd`: a bare directory name means `cd` to it. Off by
 	// default, as it is in bash, because it changes what a mistyped command does.
-	autoCD bool
+	// cdableVars is `shopt -s cdable_vars` and execFail execfail; see cd_words.go and control_builtins.go.
+	cdableVars, execFail, extQuote bool
+	// exitWarnedAt is the session's line whose exit checkjobs held back, which the next line's goes past.
+	exitWarnedAt int
+	autoCD       bool
 	// inheritErrExit is `shopt -s inherit_errexit`: a command substitution keeps `set -e`,
 	// which it otherwise does not; see commandSubstitutionScript.
 	inheritErrExit bool

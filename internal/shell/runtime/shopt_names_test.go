@@ -92,7 +92,7 @@ func TestShopt_answersAsBashDoes(t *testing.T) {
 		},
 		{
 			name:   "and refuses the other",
-			script: "shopt -s extquote 2>/dev/null; echo \"st=$?\"\n",
+			script: "shopt -s gnu_errfmt 2>/dev/null; echo \"st=$?\"\n",
 			stdout: "st=1\n",
 		},
 		{
