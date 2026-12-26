@@ -62,6 +62,9 @@ func listDirectory(stdout io.Writer, target, display string, options lsOptions, 
 		if err != nil {
 			return err
 		}
+		if options.lsLeavesOut(info) {
+			continue
+		}
 		item := lsEntry{name: name, info: info, path: filepath.Join(target, name)}
 		// -L follows every link, and asks about what each points at: a link, and only under
 		// -L. Every entry was stat'd first and the answer then thrown away, a probe of each

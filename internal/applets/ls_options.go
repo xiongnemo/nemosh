@@ -44,10 +44,13 @@ type lsOptions struct {
 	// either order, which is busybox's rule rather than GNU's -- measured, and
 	// the simpler of the two to explain.
 	almostAll bool
-	long      bool
-	human     bool
-	color     colorWhen
-	colored   bool
+	// allTimes and almostTimes count -a and -A: the same letter twice lists a hidden file but
+	// not one that is System as well, busybox-w32's -aa and -AA; see ls_hidden_windows.go.
+	allTimes, almostTimes int
+	long                  bool
+	human                 bool
+	color                 colorWhen
+	colored               bool
 	// palette is LS_COLORS read, when it is set, and colours in GNU's way; see ls_palette.go.
 	palette *lsPalette
 	// onePerLine is -1, forceColumns -C and across -x, columns filled a row at a time. None
@@ -199,9 +202,9 @@ func (o *lsOptions) word(args []string, index int) (int, error) {
 func (o *lsOptions) letter(letter byte) error {
 	switch letter {
 	case 'a':
-		o.all = true
+		o.all, o.allTimes = true, o.allTimes+1
 	case 'A':
-		o.almostAll = true
+		o.almostAll, o.almostTimes = true, o.almostTimes+1
 	case 'l', 'C', 'x', '1':
 		o.setLayout(letter)
 	case 'g', 'n':

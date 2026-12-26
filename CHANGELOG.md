@@ -43,6 +43,14 @@ patch number is the commits since that tag.
 - **`exec -a NAME`** runs a program with NAME for its argv[0], as busybox-w32's and bash's do;
   it was a command named `-a`. In bash mode `exec -c` and `exec -l` are bash's too.
 
+### Changed
+
+- **`ls` leaves out a file Windows calls hidden**, as it leaves out a name with a dot, which is
+  busybox-w32's way and Explorer's: `ls ~` listed NTUSER.DAT, AppData and a dozen junctions
+  Windows keeps for old programs. `ls -a` and `ls -A` list them, and `-aa` and `-AA` list them
+  but not those that are system files as well, as busybox-w32's do; a file named is listed
+  whatever it is. `-aa` and `-AA` were taken and meant `-a` and `-A`.
+
 ### Fixed
 
 - **Nothing could be typed at the prompt after Codex**, and Ctrl+C stopped nothing. Codex
