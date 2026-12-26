@@ -53,7 +53,7 @@ type psOptions struct {
 }
 
 // errLongFormat refuses -l rather than print five columns of dashes under its headers.
-var errLongFormat = errors.New("-l: F, PRI, NI, ADDR and WCHAN have no Windows equivalent; -f and -o FORMAT print the rest")
+var errLongFormat = errors.New("-l: F, PRI, ADDR and WCHAN have no Windows equivalent; -f and -o FORMAT print the rest")
 
 // psArguments is the words still to read, for an option that takes the next as its value.
 type psArguments struct {

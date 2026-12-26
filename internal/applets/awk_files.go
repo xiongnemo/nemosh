@@ -1,7 +1,6 @@
 package applets
 
 import (
-	"bufio"
 	"errors"
 	"io"
 )
@@ -48,7 +47,7 @@ func (in *awkInterp) runInputs() error {
 		// `-` then, from the first record to END, as busybox's next_input_file names it;
 		// it was empty.
 		in.vars["FILENAME"] = awkStr("-")
-		return in.runRecordsFrom(bufio.NewReader(in.input))
+		return in.runRecordsFrom(newAwkRecords(in.input))
 	}
 	return nil
 }
@@ -111,9 +110,9 @@ func isAwkInputFailure(err error) bool {
 }
 
 // openRecordSource opens a named input, with `-` meaning standard input.
-func (in *awkInterp) openRecordSource(name string) (*bufio.Reader, io.Closer, error) {
+func (in *awkInterp) openRecordSource(name string) (*awkRecords, io.Closer, error) {
 	if name == "-" || name == "/dev/stdin" {
-		return bufio.NewReader(in.input), nil, nil
+		return newAwkRecords(in.input), nil, nil
 	}
 	file, err := openProcessInput(ProcessViewFromContext(in.ctx), name)
 	if err != nil {
@@ -121,7 +120,7 @@ func (in *awkInterp) openRecordSource(name string) (*bufio.Reader, io.Closer, er
 		return nil, nil, awkInputFailure{operandFailure(name, err)}
 	}
 	// Through the same UTF-16 decoding every text applet uses.
-	return bufio.NewReader(decodeTextInput(file)), file, nil
+	return newAwkRecords(decodeTextInput(file)), file, nil
 }
 
 // runRecordsFrom is the record loop over one input.
@@ -129,7 +128,7 @@ func (in *awkInterp) openRecordSource(name string) (*bufio.Reader, io.Closer, er
 // The reader is left on the interpreter as well as used here, because a plain `getline`
 // reads from the file the loop is reading: two readers over one stream would each buffer a
 // different part of it and the records would interleave.
-func (in *awkInterp) runRecordsFrom(reader *bufio.Reader) error {
+func (in *awkInterp) runRecordsFrom(reader *awkRecords) error {
 	in.records = reader
 	for {
 		record, ok, err := in.readRecord(reader)

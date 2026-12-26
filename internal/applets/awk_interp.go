@@ -51,7 +51,7 @@ type awkInterp struct {
 	// `getline` read from -- through the one reader in `records`, so that the two cannot
 	// each buffer a different part of it.
 	input   io.Reader
-	records *bufio.Reader
+	records *awkRecords
 
 	// outputs and inputs are the redirections a program has open, keyed by the text of
 	// the name. Opening once and keeping is what makes `{ print > "out" }` truncate the

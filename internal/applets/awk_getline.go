@@ -1,7 +1,6 @@
 package applets
 
 import (
-	"bufio"
 	"io"
 )
 
@@ -28,7 +27,7 @@ import (
 
 // awkInput is one source a program is reading from.
 type awkInput struct {
-	reader *bufio.Reader
+	reader *awkRecords
 	file   io.Closer
 }
 
@@ -53,7 +52,7 @@ func (in *awkInterp) getlineMain(node awkGetlineExpr) (awkValue, error) {
 	if in.records == nil {
 		// A BEGIN block may call `getline` before the record loop has started, so the
 		// main reader is made on demand rather than when the loop opens.
-		in.records = bufio.NewReader(in.input)
+		in.records = newAwkRecords(in.input)
 	}
 	record, ok, err := in.readRecord(in.records)
 	if err != nil {
@@ -145,10 +144,10 @@ func (in *awkInterp) openInput(name string, isCommand bool) (*awkInput, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &awkInput{reader: bufio.NewReader(out)}, nil
+		return &awkInput{reader: newAwkRecords(out)}, nil
 	}
 	if name == "-" || name == "/dev/stdin" {
-		return &awkInput{reader: bufio.NewReader(in.input)}, nil
+		return &awkInput{reader: newAwkRecords(in.input)}, nil
 	}
 	file, err := openProcessInput(ProcessViewFromContext(in.ctx), name)
 	if err != nil {
@@ -156,5 +155,5 @@ func (in *awkInterp) openInput(name string, isCommand bool) (*awkInput, error) {
 	}
 	// Read through the same UTF-16 decoding every text applet uses, so a file written by
 	// a Windows tool is text rather than interleaved NULs.
-	return &awkInput{reader: bufio.NewReader(decodeTextInput(file)), file: file}, nil
+	return &awkInput{reader: newAwkRecords(decodeTextInput(file)), file: file}, nil
 }

@@ -2891,9 +2891,13 @@ references do, and `srand(x)` answers the previous seed. The numbers themselves
 are this generator's and are not gawk's or busybox's — what is promised is the
 range and that one seed gives one sequence.
 
+**An `RS` of more than one character is a regular expression**, as busybox and gawk have
+it, `RS="\r\n"` and `RS="\n\n+"`, where POSIX leaves it open; until 2026-12-27 the first
+character of it was the separator, and nothing was said. What matches nothing separates
+nothing, where busybox reads empty records for ever. gawk's `RT` is not set.
+
 Refused by not being implemented: gawk's extensions — `asort`, `switch`,
-`@include`, true multidimensional arrays beyond `SUBSEP`, and a regular-expression
-`RS` (POSIX allows a single character or empty, and busybox agrees). `gensub` is
+`@include`, and true multidimensional arrays beyond `SUBSEP`. `gensub` is
 busybox's as well, and is here as busybox's awk_sub has it: the third argument is
 read as a number, so `"g"` and any other text are every match and N the Nth alone,
 and `\0`-`\9` and `&` stand for the match and its groups. So are `systime`,

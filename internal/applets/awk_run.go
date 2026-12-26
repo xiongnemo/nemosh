@@ -1,10 +1,10 @@
 package applets
 
 import (
-	"bufio"
 	"context"
 	"io"
 	"strings"
+	"unicode/utf8"
 )
 
 // Running a program: BEGIN, the record loop, then END.
@@ -127,20 +127,25 @@ func (in *awkInterp) applyInvocation(invocation *awkInvocation) error {
 	return nil
 }
 
-// readRecord reads one record, honouring RS.
-//
-// RS is a single character or empty here; POSIX allows no more, and a regular expression
-// RS is a gawk extension this refuses by not implementing. An **empty RS** is paragraph
-// mode: records are separated by blank lines and a newline always separates fields.
-func (in *awkInterp) readRecord(reader *bufio.Reader) (string, bool, error) {
+// readRecord reads one record, honouring RS: a character, or of more than one a regular
+// expression. An **empty RS** is paragraph mode: records are separated by blank lines and a
+// newline always separates fields.
+func (in *awkInterp) readRecord(reader *awkRecords) (string, bool, error) {
 	separator := in.vars["RS"].str(in.convfmt())
 	if separator == "" {
 		return in.readParagraph(reader)
 	}
-	delimiter := byte('\n')
-	if separator != "" {
-		delimiter = separator[0]
+	if len(separator) > 1 {
+		if utf8.RuneCountInString(separator) == 1 {
+			separator = `[` + separator + `]`
+		}
+		re, err := compileAwkRegex(separator)
+		if err != nil {
+			return "", false, err
+		}
+		return reader.readUntil(re)
 	}
+	delimiter := separator[0]
 	text, err := reader.ReadString(delimiter)
 	if text == "" && err != nil {
 		if err == io.EOF {
@@ -160,7 +165,7 @@ func (in *awkInterp) readRecord(reader *bufio.Reader) (string, bool, error) {
 
 // readParagraph implements the empty-RS form: records separated by one or more blank
 // lines, with leading blank lines skipped.
-func (in *awkInterp) readParagraph(reader *bufio.Reader) (string, bool, error) {
+func (in *awkInterp) readParagraph(reader *awkRecords) (string, bool, error) {
 	var lines []string
 	started := false
 	for {

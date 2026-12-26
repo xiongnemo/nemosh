@@ -411,9 +411,9 @@ func TestPs_refusesWhatItCannotDo(t *testing.T) {
 		{[]string{"--bogus"}, "unknown option -- bogus"},
 		{[]string{"--width=x"}, "invalid width: x"},
 		{[]string{`C:\x`}, `C:\x: neither process IDs nor BSD-style letters`},
-		{[]string{"-l"}, "-l: F, PRI, NI, ADDR and WCHAN have no Windows equivalent; -f and -o FORMAT print the rest"},
-		{[]string{"-elf"}, "-l: F, PRI, NI, ADDR and WCHAN have no Windows equivalent; -f and -o FORMAT print the rest"},
-		{[]string{"axl"}, "-l: F, PRI, NI, ADDR and WCHAN have no Windows equivalent; -f and -o FORMAT print the rest"},
+		{[]string{"-l"}, "-l: F, PRI, ADDR and WCHAN have no Windows equivalent; -f and -o FORMAT print the rest"},
+		{[]string{"-elf"}, "-l: F, PRI, ADDR and WCHAN have no Windows equivalent; -f and -o FORMAT print the rest"},
+		{[]string{"axl"}, "-l: F, PRI, ADDR and WCHAN have no Windows equivalent; -f and -o FORMAT print the rest"},
 	} {
 		if _, err := runPsTable(t, psTestTable(), 0, test.args...); err == nil || err.Error() != test.says {
 			t.Errorf("ps %q: %v, want %q", test.args, err, test.says)

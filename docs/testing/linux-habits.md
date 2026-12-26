@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 135  |
+| works   | 136  |
 | partial | 11   |
 | refused | 8    |
 | missing | 10   |
@@ -90,6 +90,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `sed -f script.sed` with `#` comments, `sed '/foo/s//bar/'`, `sed '\\|/usr\\|d'`, `sed -e '/x/{' -e d -e '}'`, `sed -i '$a\' f` | works | until 2026-12-27 each an error |
 | `tail -f log \| sed 's/a/b/'` | works | until 2026-12-27 a line behind |
 | `awk -F: '{print $1}'`, `-v`, `printf`, `tolower`, `length(arr)` | works | |
+| `awk -v RS='\r\n'`, `RS=""`, `RS='[0-9]+'` | works | until 2026-12-27 only the first character of RS was read, with nothing said |
 | `awk gensub()` | works | busybox's awk has it (c23c5eb7) |
 | `awk BEGINFILE {...}`, `ENDFILE {...}` | refused | by name, as the program is read (d3c84b48) |
 | `awk strftime()`, `systime()`, `mktime()`, `and()`, `lshift()` | works | busybox's awk has them; gawk's UTC flag too |

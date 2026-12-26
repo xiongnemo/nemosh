@@ -141,6 +141,8 @@ patch number is the commits since that tag.
 
 ### Fixed
 
+- **awk reads `RS` of more than one character as a regular expression**, `RS="\r\n"`, `RS="[0-9]+"`, as
+  busybox and gawk do. Its first character was the separator, with nothing said.
 - **`dw` on a file's last word takes all of it.** `vi` left its last letter.
 - **A server left running with its output redirected lets the caller go.** `x=$(start.sh)`, a CI step or
   `ssh host 'server >log 2>&1 &'` waited until the server ended, its job still holding the pipe it did
