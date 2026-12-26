@@ -79,6 +79,10 @@ patch number is the commits since that tag.
 - **`watch -d` was taken and did nothing, as busybox's is**, while its help said it marked what
   changed. It shows each character that differs from the run before in reverse video, as GNU's
   watch does.
+- **`wget -c` and `wget -o` were taken and did nothing.** `-c` continues a file that is there,
+  asking for the rest with a `Range` and appending it, and starts over with busybox's
+  `restart failed` when the server sends the whole file; `-o FILE` writes wget's messages, and
+  its failure, to FILE, as busybox's does.
 
 ## v1.9.0 - 2026-12-01
 

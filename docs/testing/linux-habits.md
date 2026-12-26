@@ -21,8 +21,8 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 94   |
-| partial | 12   |
+| works   | 96   |
+| partial | 10   |
 | refused | 6    |
 | missing | 13   |
 
@@ -64,7 +64,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `date +%F`, `-u`, `-R`, `-I`, `+%s`, `-d @N` | works | |
 | `date -d yesterday`, `date -d '2 days ago'`, `touch -d '2 days ago'` | works | GNU's relative items, after busybox's formats |
 | `watch -n 1`, `watch -t` | works | |
-| `watch -d` | partial | accepted, highlights nothing |
+| `watch -d` | works | what changed since the run before in reverse video; busybox's takes it and highlights nothing |
 | `cp -a`, `-r`, `-u`, `-l`; `rm -rf`; `ln -sfn` | works | |
 | `mv -u` | works | |
 | `rm -I` | works | |
@@ -99,7 +99,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `time`, `timeout 5`, `timeout -s KILL`, `sleep 1m`, `seq -w`, `yes`, `tee -a` | works | |
 | `md5sum -c`, `sha256sum`, `base64 -d`, `xxd -r`, `od -c`, `strings -n 8` | works | |
 | `wget -qO- URL` | works | |
-| `wget -c` | partial | accepted, nothing resumed |
+| `wget -c`, `wget -o log` | works | the rest asked for with a `Range`, as busybox's; until 2026-12-27 accepted and ignored |
 | `nc -zv HOST PORT` | works | netcat-openbsd's |
 | `nc -l -p 8080` | partial | 127.0.0.1 only, one connection |
 | `id -un`, `groups`, `whoami`, `uname -a`, `uname -r`, `nproc`, `arch` | works | |

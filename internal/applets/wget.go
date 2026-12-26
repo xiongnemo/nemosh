@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"path"
 	"strings"
@@ -44,6 +45,7 @@ func newWgetApplet() Applet {
 			return fmt.Errorf("a URL is required")
 		}
 		request := wgetRequest{
+			resume:     options.has('c'),
 			quiet:      options.has('q'),
 			showServer: options.has('S'),
 			output:     options.value('O'),
@@ -62,12 +64,14 @@ func newWgetApplet() Applet {
 			}
 			request.timeout = time.Duration(seconds) * time.Second
 		}
-		for _, address := range operands {
-			if err := request.fetch(ctx, address, stdout, stderr); err != nil {
-				return err
+		return withWgetLog(ctx, options.value('o'), stderr, func(messages io.Writer) error {
+			for _, address := range operands {
+				if err := request.fetch(ctx, address, stdout, messages); err != nil {
+					return err
+				}
 			}
-		}
-		return nil
+			return nil
+		})
 	}}
 }
 
@@ -125,6 +129,9 @@ func wgetLongOptions(args []string) ([]string, []string, bool, error) {
 }
 
 type wgetRequest struct {
+	// resume is -c, and rangeFrom where the file it continues ends, which the request asks from.
+	resume     bool
+	rangeFrom  int64
 	quiet      bool
 	showServer bool
 	output     string
@@ -141,6 +148,9 @@ func (r wgetRequest) fetch(ctx context.Context, address string, stdout, stderr i
 		// A bare host is assumed to be http, which is what wget does and what
 		// anyone typing `wget example.com/x` means.
 		address = "http://" + address
+	}
+	if r.resume && !r.spider && r.output != "-" {
+		r.rangeFrom = r.continuedLength(ctx, address)
 	}
 	// -S is each response's status line and every header field, as busybox prints them.
 	var heads io.Writer
@@ -185,23 +195,11 @@ func (r wgetRequest) save(ctx context.Context, fetched *wgetFetched, stdout, std
 		finish()
 		return err
 	}
-	name := r.output
-	if name == "" {
-		base := path.Base(fetched.requested.Path)
-		if base == "" || base == "/" || base == "." {
-			// Nothing usable in the URL, which is what index pages look like.
-			base = "index.html"
-		}
-		safe, err := safeArchivePath(base)
-		if err != nil {
-			return err
-		}
-		name = safe
-		if r.directory != "" {
-			name = path.Join(r.directory, name)
-		}
+	name, err := r.downloadName(fetched.requested)
+	if err != nil {
+		return err
 	}
-	file, remove, err := openDownload(ProcessViewFromContext(ctx), name)
+	file, remove, err := openDownload(ProcessViewFromContext(ctx), name, r.downloadFlag(fetched, stderr))
 	if err != nil {
 		return cannotOpen(name, err)
 	}
@@ -211,8 +209,10 @@ func (r wgetRequest) save(ctx context.Context, fetched *wgetFetched, stdout, std
 	closeErr := file.Close()
 	if copyErr != nil {
 		// The partial file is removed: a truncated download that looks complete
-		// is worse than no download.
-		remove()
+		// is worse than no download. Under -c it is kept, to be continued.
+		if !r.resume {
+			remove()
+		}
 		return copyErr
 	}
 	if closeErr != nil {
@@ -226,11 +226,33 @@ func (r wgetRequest) save(ctx context.Context, fetched *wgetFetched, stdout, std
 	return nil
 }
 
+// downloadName is where a download without -O is saved: the last path element of the URL that
+// was asked for, as save says, under -P if there is one.
+func (r wgetRequest) downloadName(requested *url.URL) (string, error) {
+	if r.output != "" {
+		return r.output, nil
+	}
+	base := path.Base(requested.Path)
+	if base == "" || base == "/" || base == "." {
+		// Nothing usable in the URL, which is what index pages look like.
+		base = "index.html"
+	}
+	safe, err := safeArchivePath(base)
+	if err != nil {
+		return "", err
+	}
+	if r.directory != "" {
+		return path.Join(r.directory, safe), nil
+	}
+	return safe, nil
+}
+
 // openDownload opens name to write a download into, as busybox's xopen does: a file wherever
-// the name says, or through the view a device such as /dev/null. remove takes a partial file
-// away again; a device has none to take.
-func openDownload(view ProcessView, name string) (io.WriteCloser, func(), error) {
-	file, err := openProcessOutput(view, name, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, createMode(view, 0o666))
+// the name says, or through the view a device such as /dev/null. flag is how, which is to append
+// where a download is continued. remove takes a partial file away again; a device has none to
+// take.
+func openDownload(view ProcessView, name string, flag int) (io.WriteCloser, func(), error) {
+	file, err := openProcessOutput(view, name, flag, createMode(view, 0o666))
 	if err != nil {
 		return nil, nil, err
 	}

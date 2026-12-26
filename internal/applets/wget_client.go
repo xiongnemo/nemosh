@@ -166,6 +166,10 @@ func (r wgetRequest) writeRequest(conn io.Writer, method, target, host string, e
 		agent = "nemosh-wget"
 	}
 	fields := append([]string{"Host: " + host, "User-Agent: " + agent, "Accept: */*", "Connection: close"}, extra...)
+	if r.rangeFrom > 0 {
+		// -c's, as busybox sends it; a Range the user gave replaces it, below.
+		fields = append(fields, fmt.Sprintf("Range: bytes=%d-", r.rangeFrom))
+	}
 	// After the User-Agent, so `--header 'User-Agent: x'` wins over -U rather than being
 	// silently dropped: the more specific spelling is the later one.
 	for _, header := range r.headers {

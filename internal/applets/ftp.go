@@ -217,7 +217,7 @@ func (s *ftpSession) retrieve(ctx context.Context, remote, local string) error {
 	if _, err := s.command(fmt.Sprintf("RETR %s", remote), 1); err != nil {
 		return err
 	}
-	file, remove, err := openDownload(ProcessViewFromContext(ctx), local)
+	file, remove, err := openDownload(ProcessViewFromContext(ctx), local, os.O_WRONLY|os.O_CREATE|os.O_TRUNC)
 	if err != nil {
 		return cannotOpen(local, err)
 	}
