@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 127  |
+| works   | 128  |
 | partial | 11   |
 | refused | 8    |
 | missing | 11   |
@@ -80,6 +80,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `cp --preserve=all`, `--no-preserve=mode`, `-a` keeping hard links | works | ownership as Windows keeps it; `context`, `xattr` by name refused |
 | `tar xzvf`, `czf`, `tf`, `xf -C`, `--exclude`, `cJf`, `xf a.tar.gz` with no z | works | the data says how it is compressed, as busybox reads it; until 2026-12-27 a gzip without z was `unexpected EOF` |
 | `gzip -k`, `gzip --best f`, `gzip -r logs`, `gzip -l a.gz`, `gzip -n9`, `xz -T0 big.log`, `xz -9e`, `xz -l a.xz`, `lzma f`, `uncompress a.Z`, `bzip2 --keep f` | works | the file's time kept; until 2026-12-27 xz and lzma only read, and the rest but -k were unknown options |
+| `tar xpzf`, `tar rf a.tar f`, `tar uf a.tar .`, `--strip=1`, `--wildcards '*.txt'`, `--exclude-vcs`, `--transform 's,^,rel/,'`, `--sort=name --owner=0 --group=0 --mtime=@0`, `git ls-files -z \| tar cf a.tar --null -T -` | works | unknown options until 2026-12-27, `-p` with them |
 | `tar -I zstd` | refused | no zstd |
 | `find . \| cpio -pdm ../copy`, `find . \| cpio -o -H newc -R root:root > initrd`, `cpio -idmv < a.cpio` | works | GNU's -p, which busybox-w32's lacks |
 | `sed -i`, `-i.bak`, `-n '10,20p'`, `-E`, `'/^#/d'` | works | |

@@ -62,3 +62,28 @@ func tarCompression(input *bufio.Reader) (gzipped, bzipped, xzed bool) {
 	}
 	return bytes.HasPrefix(head, gzipMagic), bytes.HasPrefix(head, []byte("BZh")), bytes.HasPrefix(head, xzMagic)
 }
+
+// creationCompression is what a new archive is compressed with: -z's gzip, -j's bzip2, -J's xz
+// or --lzma's, or under -a what the name ends in, as busybox's tar reads it: gz, bz2, xz or
+// lzma, so a .tgz is gzip as a .tar.gz is. -a looked for .gz alone, and wrote a .tgz plain.
+func (r tarRequest) creationCompression() string {
+	switch {
+	case r.gzip:
+		return "gzip"
+	case r.bzip2:
+		return "bzip2"
+	case r.xz:
+		return "xz"
+	case r.lzma:
+		return "lzma"
+	case !r.autoDetect:
+		return ""
+	}
+	name := strings.ToLower(r.file)
+	for _, rule := range []struct{ suffix, method string }{{"gz", "gzip"}, {"bz2", "bzip2"}, {"xz", "xz"}, {"lzma", "lzma"}} {
+		if strings.HasSuffix(name, rule.suffix) {
+			return rule.method
+		}
+	}
+	return ""
+}

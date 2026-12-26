@@ -17,6 +17,14 @@ import (
 // names into the data. They all went to stderr, and the long line was Go's mode, the size
 // and the name.
 
+// listing is tarListing's line, the owner and group by number under --numeric-owner.
+func (r tarRequest) listing(header *tar.Header) string {
+	if r.dress.numeric {
+		header.Uname, header.Gname = "", ""
+	}
+	return tarListing(header, zoneOf(r.view))
+}
+
 // tarListing is busybox's long line: the mode as ls has it, the owner and group by name or
 // else by number, the size, the local time, the name, and where a link of either kind points.
 func tarListing(header *tar.Header, zone *time.Location) string {

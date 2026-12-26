@@ -1,7 +1,15 @@
 package capability
 
-// compressPlaceholders name the arguments of the compressors' options, the same for each of a family's names.
+// compressPlaceholders name the arguments of the compressors' options, the same for each of a family's names,
+// and of tar's that are GNU's.
 var compressPlaceholders = [...]placeholderRow{
+	{"tarsort", "ORDER"},
+	{"tarformat", "FORMAT"},
+	{"tarowner", "NAME[:ID]"},
+	{"targroup", "NAME[:ID]"},
+	{"tarmtime", "DATE"},
+	{"tartransform", "EXPRESSION"},
+	{"tarxform", "EXPRESSION"},
 	{"gzipS", "SUFFIX"},
 	{"gzipsuffix", "SUFFIX"},
 	{"gunzipS", "SUFFIX"},

@@ -12,6 +12,10 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`tar` takes GNU's everyday options**: `-r` and `-u`, `--wildcards`, `--exclude-vcs`, `--transform`,
+  `--null`, `--sort=name --owner=0 --group=0 --numeric-owner --mtime=@0`, `--skip-old-files`,
+  `--keep-newer-files`, `--remove-files`, a long option by its beginning, `--strip=1`, and busybox's
+  `-p`, without which `tar xpzf` was an unknown option.
 - **`xz` and `lzma` compress**, at levels 0 to 9, and `gzip`, `bzip2` and `xz` take the options and
   the long names of GNU's and xz-utils' own: `gzip --best -k`, `-n`, `-N`, `-r`, `-l`, `-v`, `-S`,
   `xz -T0 -9e`, `xz -l`, `--check=sha256`, `--format=lzma`. The file made keeps the other's time.

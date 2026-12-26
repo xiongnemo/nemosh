@@ -5,30 +5,41 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"strconv"
+	"slices"
 	"strings"
 )
 
-// tar's options, busybox's: the letters `ctxvzjJaOfCkmohTX`, and its long forms, each of a
-// letter but for five of its own -- --exclude PATTERN, --strip-components N, --no-recursion,
-// --overwrite and --lzma. --numeric-owner and --no-same-permissions are taken: nothing extracted here has
-// an owner or a mode restored to forget.
+// tar's options: busybox's letters `ctxvzjJaOfCkmohTXp`, GNU's `-r`, `-u` and `-Z`, and the long forms,
+// each of a letter but for those in tarOwnOptions, which tar_gnu.go reads.
 
 // tarLongOptions are the long forms that stand for a letter.
 const tarLongOptions = "list=t extract=x create=c directory=C file=f to-stdout=O no-same-owner=o " +
 	"verbose=v keep-old=k dereference=h bzip2=j files-from=T exclude-from=X gzip=z " +
-	"auto-compress=a touch=m xz=J get=x gunzip=z ungzip=z compress=Z uncompress=Z"
+	"auto-compress=a touch=m xz=J get=x gunzip=z ungzip=z compress=Z uncompress=Z " +
+	"preserve-permissions=p same-permissions=p keep-old-files=k append=r update=u"
 
-// tarLongValued are the long forms of a letter that takes a value.
-func tarLongValued(name string) bool {
+// tarValued are the long forms that take a value.
+func tarValued(name string) bool {
 	switch name {
-	case "directory", "file", "files-from", "exclude-from":
+	case "directory", "file", "files-from", "exclude-from", "exclude", "strip-components",
+		"sort", "format", "owner", "group", "mtime", "transform", "xform":
 		return true
 	}
 	return false
 }
 
-// tarArguments turns the long options into letters, and takes up the four of tar's own.
+// tarLongName is the long option that given names, whole or by a beginning no other shares, as
+// getopt_long reads one: `--strip=1` is --strip-components.
+func tarLongName(given string) (string, error) {
+	names := slices.Clone(tarOwnOptions[:])
+	for _, word := range strings.Fields(tarLongOptions) {
+		name, _, _ := strings.Cut(word, "=")
+		names = append(names, name)
+	}
+	return uniqueLongName(names, given)
+}
+
+// tarArguments turns the long options into letters, and takes up those that are not one.
 func tarArguments(args []string, request *tarRequest) ([]string, error) {
 	var words []string
 	for index := 0; index < len(args); index++ {
@@ -39,37 +50,31 @@ func tarArguments(args []string, request *tarRequest) ([]string, error) {
 			}
 			continue
 		}
-		name, value, valued := strings.Cut(arg[2:], "=")
-		takesValue := tarLongValued(name) || name == "exclude" || name == "strip-components"
-		if takesValue && !valued {
+		given, value, valued := strings.Cut(arg[2:], "=")
+		name, err := tarLongName(given)
+		if err != nil {
+			return nil, err
+		}
+		switch takesValue := tarValued(name); {
+		case name == "":
+			return nil, unknownLongOption(arg)
+		case valued && !takesValue:
+			return nil, optionTakesNoArgument(given)
+		case takesValue && !valued:
 			if index+1 >= len(args) {
 				return nil, fmt.Errorf("option '%s' requires an argument", arg)
 			}
 			index++
 			value, valued = args[index], true
 		}
-		switch {
-		case longOptionNamed(tarLongOptions, name) != 0 && valued == takesValue:
-			words = append(words, "-"+string(longOptionNamed(tarLongOptions, name)))
-			if takesValue {
+		if letter := longOptionNamed(tarLongOptions, name); letter != 0 {
+			if words = append(words, "-"+string(letter)); valued {
 				words = append(words, value)
 			}
-		case name == "exclude":
-			request.selection.reject = append(request.selection.reject, value)
-		case name == "strip-components":
-			strip, err := strconv.Atoi(value)
-			if err != nil || strip < 0 {
-				return nil, fmt.Errorf("invalid number '%s'", value)
-			}
-			request.selection.strip = strip
-		case !valued && name == "lzma":
-			request.lzma = true
-		case !valued && (name == "no-recursion" || name == "overwrite"):
-			request.noRecursion = request.noRecursion || name == "no-recursion"
-			request.overwrite = request.overwrite || name == "overwrite"
-		case !valued && (name == "numeric-owner" || name == "no-same-permissions"):
-		default:
-			return nil, unknownLongOption(arg)
+			continue
+		}
+		if err := request.own(name, value); err != nil {
+			return nil, err
 		}
 	}
 	return words, nil
@@ -84,7 +89,7 @@ func newTarRequest(ctx context.Context, args []string, stdin io.Reader) (tarRequ
 	if err != nil {
 		return request, appletOptions{}, err
 	}
-	options, operands, err := parseAppletOptions(ctx, words, "ctxvzjJZaOkmoh", "fCTX")
+	options, operands, err := parseAppletOptions(ctx, words, "ctxvzjJZaOkmohpru", "fCTX")
 	if err != nil {
 		return request, options, err
 	}
@@ -100,9 +105,13 @@ func newTarRequest(ctx context.Context, args []string, stdin io.Reader) (tarRequ
 		return request, options, errors.New("-Z reads a .tar.Z and does not write one: -z, -j or -J compresses")
 	}
 	request.file, request.directory = options.value('f'), options.value('C')
+	request.adding, request.updating = options.has('r') || options.has('u'), options.has('u')
+	if err := request.dress.readTime(ProcessViewFromContext(ctx)); err != nil {
+		return request, options, err
+	}
 	request.keepOld, request.keepTime, request.dereference = options.has('k'), !options.has('m'), options.has('h')
 	for _, list := range options.all('T') {
-		names, err := readNameList(ctx, list, stdin)
+		names, err := readNameList(ctx, list, stdin, request.nulNames)
 		if err != nil {
 			return request, options, err
 		}
@@ -112,7 +121,7 @@ func newTarRequest(ctx context.Context, args []string, stdin io.Reader) (tarRequ
 		request.operands = append(request.operands, tarName(operand))
 	}
 	for _, list := range options.all('X') {
-		patterns, err := readNameList(ctx, list, stdin)
+		patterns, err := readNameList(ctx, list, stdin, false)
 		if err != nil {
 			return request, options, err
 		}
@@ -122,8 +131,9 @@ func newTarRequest(ctx context.Context, args []string, stdin io.Reader) (tarRequ
 }
 
 // readNameList is a -T or -X FILE's lines, each a name or a pattern; `-` is standard input. An
-// empty line is a name too, one that is not there, as it is to busybox.
-func readNameList(ctx context.Context, name string, stdin io.Reader) ([]string, error) {
+// empty line is a name too, one that is not there, as it is to busybox. Under --null a NUL ends each
+// instead, as `find -print0` and `git ls-files -z` write them.
+func readNameList(ctx context.Context, name string, stdin io.Reader, nul bool) ([]string, error) {
 	file, err := OpenProcessOperand(ctx, ProcessViewFromContext(ctx), name, stdin)
 	if err != nil {
 		return nil, cannotOpen(name, err)
@@ -136,7 +146,11 @@ func readNameList(ctx context.Context, name string, stdin io.Reader) ([]string, 
 	if len(text) == 0 {
 		return nil, nil
 	}
-	lines := strings.Split(strings.TrimSuffix(strings.ReplaceAll(string(text), "\r\n", "\n"), "\n"), "\n")
+	ending, list := "\n", strings.ReplaceAll(string(text), "\r\n", "\n")
+	if nul {
+		ending, list = "\x00", string(text)
+	}
+	lines := strings.Split(strings.TrimSuffix(list, ending), ending)
 	for index, line := range lines {
 		lines[index] = tarName(line)
 	}

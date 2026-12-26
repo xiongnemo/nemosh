@@ -1362,7 +1362,7 @@ first operand when `POSIXLY_CORRECT` is set. The applets busybox reads in order 
 | `tac` | none | refused by name |
 | `tree` | tree(1)'s: `-a -d -f -i -l -F -L -I -P -p -u -g -s -h -D -r -U`, `--dirsfirst`, `--noreport` and `--charset`; the lines tree draws in a UTF-8 locale, a bar and two no-break spaces, ├── and └──, or `|-- ` under `--charset=ascii`; names in byte order, dotfiles but with `-a`, and `N directories, M files` after a blank line, from tree's source. busybox-w32 has no tree. It takes the name of Windows' `tree.com`, which still runs as `tree.com`, and `/F` and `/A` are pointed to it. `-C`, colour, is not here | refused by name |
 | `tsort` | none; its words are paired across lines and an odd one out refused, and a cycle is said, `cycle at NAME`, and broken, the rest written with status 1, as busybox's does; one FILE. Items with no order between them come out in the order they were first read, an order of its own: busybox and GNU each have theirs | refused by name |
-| `tar` | `-c -t -x -v -z -j -J -Z -a -O -f -C -k -m -o -h -T -X`, `-Z` reading a `.tar.Z` and not writing one, busybox's long options and GNU's `--get`, `--gunzip` and `--uncompress`, `--lzma`, `--exclude`, `--strip-components`, `--no-recursion` and `--overwrite` among them, and a first argument without a dash as its letters, `tar cf a.tar dir`, as busybox's; `-f` a device too; the FILEs name what is listed or extracted, see **The archivers** | refused by name |
+| `tar` | `-c -t -x -r -u -v -z -j -J -Z -a -O -f -C -k -m -o -p -h -T -X`, `-Z` reading a `.tar.Z` and not writing one, busybox's long options, `--lzma`, `--exclude`, `--strip-components`, `--no-recursion` and `--overwrite` among them, and a good part of GNU's, see **What `tar` takes of GNU's**, each by any beginning no other shares, `--strip=1`, and a first argument without a dash as its letters, `tar cf a.tar dir`, as busybox's; `-f` a device too; the FILEs name what is listed or extracted, see **The archivers** | refused by name |
 | `tail` | `-n -c -q -v -f -F -s`, GNU's long options and `--pid` (see **`head` and `tail`**), the `-N` form, `+N` as the first argument, and an attached value (`-n2`, `-n+2`); a count may end in `b`, `k` or `m`, for 512, 1024 or 1048576, as busybox's; every FILE opened before any is printed, headers counted from the ones that opened, as busybox's tail_main has it; `-f` reads a FILE from its start again when it shrinks, and `-F` follows one replaced by its name | refused by name |
 | `test`, `[` | POSIX expressions; on Windows `-x` is busybox-w32's execute bit: a directory, a name ending `.com .exe .sh .bat .cmd`, or a file that begins `#!` or is a program image, and not a DLL whatever it is called | an operand, per the POSIX one-argument rule |
 | `tee` | `-a -i`; `-` is stdout, and a file that cannot be opened is named while the rest are written | refused by name |
@@ -2231,6 +2231,19 @@ removed and written anew, so a link there is replaced rather than written
 through; `--overwrite` writes into it, and `-k` stops the extraction at it.
 Modification times are restored but under `-m`, a directory's too, set at the end,
 where busybox-w32's are changed again by what is written into them.
+
+**What `tar` takes of GNU's**, since 2026-12-27. `-r` adds to the end of an archive and
+`-u` what is newer than the archive's own copy, neither to a compressed one, which is left
+as it was. `--wildcards` has a FILE matched as GNU's tar matches one, a `*` crossing any
+number of components, and `--no-anchored` from the start of any; without them a FILE is a
+pattern all the same, busybox's. `--exclude-vcs`, `--null` for `-T`, `--skip-old-files`,
+`--keep-newer-files` and `--remove-files`, the last once the archive is whole. What a release
+script says to make the same archive twice: `--sort=name`, `--owner`, `--group`,
+`--numeric-owner`, `--mtime` with `--clamp-mtime`, `--format=ustar|pax|gnu`; and
+`--transform 's,^,name-1.0/,'`, sed's `s` over each name and where a link leads, before
+`--strip-components` as GNU has it. `-p` is busybox's and changes nothing, a mode being
+restored without it. Refused by name: `-P`, `-A`, `-d`, `--delete`, `-S`, `-I`, `-b`,
+`--one-top-level`, `--one-file-system`, `--same-owner`, `--totals` and the tapes.
 
 **A mode is stored as `stat` prints it**, by tar, cpio and zip, which is busybox-w32's: a
 script or a program 0755, another file 0644, or 0664 and 0775 under a umask of 002, a

@@ -154,7 +154,7 @@ var commands = []Command{
 	{Name: "unlzma", Short: "cdfkt0123456789zelqvSTFC", ValueShort: "STFC", Long: xzLongOptions, ValueLong: []string{"suffix", "threads", "format", "check"}, Operand: AnyPath},
 	{Name: "lzcat", Short: "cdfkt0123456789zelqvSTFC", ValueShort: "STFC", Long: xzLongOptions, ValueLong: []string{"suffix", "threads", "format", "check"}, Operand: AnyPath},
 	{Name: "uptime", Short: "sp", Long: []string{"pretty", "since"}},
-	{Name: "tar", Short: "ctxvzjJZaOfCkmohTX", ValueShort: "fCTX", FileShort: "fCTX", Long: []string{"list", "extract", "create", "directory", "file", "to-stdout", "no-same-owner", "verbose", "keep-old", "dereference", "bzip2", "files-from", "exclude-from", "gzip", "xz", "lzma", "auto-compress", "touch", "exclude", "strip-components", "no-recursion", "overwrite", "numeric-owner", "no-same-permissions", "get", "gunzip", "ungzip", "compress", "uncompress"}, ValueLong: []string{"directory", "file", "files-from", "exclude-from", "exclude", "strip-components"}, Operand: AnyPath},
+	{Name: "tar", Short: "ctxvzjJZaOfCkmohTXpru", ValueShort: "fCTX", FileShort: "fCTX", Long: tarLongOptions, ValueLong: tarLongOptions[:tarLongValued], Operand: AnyPath},
 	{Name: "unzip", Short: "lnojptqvKdx", ValueShort: "d", Operand: AnyPath},
 	{Name: "nano", Short: "HRl", Operand: AnyPath},
 	{Name: "vi", Short: "HRbc", ValueShort: "c", Operand: AnyPath},

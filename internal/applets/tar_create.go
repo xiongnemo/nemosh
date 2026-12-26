@@ -22,7 +22,12 @@ type tarCreation struct {
 	stderr, names io.Writer
 	self          os.FileInfo
 	failed, said  bool
+	// held is what an archive added to under -u has already, and stored what --remove-files takes.
+	held   map[string]int64
+	stored []tarStored
 }
+
+type tarStored struct{ native, name string }
 
 // create writes the archive. A name that cannot be stored -- one that is not there, a file or a
 // directory that cannot be read -- is said and passed over, the rest stored, and the status is
@@ -30,7 +35,7 @@ type tarCreation struct {
 // was, its end never written. The archive is not stored in itself, as busybox passes it over:
 // `tar cf a.tar .` failed as the archive grew while it was read.
 func (r tarRequest) create(ctx context.Context, stdout, stderr io.Writer) error {
-	if len(r.operands) == 0 {
+	if len(r.operands) == 0 && !r.adding {
 		return fmt.Errorf("no files given to archive")
 	}
 	// The names are found in -C's directory, as busybox changes to it. It is looked for
@@ -47,12 +52,13 @@ func (r tarRequest) create(ctx context.Context, stdout, stderr io.Writer) error 
 	// Refused before the archive is opened, so no file is made. A plain tar under a .tbz2 or
 	// -j, which is what was written, is a wrong answer that says nothing.
 	method := r.creationCompression()
-	out, release, err := r.createArchiveOutput(ctx, stdout)
+	r.view = ProcessViewFromContext(ctx)
+	out, release, held, err := r.createArchiveOutput(ctx, stdout)
 	if err != nil {
 		return err
 	}
 	defer release()
-	creation := &tarCreation{stderr: stderr, names: stdout}
+	creation := &tarCreation{stderr: stderr, names: stdout, held: held}
 	if r.file == "" || r.file == "-" {
 		creation.names = stderr
 	}
@@ -69,7 +75,6 @@ func (r tarRequest) create(ctx context.Context, stdout, stderr io.Writer) error 
 		stream, closer = writer, writer
 	}
 	creation.archive = tar.NewWriter(stream)
-	r.view = ProcessViewFromContext(ctx)
 	for _, operand := range r.operands {
 		native, err := createPath(r.view, base, operand)
 		if err != nil {
@@ -87,6 +92,9 @@ func (r tarRequest) create(ctx context.Context, stdout, stderr io.Writer) error 
 		if err := closer.Close(); err != nil {
 			return err
 		}
+	}
+	if r.removeFiles {
+		creation.removeStored()
 	}
 	if creation.failed {
 		fmt.Fprintln(stderr, "tar: error exit delayed from previous errors")
@@ -112,42 +120,28 @@ func (c *tarCreation) passOver(err error) {
 	c.failed = true
 }
 
-// creationCompression is what a new archive is compressed with: -z's gzip, -j's bzip2, -J's xz
-// or --lzma's, or under -a what the name ends in, as busybox's tar reads it: gz, bz2, xz or
-// lzma, so a .tgz is gzip as a .tar.gz is. -a looked for .gz alone, and wrote a .tgz plain.
-func (r tarRequest) creationCompression() string {
-	switch {
-	case r.gzip:
-		return "gzip"
-	case r.bzip2:
-		return "bzip2"
-	case r.xz:
-		return "xz"
-	case r.lzma:
-		return "lzma"
-	case !r.autoDetect:
-		return ""
-	}
-	name := strings.ToLower(r.file)
-	for _, rule := range []struct{ suffix, method string }{{"gz", "gzip"}, {"bz2", "bzip2"}, {"xz", "xz"}, {"lzma", "lzma"}} {
-		if strings.HasSuffix(name, rule.suffix) {
-			return rule.method
+// createArchiveOutput opens the archive to write, and for -u answers with what it holds already.
+func (r tarRequest) createArchiveOutput(ctx context.Context, stdout io.Writer) (io.Writer, func(), map[string]int64, error) {
+	if r.adding {
+		file, held, err := r.openToAdd()
+		if err != nil {
+			return nil, nil, nil, err
 		}
+		if !r.updating {
+			held = nil
+		}
+		return file, func() { file.Close() }, held, nil
 	}
-	return ""
-}
-
-func (r tarRequest) createArchiveOutput(ctx context.Context, stdout io.Writer) (io.Writer, func(), error) {
 	if r.file == "" || r.file == "-" {
-		return stdout, func() {}, nil
+		return stdout, func() {}, nil, nil
 	}
 	// A device too: `tar cf /dev/null dir` reads every file and keeps nothing.
 	view := ProcessViewFromContext(ctx)
 	file, err := openProcessOutput(view, r.file, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, createMode(view, 0o666))
 	if err != nil {
-		return nil, nil, cannotOpen(r.file, err)
+		return nil, nil, nil, cannotOpen(r.file, err)
 	}
-	return file, func() { file.Close() }, nil
+	return file, func() { file.Close() }, nil, nil
 }
 
 // addTarEntry puts a name into the archive, and what is under it but under --no-recursion. A
@@ -166,7 +160,7 @@ func (r tarRequest) addTarEntry(c *tarCreation, native, name string, above []os.
 	}
 	// Matched once it is known to be there, as busybox stats a name before it asks.
 	member := c.memberName(name)
-	if excludedFromArchive(r.selection.reject, member) {
+	if excludedFromArchive(r.selection.reject, member) || r.selection.vcs && tarVCSName(member) {
 		return nil
 	}
 	if c.self != nil && os.SameFile(c.self, info) {
@@ -204,13 +198,20 @@ func (r tarRequest) addTarEntry(c *tarCreation, native, name string, above []os.
 	if info.IsDir() {
 		header.Name += "/"
 	}
-	if member != "" {
+	listed := header.Name
+	r.dress.apply(header)
+	stored := header.Name != "" && member != "" && !c.upToDate(member, info)
+	if stored {
 		if r.verbose > 0 {
-			fmt.Fprintln(c.names, header.Name)
+			fmt.Fprintln(c.names, listed)
 		}
 		if err := c.archive.WriteHeader(header); err != nil {
 			return err
 		}
+		c.stored = append(c.stored, tarStored{native, name})
+	}
+	if file != nil && !stored {
+		return nil
 	}
 	if file != nil {
 		// The size the header gives, exactly: a file that grew is cut there, and one that

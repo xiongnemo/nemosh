@@ -31,6 +31,35 @@ type tarSelection struct {
 	accept, reject []string
 	strip          int
 	took           []bool
+	// whole and anywhere are GNU's --wildcards and --no-anchored, and vcs its --exclude-vcs.
+	whole, anywhere, vcs bool
+}
+
+// matches is whether a name given takes an entry: by leadingMatch, or under --wildcards as GNU's tar
+// matches one, a `*` crossing any number of components, up to the end of the name or of a component,
+// and under --no-anchored from the start of any.
+func (s *tarSelection) matches(pattern, name string) bool {
+	if !s.whole {
+		return leadingMatch(pattern, name)
+	}
+	matcher, err := compileFindPathPattern(pattern)
+	if err != nil {
+		return false
+	}
+	name = strings.TrimSuffix(name, "/")
+	for start := 0; start <= len(name); {
+		for end := start + 1; end <= len(name); end++ {
+			if (end == len(name) || name[end] == '/') && matcher.MatchString(name[start:end]) {
+				return true
+			}
+		}
+		next := strings.IndexByte(name[start:], '/')
+		if !s.anywhere || next < 0 {
+			return false
+		}
+		start += next + 1
+	}
+	return false
 }
 
 // leadingMatch is a pattern matched against as many of a name's leading components as it has.
@@ -57,6 +86,9 @@ func wholeMatch(pattern, name string) bool {
 
 // takes is whether an entry of the archive is listed or extracted.
 func (s *tarSelection) takes(name string) bool {
+	if s.vcs && tarVCSName(name) {
+		return false
+	}
 	for _, pattern := range s.reject {
 		if leadingMatch(pattern, name) {
 			return false
@@ -69,7 +101,7 @@ func (s *tarSelection) takes(name string) bool {
 		s.took = make([]bool, len(s.accept))
 	}
 	for index, pattern := range s.accept {
-		if leadingMatch(pattern, name) {
+		if s.matches(pattern, name) {
 			s.took[index] = true
 			return true
 		}
@@ -130,16 +162,18 @@ func (s *tarSelection) strippedEntry(header *tar.Header) bool {
 // rather than written through; --overwrite writes into it instead, and -k ends the extraction,
 // as busybox's open fails. A directory there is not removed. The file was written through, and
 // its time never restored.
-func (r tarRequest) extractFile(reader io.Reader, header *tar.Header, name, destination string) error {
-	if existing, err := os.Lstat(destination); err == nil && !r.overwrite {
-		switch {
-		case r.keepOld:
-			return cannotOpen(name, fs.ErrExist)
-		case existing.IsDir():
-			return fmt.Errorf("cannot remove old file %s: %s", name, causeText(syscall.EISDIR))
+func (r tarRequest) extractFile(reader io.Reader, header *tar.Header, name, destination string, stderr io.Writer) error {
+	if existing, err := os.Lstat(destination); err == nil {
+		if keep, err := r.keeps(existing, header, name, stderr); keep || err != nil {
+			return err
 		}
-		if err := os.Remove(destination); err != nil {
-			return fmt.Errorf("cannot remove old file %s: %s", name, causeText(err))
+		if !r.overwrite {
+			if existing.IsDir() {
+				return fmt.Errorf("cannot remove old file %s: %s", name, causeText(syscall.EISDIR))
+			}
+			if err := os.Remove(destination); err != nil {
+				return fmt.Errorf("cannot remove old file %s: %s", name, causeText(err))
+			}
 		}
 	}
 	file, err := createFile(r.view, destination)
@@ -157,6 +191,22 @@ func (r tarRequest) extractFile(reader io.Reader, header *tar.Header, name, dest
 		_ = os.Chtimes(destination, header.ModTime, header.ModTime)
 	}
 	return restoreMode(destination, uint32(header.Mode))
+}
+
+// keeps is whether what is there already stays, and the entry is passed over: --skip-old-files keeps
+// anything, --keep-newer-files what is no older than the entry, which it says, and -k ends the
+// extraction, busybox's, but under --overwrite.
+func (r tarRequest) keeps(existing os.FileInfo, header *tar.Header, name string, stderr io.Writer) (bool, error) {
+	switch {
+	case r.skipOld:
+		return true, nil
+	case r.keepNewer && existing.ModTime().Unix() >= header.ModTime.Unix():
+		fmt.Fprintf(stderr, "tar: current '%s' is newer or same age\n", name)
+		return true, nil
+	case r.keepOld && !r.overwrite:
+		return false, cannotOpen(name, fs.ErrExist)
+	}
+	return false, nil
 }
 
 // excludedFromArchive is whether creating leaves a name out: an exclusion that matches it from

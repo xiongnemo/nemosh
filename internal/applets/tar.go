@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -33,15 +32,15 @@ func newTarApplet() Applet {
 		// somebody who typed both meant one of them and got the other half the time.
 		// busybox refuses the same invocation by printing its usage.
 		operations := 0
-		for _, letter := range "ctx" {
+		for _, letter := range "ctxru" {
 			if options.has(byte(letter)) {
 				operations++
 			}
 		}
 		if operations != 1 {
-			return fmt.Errorf("exactly one of -c, -t or -x is required")
+			return fmt.Errorf("exactly one of -c, -r, -t, -u or -x is required")
 		}
-		if options.has('c') {
+		if options.has('c') || request.adding {
 			return request.create(ctx, stdout, stderr)
 		}
 		// Listing and extracting take the names given; see tarSelection.
@@ -92,6 +91,10 @@ type tarRequest struct {
 	// selection is what is listed, extracted or left out of an archive (tar_select.go).
 	keepOld, keepTime, dereference, noRecursion, overwrite bool
 	selection                                              *tarSelection
+	// adding is -r or -u, and updating -u (tar_append.go). skipOld, keepNewer, removeFiles and
+	// nulNames, for --null, are GNU's, and so is all of dress (tar_gnu.go).
+	adding, updating, skipOld, keepNewer, removeFiles, nulNames bool
+	dress                                                       tarDress
 	// view is the shell tar runs in, whose umask an entry stored has its mode through.
 	view ProcessView
 	// directories are those extracted, whose times are set at the end.
@@ -141,7 +144,7 @@ func (r tarRequest) list(ctx context.Context, stdin io.Reader, stdout io.Writer)
 		// belongs.
 		line := header.Name
 		if r.verbose > 1 {
-			line = tarListing(header, zoneOf(r.view))
+			line = r.listing(header)
 		}
 		if _, err := fmt.Fprintln(stdout, line); err != nil {
 			return err
@@ -220,8 +223,9 @@ func (r tarRequest) extractEntry(reader *tar.Reader, header *tar.Header, root st
 	collisions *archiveCollisions, links *archiveLinks, stdout, stderr io.Writer) error {
 	listed := header.Name
 	if r.verbose > 1 {
-		listed = tarListing(header, zoneOf(r.view))
+		listed = r.listing(header)
 	}
+	r.dress.rename(header)
 	if !r.selection.strippedEntry(header) {
 		r.sayExtracted(stdout, stderr, listed)
 		return nil
@@ -270,10 +274,12 @@ func (r tarRequest) extractEntry(reader *tar.Reader, header *tar.Header, root st
 			return err
 		}
 		links.replaced(destination)
-		return r.extractFile(reader, header, safe, destination)
+		return r.extractFile(reader, header, safe, destination, stderr)
 	case tar.TypeLink, tar.TypeSymlink:
-		if _, err := os.Lstat(destination); err == nil && r.keepOld {
-			return cannotOpen(safe, fs.ErrExist)
+		if existing, err := os.Lstat(destination); err == nil {
+			if keep, err := r.keeps(existing, header, safe, stderr); keep || err != nil {
+				return err
+			}
 		}
 		if header.Typeflag == tar.TypeSymlink {
 			links.symbolic(safe, header.Linkname, destination)
