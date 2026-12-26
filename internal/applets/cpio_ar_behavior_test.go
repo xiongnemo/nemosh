@@ -200,54 +200,8 @@ func TestAr_takesItsVerbFromTheFirstWordOnly(t *testing.T) {
 	}
 }
 
-// -r creates and refuses to touch an existing archive. Appending correctly means
-// rewriting the long-name table, and a half-done version corrupts the archive it
-// was given -- so the limit is stated rather than approximated.
-func TestAr_refusesToAddToAnExistingArchive(t *testing.T) {
-	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte("x"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if _, stderr, err := runSmall(t, root, "", "ar", "r", "out.a", "a.txt"); err != nil {
-		t.Fatalf("ar r: %v (%s)", err, stderr)
-	}
-	before, err := os.ReadFile(filepath.Join(root, "out.a"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := runSmall(t, root, "", "ar", "r", "out.a", "a.txt"); err == nil {
-		t.Fatal("ar r overwrote an existing archive")
-	}
-	after, err := os.ReadFile(filepath.Join(root, "out.a"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	// The refusal has to leave the archive alone, which is the whole point of it.
-	if !bytes.Equal(before, after) {
-		t.Fatal("the refused ar r changed the archive anyway")
-	}
-}
-
-// A name too long for the sixteen columns is refused, not truncated: a truncated
-// name is a different file, written silently.
-func TestAr_refusesANameTooLongForAHeader(t *testing.T) {
-	root := t.TempDir()
-	long := "a-name-far-too-long-for-sixteen-columns.txt"
-	if err := os.WriteFile(filepath.Join(root, long), []byte("x"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := runSmall(t, root, "", "ar", "r", "out.a", long); err == nil {
-		t.Fatal("a name too long for an ar header was accepted")
-	}
-	// And the half-written archive is gone: one that looks real and is not is
-	// worse than none at all.
-	if _, err := os.Stat(filepath.Join(root, "out.a")); err == nil {
-		t.Fatal("the failed ar r left an archive behind")
-	}
-}
-
-// The long-name table is read even though it is never written, because a .deb or a
-// library made by GNU ar will have one.
+// The long-name table of an archive made by GNU ar is read; TestAr_changesAnArchive holds the one
+// written here.
 func TestAr_readsTheLongNameTable(t *testing.T) {
 	root := t.TempDir()
 	long := "a-name-far-too-long-for-sixteen-columns.txt"

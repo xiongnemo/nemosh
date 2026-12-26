@@ -157,16 +157,17 @@ func readArBody(reader io.Reader, member arMember) ([]byte, error) {
 
 // writeArHeader writes one member's fixed-width header.
 //
-// Only short names are written: a name that does not fit is refused rather than
-// silently truncated, and the long-name table is not produced. Writing one
-// correctly means every offset in it must be right or the archive is subtly wrong,
-// and this build's reason for having `ar` is reading a `.deb`, whose four member
-// names are all short.
+// A name that does not fit is refused rather than silently truncated: it goes in the long-name
+// table, whose offset is then the stored name; see writeArStored and ar_update.go.
 func writeArHeader(writer io.Writer, member arMember) error {
-	stored := member.name + "/"
-	if len(stored) > arNameColumns {
-		return fmt.Errorf("member name %q is too long for an ar header; this build does not write the long-name table", member.name)
+	if len(member.name)+1 > arNameColumns {
+		return fmt.Errorf("member name %q is too long for an ar header", member.name)
 	}
+	return writeArStored(writer, member.name+"/", member)
+}
+
+// writeArStored writes a header whose name column holds stored.
+func writeArStored(writer io.Writer, stored string, member arMember) error {
 	// The writer refuses what the reader will not accept, which FuzzWriteArHeader
 	// found it was not doing: a negative size formatted into the column fine and
 	// then came back as "claims a negative size". Neither value can come from

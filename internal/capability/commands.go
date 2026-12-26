@@ -107,7 +107,7 @@ var commands = []Command{
 	{Name: "fold", Short: "bsw", Names: "bytes=b spaces=s width=w", ValueShort: "w", Operand: AnyPath},
 	{Name: "tsort", Operand: AnyPath},
 	{Name: "strings", Short: "afont", Names: "all=a bytes=n print-file-name=f radix=t", ValueShort: "nt", Operand: AnyPath},
-	{Name: "ar", Short: "xptrovc", Operand: AnyPath},
+	{Name: "ar", Short: "xptrqdovcuDUs", Operand: AnyPath},
 	{Name: "arch"},
 	{Name: "cal", Short: "jmy13", Operand: AnyPath},
 	{Name: "getopt", Short: "qQuaTolns", ValueShort: "olns", Names: "options=o long=l longoptions=l name=n shell=s quiet=q quiet-output=Q unquoted=u alternative=a test=T", Operand: AnyPath},

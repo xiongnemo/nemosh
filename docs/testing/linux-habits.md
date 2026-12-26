@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 144  |
+| works   | 145  |
 | partial | 11   |
 | refused | 8    |
 | missing | 10   |
@@ -84,6 +84,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `gzip -k`, `gzip --best f`, `gzip -r logs`, `gzip -l a.gz`, `gzip -n9`, `xz -T0 big.log`, `xz -9e`, `xz -l a.xz`, `lzma f`, `uncompress a.Z`, `bzip2 --keep f` | works | the file's time kept; until 2026-12-27 xz and lzma only read, and the rest but -k were unknown options |
 | `tar xpzf`, `tar rf a.tar f`, `tar uf a.tar .`, `--strip=1`, `--wildcards '*.txt'`, `--exclude-vcs`, `--transform 's,^,rel/,'`, `--sort=name --owner=0 --group=0 --mtime=@0`, `git ls-files -z \| tar cf a.tar --null -T -` | works | unknown options until 2026-12-27, `-p` with them |
 | `tar -I zstd` | refused | no zstd |
+| `ar rcs libx.a x.o y.o`, `ar r x.a new.o`, `ar d x.a old.o`, `ar t x.a` | works | the first by the compiler's ar on PATH; until 2026-12-27 refused, as was an archive that was there |
 | `find . \| cpio -pdm ../copy`, `find . \| cpio -o -H newc -R root:root > initrd`, `cpio -idmv < a.cpio` | works | GNU's -p, which busybox-w32's lacks |
 | `sed -i`, `-i.bak`, `-n '10,20p'`, `-E`, `'/^#/d'` | works | |
 | `sed -z` | works | GNU's --null-data |

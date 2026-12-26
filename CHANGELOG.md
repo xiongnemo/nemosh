@@ -12,6 +12,8 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`ar` changes an archive**: `ar r` adds and replaces, `q`, `d` and `u` are GNU's, and a long name is
+  written. `ar rcs lib.a x.o` runs the compiler's own `ar`, which makes the index a linker wants.
 - **What busybox's applets take and these refused**: `cal -j`, `find -type p` (and `-type d,f`, GNU's),
   `diff --binary` (and `-x`, `-X`), `getopt -s csh`, `httpd -c` and `-r`, `man -a` and `-w`, `stty raw` and
   `-icanon`, and `unzip` asks before it replaces a file. `getopt --options=ab:` and `-lfoo`, a value in the

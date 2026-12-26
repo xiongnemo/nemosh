@@ -18,19 +18,22 @@ import (
 // a long time, and Windows' own `lib.exe` writes a different variant.
 //
 // The interface is a *verb* rather than an option, which is unusual and is both
-// references' shape: `ar x|p|t|r [-ov] ARCHIVE [FILE]...`. The dash spelling
+// references' shape: `ar x|p|t|r [-ov] ARCHIVE [FILE]...`, and GNU's q, d and u. The dash spelling
 // (`ar -t`) is accepted too, because busybox accepts it and the muscle memory is
 // hard to argue with.
 
 func newArApplet() Applet {
-	return simpleApplet{name: "ar", runContext: func(ctx context.Context, args []string, _ io.Reader, stdout, stderr io.Writer) error {
+	return simpleApplet{name: "ar", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
+		if arMakesIndex(args) {
+			return runCompilersAr(ctx, args, stdin, stdout, stderr)
+		}
 		verb, rest, err := arVerb(args)
 		if err != nil {
 			return err
 		}
 		// c is taken and does nothing, as busybox's getopt string "voc" takes it, so
 		// `ar rc lib.a x.o`, GNU's way of writing it, works; it was an invalid option.
-		options, operands, err := parseAppletOptions(ctx, rest, "xptrovc", "")
+		options, operands, err := parseAppletOptions(ctx, rest, "xptrqdovcuDU", "")
 		if err != nil {
 			return err
 		}
@@ -40,10 +43,10 @@ func newArApplet() Applet {
 		request := arRequest{
 			verb:     verb,
 			verbose:  options.has('v'),
-			keepTime: options.has('o'),
-			archive:  operands[0],
-			members:  operands[1:],
-			view:     ProcessViewFromContext(ctx),
+			keepTime: options.has('o'), onlyNewer: options.has('u'),
+			archive: operands[0],
+			members: operands[1:],
+			view:    ProcessViewFromContext(ctx),
 		}
 		return request.run(stdout, stderr)
 	}}
@@ -60,7 +63,7 @@ func newArApplet() Applet {
 // option parser as `-C:\Users\...`.
 func arVerb(args []string) (byte, []string, error) {
 	if len(args) == 0 {
-		return 0, nil, fmt.Errorf("one of x, p, t or r is required")
+		return 0, nil, fmt.Errorf("one of x, p, t, r, q or d is required")
 	}
 	first := strings.TrimPrefix(args[0], "-")
 	// Every letter of the first word has to be one this applet knows, checked
@@ -70,11 +73,11 @@ func arVerb(args []string) (byte, []string, error) {
 	// in the middle of the file name and listing the archive. GNU refuses that
 	// invocation on its `l`, which is the same answer.
 	for index := 0; index < len(first); index++ {
-		if !containsByte("xptrovc", first[index]) {
+		if !containsByte("xptrqdovcuDU", first[index]) {
 			return 0, nil, invalidOption(first[index])
 		}
 	}
-	for _, letter := range []byte("xptr") {
+	for _, letter := range []byte("xptrqd") {
 		if strings.IndexByte(first, letter) < 0 {
 			continue
 		}
@@ -87,16 +90,18 @@ func arVerb(args []string) (byte, []string, error) {
 		}
 		return letter, append(rest, args[1:]...), nil
 	}
-	return 0, nil, fmt.Errorf("one of x, p, t or r is required, as the first argument")
+	return 0, nil, fmt.Errorf("one of x, p, t, r, q or d is required, as the first argument")
 }
 
 type arRequest struct {
 	verb     byte
 	verbose  bool
 	keepTime bool
-	archive  string
-	members  []string
-	view     ProcessView
+	// onlyNewer is u: r puts in only what was changed after the member it would replace.
+	onlyNewer bool
+	archive   string
+	members   []string
+	view      ProcessView
 }
 
 func (r arRequest) run(stdout, stderr io.Writer) error {
@@ -104,8 +109,8 @@ func (r arRequest) run(stdout, stderr io.Writer) error {
 	if err != nil {
 		return operandFailure(r.archive, err)
 	}
-	if r.verb == 'r' {
-		return r.create(native, stderr)
+	if containsByte("rqd", r.verb) {
+		return r.update(native, stderr)
 	}
 	file, err := os.Open(native)
 	if err != nil {

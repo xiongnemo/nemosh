@@ -1243,7 +1243,7 @@ first operand when `POSIXLY_CORRECT` is set. The applets busybox reads in order 
 | Applet | Options implemented | Unknown option is |
 | --- | --- | --- |
 | `base64` | `-d -i -w`, and GNU's long names for them; wraps at 76 like GNU, `-w0` not at all. `-d` refuses a character outside the alphabet, `invalid input` and 1, as GNU's does, unless `-i`; busybox's skips it and decodes the rest | refused by name |
-| `ar` | verbs `x p t r`, plus `-o -v`, and `c`, taken and ignored as busybox takes it; the long-name table is read, never written | refused by name |
+| `ar` | verbs `x p t r`, GNU's `q` and `d`, plus `-o -v`, GNU's `u`, and `c`, `D` and `U`, taken and ignored; `r` puts a file in the place of the member of its name and adds the rest, a name too long for a header in GNU's table. `s`, the index of an object library's symbols, `ar rcs lib.a x.o`, is the compiler's `ar`'s to make, the one on PATH, and refused with none there; an index an archive had is left out of it when this ar changes it, and that is said | refused by name |
 | `ascii` | none; the character table, read down in eight columns | refused by name |
 | `arch` | none; the same name `uname -m` gives | refused by name |
 | `cal` | `-m -y`, and `[[MONTH] YEAR]`; September 1752 is short, as in every cal. `-j`, busybox's, numbers the days from 1 January, two months to a row for a year, and does not count the days September 1752 left out. Debian's `-3`, the month before and the month after too, laid out as `-y` lays its rows, from December 0 to January 10000 as ncal's goes, and `-1`, the later of the two counting; `-3` with a year and no month is refused in ncal's words | read as a number, so a bad one is refused |
