@@ -27,10 +27,14 @@ func (r Runtime) waitNext(ctx context.Context, operands []string, options waitOp
 	if len(records) == 0 {
 		return 127
 	}
-	index, err := firstEnded(ctx, records)
-	if err != nil {
+	index := 0
+	if err := r.throughSignals(ctx, func(ctx context.Context) error {
+		var err error
+		index, err = firstEnded(ctx, records)
+		return err
+	}); err != nil {
 		r.jobScope.releaseAll(records)
-		return contextStatus(ctx)
+		return waitStatus(ctx, err)
 	}
 	ended := records[index]
 	for _, record := range records {

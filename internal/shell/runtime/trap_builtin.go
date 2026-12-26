@@ -4,19 +4,17 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strconv"
 	"strings"
 	"syscall"
 
-	"github.com/xiongnemo/nemosh/internal/proc"
 	"github.com/xiongnemo/nemosh/internal/shellquote"
 )
 
 // trap implements the POSIX `trap` builtin over the conditions this shell
 // promises: EXIT and INT (docs/design/v0-readiness.md, P0.4); the rest of busybox-w32's
-// signals, HUP, QUIT, ILL, FPE, SEGV, PIPE, TERM and ABRT, which `kill` can send a
-// background job or the shell (signal_inbox.go), PIPE also raised by a write into a pipe
-// no one reads (pipe_trap.go); and ERR, which is
+// signals, HUP, QUIT, ILL, FPE, SEGV, PIPE, TERM and ABRT, and Linux's USR1, USR2, ALRM,
+// CHLD and WINCH, which `kill` can send a background job or the shell (signal_inbox.go);
+// the rest of Linux's, which nothing sends (unsentSignals); and ERR, which is
 // not a signal at all and so needs nothing Windows lacks -- busybox and bash both
 // have it, and they agree on every case measured (errTrapTriggers).
 //
@@ -77,8 +75,8 @@ func (r Runtime) trap(args []string) int {
 			continue
 		}
 		if name == "" {
-			// A real signal this shell cannot deliver. Saying it is invalid
-			// would send the reader hunting for a typo that is not there.
+			// 32 to 64, which bash takes and which has no name here. Saying it is
+			// invalid would send the reader hunting for a typo that is not there.
 			fmt.Fprintf(r.streams.Stderr, "%strap: %s: not supported by this shell\n", r.diagnosticPrefix(), condition)
 			status = 1
 			continue
@@ -148,6 +146,11 @@ func trapRank(name trapName) int {
 	case trapKILL:
 		return int(syscall.SIGKILL)
 	}
+	for _, unsent := range unsentSignals {
+		if unsent.trap == name {
+			return unsent.number
+		}
+	}
 	return signalNumber(name)
 }
 
@@ -176,35 +179,8 @@ func trapConditionName(operand string) (trapName, bool) {
 	if strings.EqualFold(operand, "DEBUG") {
 		return trapDEBUG, true
 	}
-	name := strings.TrimPrefix(strings.ToUpper(operand), "SIG")
-	if name == "EXIT" || name == "0" {
+	if name := strings.TrimPrefix(strings.ToUpper(operand), "SIG"); name == "EXIT" || name == "0" {
 		return trapExit, true
 	}
-	if number, err := proc.ParseSignal(name); err == nil {
-		if trap, ok := signalTraps(number); ok {
-			return trap, true
-		}
-		if number == int(syscall.SIGKILL) {
-			return trapKILL, true
-		}
-	}
-	// A number is a signal from 1 to 64, which bash knows; any other is none at all, as both
-	// references say. Every number was said to be a signal this shell does not deliver.
-	if number, err := strconv.Atoi(operand); err == nil && number >= 1 && number <= 64 || slices.Contains(portableSignalNames, name) {
-		return "", true
-	}
-	return "", false
-}
-
-// The signal names POSIX XCU requires `kill -l` to know. Nemosh recognises them
-// so a script trapping USR1 is told the truth -- that this shell does not
-// deliver it -- rather than being told the name is wrong.
-var portableSignalNames = []string{
-	"ABRT", "ALRM", "BUS", "CHLD", "CONT", "FPE", "HUP", "ILL", "KILL", "PIPE",
-	"POLL", "PROF", "QUIT", "SEGV", "STOP", "SYS", "TERM", "TRAP", "TSTP",
-	"TTIN", "TTOU", "URG", "USR1", "USR2", "VTALRM", "XCPU", "XFSZ",
-	"SIGABRT", "SIGALRM", "SIGBUS", "SIGCHLD", "SIGCONT", "SIGFPE", "SIGHUP",
-	"SIGILL", "SIGKILL", "SIGPIPE", "SIGPOLL", "SIGPROF", "SIGQUIT", "SIGSEGV",
-	"SIGSTOP", "SIGSYS", "SIGTERM", "SIGTRAP", "SIGTSTP", "SIGTTIN", "SIGTTOU",
-	"SIGURG", "SIGUSR1", "SIGUSR2", "SIGVTALRM", "SIGXCPU", "SIGXFSZ",
+	return signalConditionName(operand)
 }

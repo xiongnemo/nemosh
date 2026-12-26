@@ -169,7 +169,9 @@ the foreground and not the background, as busybox arranges.
   the same, and the inbox the two share (signal_inbox.go) gives both launchers the same
   answers.
 - HUP, INT, QUIT and TERM only: the ones `kill` has names for. USR1 and USR2 are not in
-  that table, nor in busybox's.
+  that table, nor in busybox's. (Since 2026-12-27 they are, with ALRM, CHLD and WINCH, and a
+  signal from a process that is not the parent arrives by a named event; see
+  signal_event_windows.go.)
 - The Job Object has no `KILL_ON_JOB_CLOSE`: with it, the shell exiting would take every
   job with it, where both references' jobs outlive the shell.
 - A job that dies by a signal it did not catch exits with `n << 24`. So the parent can tell a kill from `exit 143` and name the job

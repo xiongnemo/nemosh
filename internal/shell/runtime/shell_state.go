@@ -31,10 +31,13 @@ type shellState struct {
 	trapRunning map[trapName]bool
 	// signals holds what `kill` sent this shell until a command boundary runs the trap;
 	// see signal_inbox.go. Nil in a subshell, which a signal is never addressed to.
-	signals   *signalInbox
-	options   *shellOptions
-	expansion *expansionState
-	aliases   map[string]string
+	signals *signalInbox
+	// goroutineJob is a job that shares the shell's process, NEMOSH_JOBS=goroutine's: `kill $$` in it
+	// is a signal to the shell and not to itself.
+	goroutineJob bool
+	options      *shellOptions
+	expansion    *expansionState
+	aliases      map[string]string
 	// childCPU is shared by pointer across snapshots: a pipeline stage's
 	// children are the shell's children too, and `times` in the parent has to
 	// see what they used.

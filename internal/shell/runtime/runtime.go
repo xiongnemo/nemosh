@@ -161,12 +161,14 @@ func (r Runtime) runCommand(ctx context.Context, args []string) int {
 }
 
 func (r Runtime) runCommandResolved(ctx context.Context, args []string, allowFunctions bool) int {
+	name := args[0]
 	args, allowFunctions = r.unixPathCommand(args, allowFunctions)
 	if allowFunctions && !isSpecialBuiltin(args[0]) {
 		if definition, found := r.calledFunction(args[0]); found {
 			return r.callFunction(ctx, definition, args[1:])
 		}
 	}
+	defer r.commandEnded(name)
 	return r.containedError(args[0], r.runBuiltinOrProgram(ctx, args))
 }
 

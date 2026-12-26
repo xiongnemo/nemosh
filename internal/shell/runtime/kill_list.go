@@ -45,6 +45,10 @@ func signalNameOf(number int) string {
 	if number == 0 {
 		return "EXIT"
 	}
+	// 6 is ABRT to everything but Windows, as kill and trap read it.
+	if number == 6 {
+		number = proc.AbortSignal
+	}
 	for _, signal := range proc.Signals() {
 		if signal.Number == number {
 			return signal.Name

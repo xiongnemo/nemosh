@@ -41,6 +41,7 @@ func (c command) runInteractive(ctx context.Context, controller *interruptContro
 	if err := c.startSession(ctx, rt); err != nil {
 		return err
 	}
+	defer rt.ReceiveAtPrompt()()
 	idleInterrupts := controller.idleInterrupts()
 	var lineResults <-chan interactiveLine
 	linePending := false

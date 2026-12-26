@@ -163,6 +163,11 @@ func (r Runtime) executeTokenPipeline(ctx context.Context, pipeline tokenPipelin
 		statuses = append(statuses, result.status)
 	}
 	r.recordPipeStatus(statuses...)
+	children := len(results)
+	if pipeline.stages[len(results)-1].inShell {
+		children--
+	}
+	r.childrenEnded(children)
 	// An exit, return or break in a stage that ran in the shell is the shell's.
 	if last := results[len(results)-1]; last.control != flowNone && pipeline.stages[len(results)-1].inShell {
 		return last

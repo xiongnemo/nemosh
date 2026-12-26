@@ -109,9 +109,7 @@
     },
     "builtin-kill.test.sh": {
       "kill -L checks for invalid input": "fail",
-      "kill -l 10 TERM translates between names and numbers": "fail",
-      "kill -l with 128 is invalid": "fail",
-      "kill -l with exit code": "fail"
+      "kill -l with 128 is invalid": "fail"
     },
     "builtin-meta.test.sh": {
       "builtin": "fail",
@@ -163,11 +161,6 @@
       "trap ERR pipelines without simple commands": "ash-only"
     },
     "builtin-trap.test.sh": {
-      "Remove trap with an unsigned integer": "fail",
-      "exit codes for traps are isolated": "fail",
-      "trap '' sets handler to empty string (SIG_IGN)": "fail",
-      "trap '' with multiple signals": "fail",
-      "trap 'echo hi' KILL (regression test, caught by smoosh suite)": "fail",
       "trap EXIT, sleep, SIGINT: non-interactively": "fail",
       "trap USR1, sleep, SIGINT: non-interactively": "fail",
       "traps are cleared in subshell (started with \u0026)": "fail"

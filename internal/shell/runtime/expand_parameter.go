@@ -131,6 +131,7 @@ func (r Runtime) commandSubstitutionScript(ctx context.Context, script Script, s
 	// The status was discarded here, which is where `out=$(false) || handler` lost its failure.
 	// The child runs with its own expansion state, so it is recorded on the parent's.
 	r.expansion.recordSubstitution(status)
+	defer r.childrenEnded(1)
 	child.jobScope.cancelAndDrain()
 	if err := table.closeAll(); err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%s%v\n", r.diagnosticPrefix(), err)

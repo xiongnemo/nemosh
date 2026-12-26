@@ -56,6 +56,9 @@ func (r Runtime) read(ctx context.Context, args []string) int {
 	if status == 142 {
 		r.assignReadResult(options, line)
 	}
+	if status == readEndedByTrap {
+		return 0
+	}
 	if status != 0 {
 		return status
 	}
@@ -87,7 +90,12 @@ func (r Runtime) writeReadPrompt(options readOptions, input io.Reader) {
 	fmt.Fprint(r.streams.Stderr, options.prompt)
 }
 
-// collectWithTimeout reads the line, giving up after -t.
+// readEndedByTrap is collectWithTimeout's status when a trap that ran while it waited ended the
+// script; see runArrived.
+const readEndedByTrap = -1
+
+// collectWithTimeout reads the line, giving up after -t. The trap of a signal that comes while it
+// waits runs then, on this goroutine, and the read goes on, as bash's does.
 //
 // The read runs on its own goroutine because the reader may not be cancellable --
 // readWithContext says so itself. On a timeout the goroutine is abandoned rather
@@ -96,7 +104,7 @@ func (r Runtime) writeReadPrompt(options readOptions, input io.Reader) {
 // returns would make `read -t` the one thing it must not be, a wait with no upper
 // bound.
 func (r Runtime) collectWithTimeout(ctx context.Context, input io.Reader, options readOptions) (readLineResult, int) {
-	if !options.hasTimeout {
+	if !options.hasTimeout && !r.signals.running() {
 		line, err := collectReadLine(ctx, input, options, nil)
 		if err != nil && ctx.Err() == nil {
 			fmt.Fprintf(r.streams.Stderr, "%sread: %v\n", r.diagnosticPrefix(), err)
@@ -116,19 +124,34 @@ func (r Runtime) collectWithTimeout(ctx context.Context, input io.Reader, option
 		line, err := collectReadLine(readCtx, input, options, progress)
 		results <- outcome{line: line, err: err}
 	}()
-	timer := time.NewTimer(options.timeout)
-	defer timer.Stop()
-	select {
-	case result := <-results:
-		if result.err != nil && ctx.Err() == nil {
-			fmt.Fprintf(r.streams.Stderr, "%sread: %v\n", r.diagnosticPrefix(), result.err)
-			return readLineResult{}, 1
+	var expired <-chan time.Time
+	if options.hasTimeout {
+		timer := time.NewTimer(options.timeout)
+		defer timer.Stop()
+		expired = timer.C
+	}
+	for {
+		waiting, stop := r.signals.interrupted(ctx)
+		select {
+		case result := <-results:
+			stop()
+			if result.err != nil && ctx.Err() == nil {
+				fmt.Fprintf(r.streams.Stderr, "%sread: %v\n", r.diagnosticPrefix(), result.err)
+				return readLineResult{}, 1
+			}
+			return result.line, 0
+		case <-expired:
+			stop()
+			return progress.line(), 142
+		case <-waiting.Done():
+			stop()
+			if ctx.Err() != nil {
+				return readLineResult{}, contextStatus(ctx)
+			}
+			if r.runArrived(ctx) {
+				return readLineResult{}, readEndedByTrap
+			}
 		}
-		return result.line, 0
-	case <-timer.C:
-		return progress.line(), 142
-	case <-ctx.Done():
-		return readLineResult{}, contextStatus(ctx)
 	}
 }
 

@@ -106,6 +106,9 @@ func (r Runtime) killOne(operand string, signal int) error {
 // there does not close the terminal. It reports whether it took the signal, which a
 // subshell, having no inbox, cannot.
 func (r Runtime) killSelf(signal int) bool {
+	if r.goroutineJob {
+		return false
+	}
 	if r.interactive.session && r.subshellDepth == 0 {
 		if r.signals.offer(signal) {
 			return true

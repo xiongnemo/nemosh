@@ -40,6 +40,9 @@ type jobRecord struct {
 	// deliver hands the job a signal it may catch, and reports whether the job took it;
 	// see signal_inbox.go. Nil for a job that cannot catch one.
 	deliver func(signal int) bool
+	// ended says the job has, for a CHLD trap. It is called under the scope's lock, which a wait
+	// takes before it answers, so the trap runs before the command after the wait.
+	ended func()
 	// coproc is the coprocess this job is, for the wait that reaps it (coproc.go).
 	coproc *coprocState
 }
@@ -174,6 +177,9 @@ func (s *jobScope) complete(record *jobRecord, status int) {
 		record.status = 128 + record.signal
 	}
 	close(record.done)
+	if record.ended != nil {
+		record.ended()
+	}
 	s.mu.Unlock()
 }
 
@@ -260,30 +266,6 @@ func (s *jobScope) consumeAll(records []*jobRecord) bool {
 	}
 	s.supervisor.release(deleted)
 	return true
-}
-
-func waitJob(ctx context.Context, record *jobRecord) (int, error) {
-	if err := ctx.Err(); err != nil {
-		return 0, err
-	}
-	select {
-	case <-record.done:
-		return record.status, nil
-	case <-ctx.Done():
-		return 0, ctx.Err()
-	}
-}
-
-func waitJobs(ctx context.Context, records []*jobRecord) ([]int, error) {
-	statuses := make([]int, len(records))
-	for index, record := range records {
-		status, err := waitJob(ctx, record)
-		if err != nil {
-			return nil, err
-		}
-		statuses[index] = status
-	}
-	return statuses, nil
 }
 
 func (s *jobScope) drain() {

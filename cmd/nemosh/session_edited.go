@@ -28,6 +28,7 @@ func (c command) runInteractiveEdited(ctx context.Context, controller *interrupt
 	if err := c.startSession(ctx, rt); err != nil {
 		return err
 	}
+	defer rt.ReceiveAtPrompt()()
 	// In Windows Terminal with no profile for nemosh, asked once before the first prompt; see
 	// terminal_profile_offer_windows.go.
 	c.offerTerminalProfile(rt, terminal, controller)

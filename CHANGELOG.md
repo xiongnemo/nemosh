@@ -12,6 +12,13 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **A trap runs for a signal another process sends**, `kill $(cat pid)` from another window or
+  `(sleep 5; kill -ALRM $$) &` in the script itself: a script told to stop cleans up. Any `kill`
+  from outside ended the shell with no trap run, not even EXIT's. `wait` ends at once with 128
+  and the signal, and a trap no longer waits for `read`. USR1, USR2, ALRM, CHLD and WINCH are
+  signals now, CHLD's trap running for each child that ends and WINCH's when the window changes
+  size, and `trap '' TSTP` and the rest of Linux's names are taken; under `set -e` such a line
+  ended the script. A program that is not nemosh is not ended by USR1 or its like, but refused.
 - **The prompt says when a backslash outside quotes was only an escape.** `scp -r .\日志 host:`
   reached scp as `.日志` and failed, scp naming the path in octal: a backslash outside quotes
   is an escape in busybox-w32 and bash as in every shell, and a path typed as cmd and

@@ -75,6 +75,9 @@ func (r Runtime) executeCompoundCommand(ctx context.Context, body Script, redire
 		}
 		return lineResult{status: status, control: control}
 	})
+	if isolated && ran {
+		r.childrenEnded(1)
+	}
 	// A group's redirections that failed, a loop's, an if's or a case's -- a compound with them
 	// is a group around it -- run the ERR trap and end the script under set -e in bash mode, as
 	// bash 5.2 and later have it; a lone group is passed over where a pipeline's failure is

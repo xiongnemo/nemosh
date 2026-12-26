@@ -54,9 +54,12 @@ func (r Runtime) waitAll(ctx context.Context) int {
 		fmt.Fprintln(r.streams.Stderr, r.diagnosticPrefix()+"wait: job is already being waited for")
 		return 2
 	}
-	if _, err := waitJobs(ctx, records); err != nil {
+	if err := r.throughSignals(ctx, func(ctx context.Context) error {
+		_, err := waitJobs(ctx, records)
+		return err
+	}); err != nil {
 		r.jobScope.releaseAll(records)
-		return contextStatus(ctx)
+		return waitStatus(ctx, err)
 	}
 	// Silent about how each ended, as busybox's is: its waitcmd hands dowait no job to report
 	// for, so `kill %1; wait` says nothing, where `wait %1` says Terminated. Each said its word.
@@ -75,10 +78,13 @@ func (r Runtime) waitOperand(ctx context.Context, operand string, options waitOp
 	if !claimed {
 		return r.unclaimable(operand, id)
 	}
-	status, err := waitJob(ctx, record)
-	if err != nil {
+	if err := r.throughSignals(ctx, func(ctx context.Context) error {
+		var err error
+		status, err = waitJob(ctx, record)
+		return err
+	}); err != nil {
 		r.jobScope.release(record)
-		return contextStatus(ctx)
+		return waitStatus(ctx, err)
 	}
 	r.reportSignalled([]*jobRecord{record})
 	r.disposeCoprocs([]*jobRecord{record})
@@ -133,4 +139,34 @@ func (r Runtime) unclaimable(operand string, id jobID) int {
 	}
 	fmt.Fprintf(r.streams.Stderr, "%swait: %s\n", r.diagnosticPrefix(), noSuchJob(operand))
 	return 127
+}
+
+func waitJob(ctx context.Context, record *jobRecord) (int, error) {
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+	select {
+	case <-record.done:
+		return record.status, nil
+	case <-ctx.Done():
+		// Both, when it is the job's own end that ended the wait; see jobRecord.ended.
+		select {
+		case <-record.done:
+			return record.status, nil
+		default:
+		}
+		return 0, ctx.Err()
+	}
+}
+
+func waitJobs(ctx context.Context, records []*jobRecord) ([]int, error) {
+	statuses := make([]int, len(records))
+	for index, record := range records {
+		status, err := waitJob(ctx, record)
+		if err != nil {
+			return nil, err
+		}
+		statuses[index] = status
+	}
+	return statuses, nil
 }

@@ -27,6 +27,7 @@ var jobStateCoverage = map[string]string{
 	"traps":             "encoded: Traps",
 	"listedTraps":       "encoded: ListedTraps",
 	"trapRunning":       "not inherited: nothing is running a trap in a new process",
+	"goroutineJob":      "not inherited: a job that is a process is not one",
 	"signals":           "not inherited: a job's inbox is new, and knows the traps it starts with; its signals come over Control",
 	"params":            "encoded: Name, Positional, Function, Getopts",
 	"options":           "encoded: Options, Invocation",

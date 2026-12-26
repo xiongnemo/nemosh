@@ -204,7 +204,7 @@ func (r Runtime) launchBackgroundSnapshot(worker Runtime, run func(Runtime) line
 	worker.jobScope.outer = nil
 	// A job is addressed by `kill` on its own, so it has an inbox of its own, which knows what
 	// it catches.
-	worker.signals = newSignalInbox()
+	worker.signals, worker.goroutineJob = newSignalInbox(), true
 	traps, listed := r.jobTraps()
 	for name, action := range traps {
 		worker.setTrap(name, action)
@@ -222,7 +222,7 @@ func (r Runtime) launchBackgroundSnapshot(worker Runtime, run func(Runtime) line
 		fmt.Fprintf(r.streams.Stderr, "%s%v\n", r.diagnosticPrefix(), errors.Join(err, worker.fds.closeAll()))
 		return lineResult{status: 1}
 	}
-	record.deliver = worker.signals.offer
+	record.deliver, record.ended = worker.signals.offer, r.signals.childEnded
 	// `$!` for a job that is a goroutine -- NEMOSH_JOBS=goroutine, or a runtime with a
 	// registry of its own -- is a **job specification** and not a process id: there is
 	// no pid to report (a job that is a process reports its own, job_process.go). Naming

@@ -23,9 +23,10 @@ const stillActive = 259
 // call TerminateProcess, with a comment saying plainly that it is not gentle --
 // the target gets no chance to close handles or remove lock files
 // (win32/process.c:900-910). Every signal therefore lands the same way, and that
-// comment is the honest description of what `kill -TERM` means here. The one
-// exception is zero, below, and the stop-and-continue signals never get this far:
-// ParseSignal refuses them.
+// comment is the honest description of what `kill -TERM` means here. The
+// exceptions are zero, below; a signal the target has a trap for, which is a shell
+// of ours and gets it (signal_event_windows.go); and a Message to anything else.
+// The stop-and-continue signals never get this far: ParseSignal refuses them.
 //
 // A pid that is not running is refused rather than reported as killed, which is
 // the GetExitCodeProcess check busybox makes first. Telling a script that a
@@ -64,6 +65,13 @@ func Terminate(pid, signal int) error {
 	}
 	if signal == 0 {
 		return nil
+	}
+	// A shell with a trap for it is handed it instead. KILL is never caught.
+	if signal != 9 && raiseSignalEvent(pid, signal) {
+		return nil
+	}
+	if Message(signal) {
+		return killFailure(pid, ErrNotCaught)
 	}
 	// The exit code busybox leaves behind, so a wrapper reading it sees the same
 	// number under either shell.

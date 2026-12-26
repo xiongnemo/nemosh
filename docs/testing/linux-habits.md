@@ -21,8 +21,8 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 111  |
-| partial | 11   |
+| works   | 112  |
+| partial | 12   |
 | refused | 7    |
 | missing | 13   |
 
@@ -46,6 +46,8 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `pgrep -a`, `-u`, `-n`, `-o`, `-c`, `-d`; `pkill -u -n -o` | works | |
 | `pkill -9 NAME`, `killall -9 NAME`, `killall -q` | works | `killall -q -9`: the signal must come first |
 | `kill -9 PID`, `kill -l`, `kill -s TERM` | works | |
+| `kill PID` of a script with a trap; `trap cleanup TERM INT EXIT`, `trap reload USR1` | works | the trap runs, from any nemosh's `kill`; `taskkill` ends it |
+| `kill -USR1 PID`, `kill -HUP PID` of a server | partial | HUP ends it, as no program on Windows can catch it; USR1, USR2, ALRM and WINCH are refused rather than end it |
 | `du -sh *`, `du -h -d 1`, `du -sch` | works | |
 | `du --max-depth=N`, `--exclude`, `--apparent-size`, `-X FILE` | works | GNU's long options |
 | `df -h`, `df -hT`, `df -T` | works | |

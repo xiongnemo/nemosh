@@ -100,7 +100,7 @@ func (r Runtime) launchProcessJob(node programNode) lineResult {
 		go func() { _ = command.Wait(); _ = handoff.finish(); tree.close(); sender.close() }()
 		return r.jobLaunchFailure(err)
 	}
-	record.pid, record.deliver = command.Process.Pid, sender.send
+	record.pid, record.deliver, record.ended = command.Process.Pid, sender.send, r.signals.childEnded
 	r.vars["!"] = strconv.Itoa(record.pid)
 	r.markVarMutation("!")
 	if r.announcesJobs() {
@@ -200,10 +200,11 @@ func exitCodeSignal(code uint32) int {
 	return 0
 }
 
-// windowsSignals are the signals busybox-w32 names, HUP to TERM and Windows' ABRT, 22.
+// windowsSignals are the signals busybox-w32 names, HUP to TERM and Windows' ABRT, 22, and the
+// three of ours that end what has no trap for them, USR1, USR2 and ALRM.
 func windowsSignals(key uint32) bool {
 	switch key {
-	case 1, 2, 3, 4, 8, 9, 11, 13, 15, 22:
+	case 1, 2, 3, 4, 8, 9, 10, 11, 12, 13, 14, 15, 22:
 		return true
 	}
 	return false
@@ -238,6 +239,7 @@ func (r *Runtime) RunJob(ctx context.Context, data []byte) int {
 	if control != nil {
 		go r.receiveSignals(control, end)
 	}
+	defer r.signals.listen(endedBy(end))()
 	job := *r
 	job.jobTop = true
 	status, _ := job.executePrepared(ctx, program)

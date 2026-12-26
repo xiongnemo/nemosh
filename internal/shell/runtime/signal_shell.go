@@ -37,9 +37,11 @@ func (r Runtime) ReceiveSignals(ctx context.Context, signals <-chan int, final b
 			}
 		}
 	}()
+	quiet := r.signals.listen(endedBy(end))
 	var once sync.Once
 	return ctx, func() {
 		once.Do(func() {
+			quiet()
 			close(done)
 			end(context.Canceled)
 		})

@@ -14,7 +14,7 @@ func TestRuntime_killListsAndTranslates(t *testing.T) {
 		{`kill -l 0 INT 143 130 999 64 SIGKILL; echo "st=$?"`, "EXIT\n2\nTERM\nINT\n103\n64\n9\nst=0\n"},
 		{`kill -l NOPE 2>/dev/null; echo "st=$?"`, "st=1\n"},
 		{`kill -L | head -1; trap -l | head -1`, " 1) HUP\n 1) HUP\n"},
-		{`sleep 5 & p=$!; kill -9999 $p 2>/dev/null; echo "st=$?"; kill -10 $p 2>/dev/null; echo "st=$?"; kill $p; wait $p; echo "w=$?"`, "st=1\nst=1\nw=143\n"},
+		{`sleep 5 & p=$!; kill -9999 $p 2>/dev/null; echo "st=$?"; kill -40 $p 2>/dev/null; echo "st=$?"; kill $p; wait $p; echo "w=$?"`, "st=1\nst=1\nw=143\n"},
 		{`sleep 5 & p=$!; kill -n 9 $p; echo "st=$?"; wait $p; echo "w=$?"`, "st=0\nw=137\n"},
 		{`kill -n 2>/dev/null; echo "st=$?"`, "st=1\n"},
 	}

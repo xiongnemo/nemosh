@@ -24,60 +24,47 @@ import (
 // the signal has a trap or is ignored. When it has neither, offer refuses it, because the
 // default action is the sender's to take.
 
-// signalTraps are the signals a trap can be set for, by number: the ones `kill` sends, less
-// KILL, which nothing can catch. PIPE's trap runs for a write into a pipe too; see pipe_trap.go.
-var signalTrapTable = [...]struct {
-	number int
-	trap   trapName
-}{
-	{1, trapHUP}, {2, trapINT}, {3, trapQUIT}, {4, trapILL}, {8, trapFPE}, {11, trapSEGV}, {13, trapPIPE},
-	{15, trapTERM}, {proc.AbortSignal, trapABRT},
-}
-
-// signalTraps is the trap a signal number runs, if any.
-func signalTraps(number int) (trapName, bool) {
-	for _, row := range signalTrapTable {
-		if row.number == number {
-			return row.trap, true
-		}
-	}
-	return "", false
-}
-
-// signalNumber is the number of the signal a trap name is for, or 0.
-func signalNumber(name trapName) int {
-	for _, row := range signalTrapTable {
-		if row.trap == name {
-			return row.number
-		}
-	}
-	return 0
-}
-
 type signalInbox struct {
-	mu      sync.Mutex
+	mu sync.Mutex
+	// caught is the signals with a trap: true for one that runs something, false for `trap ''`.
 	caught  map[int]bool
 	pending []int
 	waiting atomic.Bool
+	// children and window are whether CHLD's trap and WINCH's run something, asked after every
+	// command.
+	children, window atomic.Bool
+	// interrupt ends the `wait` or `read` in progress; see interrupted.
+	interrupt context.CancelCauseFunc
+	// outside is where the signals other processes send arrive, and exits whether there is an EXIT
+	// trap, which a signal nothing catches is then caught to run; see signal_outside.go.
+	outside *outsideSignals
+	exits   bool
+	// owed is how a trap run inside a builtin ended the script; see runArrived.
+	owed lineResult
+	// size is the console's size when it was last looked at.
+	size windowSize
 }
 
 func newSignalInbox() *signalInbox {
 	return &signalInbox{caught: map[int]bool{}}
 }
 
-// offer holds signal for the next boundary if a trap catches it or an empty one ignores
-// it, and reports whether it did. A nil inbox belongs to a subshell, which a signal is never addressed to.
+// offer holds signal for the next boundary if a trap catches it, and reports whether it was
+// answered: one that an empty trap ignores, or that does nothing by default, is, and needs nothing
+// more. A nil inbox belongs to a subshell, which a signal is never addressed to.
 func (b *signalInbox) offer(signal int) bool {
 	if b == nil {
-		return false
+		return proc.Ignored(signal)
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if !b.caught[signal] {
-		return false
+	runs, caught := b.caught[signal]
+	if !caught {
+		return proc.Ignored(signal)
 	}
-	b.pending = append(b.pending, signal)
-	b.waiting.Store(true)
+	if runs {
+		b.hold(signal)
+	}
 	return true
 }
 
@@ -85,29 +72,55 @@ func (b *signalInbox) offer(signal int) bool {
 // sent it to itself, and the default action is its own to take there. It reports whether
 // there was an inbox to hold it.
 func (b *signalInbox) raise(signal int) bool {
+	if b.offer(signal) {
+		return true
+	}
 	if b == nil {
 		return false
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.pending = append(b.pending, signal)
-	b.waiting.Store(true)
+	b.hold(signal)
 	return true
 }
 
+// hold is under b.mu.
+func (b *signalInbox) hold(signal int) {
+	b.pending = append(b.pending, signal)
+	b.waiting.Store(true)
+	if b.interrupt != nil {
+		b.interrupt(jobSignal(signal))
+	}
+}
+
 // catch records whether name's signal is caught, as `trap` arms or resets it.
-func (b *signalInbox) catch(name trapName, caught bool) {
+func (b *signalInbox) catch(name trapName, action string) {
 	signal := signalNumber(name)
-	if b == nil || signal == 0 {
+	if b == nil || signal == 0 && name != trapExit {
 		return
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if caught {
-		b.caught[signal] = true
-	} else {
-		delete(b.caught, signal)
+	set, runs := action != "-", action != "-" && action != ""
+	switch signal {
+	case 0:
+		b.exits = runs
+	case childSignal:
+		b.children.Store(runs)
+	case windowSignal:
+		b.window.Store(runs)
+		if runs {
+			b.size, _ = consoleWindowSize()
+		}
 	}
+	if signal != 0 {
+		if set {
+			b.caught[signal] = runs
+		} else {
+			delete(b.caught, signal)
+		}
+	}
+	b.catchOutside()
 }
 
 func (b *signalInbox) take() []int {
@@ -135,7 +148,7 @@ func (r Runtime) setTrap(name trapName, action string) {
 	if action != "-" {
 		r.ownSignals()
 	}
-	r.signals.catch(name, action != "-")
+	r.signals.catch(name, action)
 	if name == trapPIPE {
 		r.pipeStage.dispose(dispositionOf(action))
 	}
@@ -151,9 +164,20 @@ func (r Runtime) deliverSignals(ctx context.Context, result lineResult) lineResu
 			return trapped
 		}
 	}
+	if r.signals == nil {
+		return result
+	}
+	if owed := r.signals.owed; owed.control != flowNone {
+		r.signals.owed = lineResult{}
+		return owed
+	}
+	r.signals.noteWindow()
 	for _, signal := range r.signals.take() {
 		name, _ := signalTraps(signal)
 		action, set := r.traps[name]
+		if !set && proc.Ignored(signal) {
+			continue
+		}
 		if !set {
 			// Reset between the send and now, so the default after all.
 			return lineResult{status: 128 + signal, control: flowExit}
