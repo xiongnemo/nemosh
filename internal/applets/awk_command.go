@@ -18,10 +18,19 @@ import (
 // So `"sort" | getline` runs the applet and `"git log -1" | getline` runs git. Until
 // 2026-10-08 the second was refused by name, whatever PATH held.
 //
-// **Shell syntax is refused rather than approximated.** `"echo a; echo b"` needs a shell to
-// mean what it says, and treating it as `echo` with the three arguments `a;`, `echo` and `b`
-// would be a wrong answer wearing the costume of a right one. An unquoted metacharacter is
-// therefore an error; a quoted one is an ordinary character, so `grep '$'` still works.
+// **A command is shell text, as busybox's popen and system make it, and gawk's.** Each hands
+// the string to `sh -c`, and so does this, through the runner: sh is this binary, run as a
+// process, as busybox-w32 runs itself, so it sees only what the shell exported, as a new process
+// does. A command a shell would read as plain words -- nothing in it a shell expands, quotes
+// aside, and an applet or a program its first word -- runs as those words without it, as sh
+// would run them, a process the fewer. Until 2026-12-27 anything else was refused: a `;`, a `|`,
+// a `$`, a redirect, and `system("exit 3")` looked for a program named exit.
+//
+// Where no shell answers -- an applet run outside one, as a test runs it -- shell syntax is
+// refused rather than approximated. `"echo a; echo b"` needs a shell to mean what it says, and
+// treating it as `echo` with the three arguments `a;`, `echo` and `b` would be a wrong answer
+// wearing the costume of a right one. An unquoted metacharacter is therefore an error; a quoted
+// one is an ordinary character, so `grep '$'` still works.
 
 // awkShellMetacharacters are the ones that would need a shell to mean anything.
 const awkShellMetacharacters = ";|&<>$`(){}\n"
@@ -66,36 +75,52 @@ func awkCommandWords(text string) ([]string, error) {
 	return words, nil
 }
 
-// runOutputPipe hands a pipe's applet everything the program wrote to it.
-func (in *awkInterp) runOutputPipe(stream *awkOutput) error {
-	applet, found := commandFor(in.ctx, stream.command[0])
-	if !found {
-		return commandNotFound(stream.command[0])
+// awkShellExpands is what a shell would do something with inside a word, quoted or not, or at
+// its start: a command holding one is the shell's to read.
+const awkShellExpands = "$`\\*?[~#!"
+
+// awkCommand is what runs command, and its arguments: its words, when a shell would read it as
+// plain words and the first names an applet or a program, and otherwise sh with -c and the text.
+func (in *awkInterp) awkCommand(command string) (Applet, []string, error) {
+	words, err := awkCommandWords(command)
+	shell, shellFound := programFor(in.ctx, "sh")
+	plain := err == nil && !strings.ContainsAny(command, awkShellExpands) && !strings.Contains(words[0], "=")
+	if err == nil && (plain || !shellFound) {
+		if applet, found := commandFor(in.ctx, words[0]); found {
+			return applet, words[1:], nil
+		}
 	}
-	// Flushed first so the applet's output lands after whatever the program has already
+	if shellFound {
+		return shell, []string{"-c", command}, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	return nil, nil, commandNotFound(words[0])
+}
+
+// runOutputPipe hands a pipe's command everything the program wrote to it.
+func (in *awkInterp) runOutputPipe(stream *awkOutput) error {
+	// Flushed first so the command's output lands after whatever the program has already
 	// printed, rather than ahead of it in the buffer.
 	if err := in.buffered.Flush(); err != nil {
 		return err
 	}
-	return applet.Run(in.ctx, stream.command[1:], bytes.NewReader(stream.buffer.Bytes()), in.output, in.errors)
+	return stream.command.Run(in.ctx, stream.args, bytes.NewReader(stream.buffer.Bytes()), in.output, in.errors)
 }
 
-// runCommandOutput runs an applet with no input and answers what it wrote, which is what
+// runCommandOutput runs a command with no input and answers what it wrote, which is what
 // `cmd | getline` reads from.
 func (in *awkInterp) runCommandOutput(command string) (*bytes.Buffer, error) {
-	words, err := awkCommandWords(command)
+	applet, args, err := in.awkCommand(command)
 	if err != nil {
 		return nil, err
-	}
-	applet, found := commandFor(in.ctx, words[0])
-	if !found {
-		return nil, commandNotFound(words[0])
 	}
 	var out bytes.Buffer
 	// A command read by `getline` gets no input of its own: awk's own stdin belongs to
 	// the record loop, and handing it over would make `"cat" | getline` eat the records
 	// the program was about to read.
-	if err := applet.Run(in.ctx, words[1:], bytes.NewReader(nil), &out, in.errors); err != nil {
+	if err := applet.Run(in.ctx, args, bytes.NewReader(nil), &out, in.errors); err != nil {
 		if _, carried := StatusCode(err); !carried {
 			return nil, err
 		}
@@ -105,26 +130,22 @@ func (in *awkInterp) runCommandOutput(command string) (*bytes.Buffer, error) {
 	return &out, nil
 }
 
-// builtinSystem runs an applet and answers its exit status.
+// builtinSystem runs a command and answers its exit status.
 func (in *awkInterp) builtinSystem(node awkBuiltinExpr) (awkValue, error) {
 	command, err := in.argText(node, 0)
 	if err != nil {
 		return awkValue{}, err
 	}
-	words, err := awkCommandWords(command)
+	applet, args, err := in.awkCommand(command)
 	if err != nil {
 		return awkValue{}, err
-	}
-	applet, found := commandFor(in.ctx, words[0])
-	if !found {
-		return awkValue{}, commandNotFound(words[0])
 	}
 	// Everything buffered goes out first: a program that prints and then calls `system`
 	// expects the two outputs in the order it wrote them.
 	if err := in.buffered.Flush(); err != nil {
 		return awkValue{}, err
 	}
-	runErr := applet.Run(in.ctx, words[1:], bytes.NewReader(nil), in.output, in.errors)
+	runErr := applet.Run(in.ctx, args, bytes.NewReader(nil), in.output, in.errors)
 	if err := in.buffered.Flush(); err != nil {
 		return awkValue{}, err
 	}

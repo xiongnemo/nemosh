@@ -83,6 +83,10 @@ patch number is the commits since that tag.
   asking for the rest with a `Range` and appending it, and starts over with busybox's
   `restart failed` when the server sends the whole file; `-o FILE` writes wget's messages, and
   its failure, to FILE, as busybox's does.
+- **awk's `system()`, `cmd | getline` and `print | cmd` refused shell syntax.** A `;`, a `|`, a
+  `$` or a redirect in the command was an error, and `system("exit 3")` looked for a program
+  named exit. The command is handed to `sh -c`, as busybox's awk and gawk hand it, sh being this
+  binary run as a process; a command of plain words still runs without it.
 - **`ftpget -c` was taken and did nothing, and a LOCAL of `-` was a file named `-`.** `-c`
   continues a local file with REST, as busybox's does, and `-` is standard output for `ftpget`
   and standard input for `ftpput`.

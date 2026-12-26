@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 96   |
+| works   | 97   |
 | partial | 10   |
 | refused | 6    |
 | missing | 13   |
@@ -77,6 +77,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `awk gensub()` | works | busybox's awk has it (c23c5eb7) |
 | `awk BEGINFILE {...}`, `ENDFILE {...}` | refused | by name, as the program is read (d3c84b48) |
 | `awk strftime()`, `systime()`, `mktime()`, `and()`, `lshift()` | works | busybox's awk has them; gawk's UTC flag too |
+| `awk '{ system("mv " $1 " " $2) }'`, `"cmd | sort" | getline`, `print | "sort -u > out"` | works | through `sh -c`, as busybox's and gawk's; until 2026-12-27 shell syntax was refused |
 | `awk asort()` | refused | `call to undefined function`; gawk's alone |
 | `awk PROCINFO["sorted_in"]` | partial | an ordinary array; orders nothing |
 | `awk -i inplace`, `awk --version`; `gawk` | refused | `gawk` missing |

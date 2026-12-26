@@ -2710,17 +2710,18 @@ would let `substr` cut a UTF-8 sequence in half and emit invalid output.
 `toupper`/`tolower` and `printf "%c"` follow the same rule, so `printf "%c", 233`
 writes `é` rather than the lone byte `0xE9`.
 
-**A command is an applet of this shell, or else a program on PATH.** `system()`,
-`print | cmd` and `cmd | getline` look their command up in the applet registry, and
-then on PATH, the program launched by the shell as a command is, since
-`internal/applets` never spawns an OS process itself -- the boundary
-`docs/design/windows-execution-model.md` sets. So `"sort" | getline` runs the applet,
-and `system("git status")` runs git, which was refused by name until 2026-10-08.
-Shell syntax inside such a command is **refused rather than approximated**: an
-unquoted `;`, `|`, `&`, `<`, `>`, `$` or backtick is an error, since treating
-`echo a; echo b` as `echo` with three arguments would be a wrong answer wearing
-the costume of a right one. A quoted metacharacter is an ordinary character, so
-`grep '$'` still works.
+**A command is shell text, run by `sh -c`, as busybox's popen and system run it.**
+`system()`, `print | cmd` and `cmd | getline` hand their command to sh, which is this
+binary run as a process, as busybox-w32 runs itself, so it sees what the shell exported
+and not its other variables, as both references' `sh -c` does: `system("echo a; echo
+b")`, `"sort | head -2"`, `system("exit 3")` answering 3, and a command not found
+answering 127. The launch is the shell's, since `internal/applets` never spawns an OS
+process itself -- the boundary `docs/design/windows-execution-model.md` sets. A command
+a shell would read as plain words, nothing in it that sh expands, and its first word an
+applet or a program on PATH, runs as those words without sh, a process the fewer, as
+sh would run them; so `"sort" | getline` runs the applet, and `system("git status")`
+runs git, which was refused by name until 2026-10-08. Until 2026-12-27 shell syntax
+was refused: an unquoted `;`, `|`, `&`, `<`, `>`, `$` or backtick was an error.
 
 **A pipe collects and runs at close.** `print | "sort"` hands its applet
 everything written to it when `close()` is called or the program ends, rather than

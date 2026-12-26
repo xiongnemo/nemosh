@@ -87,8 +87,9 @@ getline` all go that way, so `xargs git add` and `"git log -1" | getline` run gi
 That was a refusal until 2026-10-08 (e6bdf090): the name was looked up in the registry
 alone and anything else was `not found`, whatever PATH held. The boundary held either way --
 what changed is that the applet now asks the one launcher there is instead of having none.
-What awk still refuses is shell syntax in a command, `"a; b"` or `"x | y"`, which would
-need a shell to mean what it says.
+Shell syntax in an awk command, `"a; b"` or `"x | y"`, was refused until 2026-12-27; it is now
+handed to `sh` through the same runner, which runs this binary as sh, as busybox's popen and
+system hand it to `sh -c` and busybox-w32 runs itself.
 
 This was true long before it was written down, which is how it nearly got crossed: the
 obvious way to give `awk` a `system()` is an `exec.Command` in the applet, and it would

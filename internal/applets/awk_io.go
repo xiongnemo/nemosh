@@ -26,10 +26,11 @@ import (
 type awkOutput struct {
 	writer io.Writer
 	file   io.WriteCloser
-	// buffer and command are set for a pipe: what has been written, and the applet that
-	// will be given it.
+	// buffer, command and args are set for a pipe: what has been written, and what will be
+	// given it (awkCommand).
 	buffer  *bytes.Buffer
-	command []string
+	command Applet
+	args    []string
 }
 
 // resolveOutput answers the writer for a redirect, opening it on first use.
@@ -58,12 +59,12 @@ func (in *awkInterp) openOutput(name, operator string) (*awkOutput, error) {
 		return &awkOutput{writer: in.errors}, nil
 	}
 	if operator == "|" {
-		command, err := awkCommandWords(name)
+		command, args, err := in.awkCommand(name)
 		if err != nil {
 			return nil, err
 		}
 		buffer := &bytes.Buffer{}
-		return &awkOutput{writer: buffer, buffer: buffer, command: command}, nil
+		return &awkOutput{writer: buffer, buffer: buffer, command: command, args: args}, nil
 	}
 	flags := os.O_WRONLY | os.O_CREATE | os.O_TRUNC
 	if operator == ">>" {
