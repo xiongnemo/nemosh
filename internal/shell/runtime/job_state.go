@@ -20,22 +20,23 @@ type jobState struct {
 	Line          int
 	Functions     string
 	FunctionFiles map[string]string
-	// Traced is the functions with the trace attribute; see declare_trace.go.
-	Traced      []string
-	Vars        map[string]string
-	Indexed     map[string]jobIndexedArray
-	Associative map[string]jobAssociativeArray
-	Attributes  map[string]jobAttributes
-	Readonly    []string
-	Aliases     map[string]string
-	Options     map[string]bool
-	Invocation  string
-	Name        string
-	Positional  []string
-	Function    string
-	Frames      []jobFrame
-	ScriptFile  string
-	Traps       map[string]string
+	// Traced is the functions with the trace attribute; see declare_trace.go. Exported is
+	// those `export -f` passes on; see export_function.go.
+	Traced, Exported []string
+	Vars             map[string]string
+	Indexed          map[string]jobIndexedArray
+	Associative      map[string]jobAssociativeArray
+	Attributes       map[string]jobAttributes
+	Readonly         []string
+	Aliases          map[string]string
+	Options          map[string]bool
+	Invocation       string
+	Name             string
+	Positional       []string
+	Function         string
+	Frames           []jobFrame
+	ScriptFile       string
+	Traps            map[string]string
 	// ListedTraps are the shell's traps the job lists without running them; see jobTraps.
 	ListedTraps map[string]string
 	Umask       uint16
@@ -114,6 +115,9 @@ func (r Runtime) captureJobState(program programNode) jobState {
 		definition := r.functions[functionName{value: name}]
 		functions.WriteString(printFunction(definition))
 		state.FunctionFiles[name] = definition.file
+		if definition.exported {
+			state.Exported = append(state.Exported, name)
+		}
 	}
 	state.Functions, state.Traced = functions.String(), r.tracedFunctionNames()
 	for _, name := range r.arrays.indexedNames() {
@@ -165,6 +169,9 @@ func (r *Runtime) restoreJobState(ctx context.Context, state jobState) (Script, 
 		}
 	}
 	r.traceFunctions(state.Traced, true)
+	for _, name := range state.Exported {
+		r.exportFunction(name, true)
+	}
 	for name, value := range state.Vars {
 		r.vars[name] = value
 	}

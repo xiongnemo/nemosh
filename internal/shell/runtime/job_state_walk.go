@@ -9,6 +9,7 @@ func jobStateWalk(c *jobCodec, s *jobState) {
 	c.string(&s.Functions)
 	c.stringMap(&s.FunctionFiles)
 	c.strings(&s.Traced)
+	c.strings(&s.Exported)
 	c.stringMap(&s.Vars)
 	codecMap(c, &s.Indexed, func(c *jobCodec, array *jobIndexedArray) {
 		c.strings(&array.Values)

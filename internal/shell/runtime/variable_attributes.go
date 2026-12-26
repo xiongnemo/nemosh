@@ -162,9 +162,12 @@ func (r Runtime) declareFunctionNames(names []string) int {
 		}
 		sort.Strings(defined)
 		for _, name := range defined {
-			flags := "f"
-			if r.functions[functionName{value: name}].traced {
-				flags = "ft"
+			flags, definition := "f", r.functions[functionName{value: name}]
+			if definition.traced {
+				flags += "t"
+			}
+			if definition.exported {
+				flags += "x"
 			}
 			fmt.Fprintf(r.streams.Stdout, "declare -%s %s\n", flags, name)
 		}

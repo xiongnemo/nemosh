@@ -24,10 +24,11 @@ func (r Runtime) traceFunctions(names []string, traced bool) int {
 }
 
 // keepTrace is a definition replacing another of the same name, which keeps its trace
-// attribute.
+// attribute, and its export (export_function.go), as bash keeps both.
 func (r Runtime) keepTrace(definition functionDefinition) functionDefinition {
-	if old, found := r.functions[definition.name]; found && old.traced {
-		definition.traced = true
+	if old, found := r.functions[definition.name]; found {
+		definition.traced = definition.traced || old.traced
+		definition.exported = definition.exported || old.exported
 	}
 	return definition
 }

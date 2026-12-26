@@ -217,7 +217,9 @@ func (r Runtime) WorkingDirectory() string {
 	}
 	return r.paths.workingDirectory()
 }
-func (r Runtime) Environ() []string { return r.withoutArrays(r.withOptionLists(r.env.Environ())) }
+func (r Runtime) Environ() []string {
+	return r.withExportedFunctions(r.withoutArrays(r.withOptionLists(r.env.Environ())))
+}
 func (r Runtime) LookupEnv(name string) (string, bool) {
 	if r.isArrayName(name) {
 		return "", false

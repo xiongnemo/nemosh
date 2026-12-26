@@ -33,6 +33,8 @@ func (r Runtime) EnterBashMode() {
 	// bash's unset takes a caller's local away; see dynamic_unset.go.
 	r.options.localVarUnset = false
 	r.setBashStartupVariables()
+	// The functions a bash passed on with `export -f`; see export_function.go.
+	r.importFunctions()
 }
 
 // setBashStartupVariables sets what bash's start sets and busybox's does not: PPID an integer and

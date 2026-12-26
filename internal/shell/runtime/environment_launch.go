@@ -38,7 +38,7 @@ func launchPathVariables(key string) bool {
 
 // childEnvironment is what a launched program receives.
 func (r Runtime) childEnvironment() []string {
-	return r.withDriveDirectories(r.withNativePaths(r.withoutArrays(r.withOptionLists(r.env.childEnviron()))))
+	return r.withDriveDirectories(r.withNativePaths(r.withExportedFunctions(r.withoutArrays(r.withOptionLists(r.env.childEnviron())))))
 }
 
 // withDriveDirectories is items with where each drive was left in front, as Windows's `=D:`

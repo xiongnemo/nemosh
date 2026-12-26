@@ -31,6 +31,14 @@ func (r Runtime) declareBuiltin(ctx context.Context, args []string) int {
 	if options.functionBodies && (options.trace || strings.ContainsRune(options.removed, 't')) {
 		return r.traceFunctions(names, options.trace)
 	}
+	// `declare -fx f` exports f as `export -f` does, and `declare -f +x f` takes it back.
+	if options.functionBodies && len(names) > 0 && (options.export || strings.ContainsRune(options.removed, 'x')) {
+		status := 0
+		for _, name := range names {
+			status = max(status, r.exportFunction(name, options.export))
+		}
+		return status
+	}
 	if options.functionBodies {
 		return r.declareFunctionBodies(names)
 	}

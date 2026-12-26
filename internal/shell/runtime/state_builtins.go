@@ -27,12 +27,16 @@ func (r Runtime) export(args []string) int {
 	// No operands, or -p, lists what is exported. POSIX specifies the -p form;
 	// busybox lists for both, and a shell that prints nothing leaves a user no
 	// way to see the environment at all (nemosh issue #10).
-	unexport, arrays, args, status, done := r.exportOptions(args)
+	flags, args, status, done := r.exportOptions(args)
 	if done {
 		return status
 	}
-	if len(args) == 0 && arrays != 0 {
-		return r.listExportedArrays(arrays)
+	unexport := flags.unexport
+	if flags.functions {
+		return r.exportFunctions(args, unexport)
+	}
+	if len(args) == 0 && flags.arrays != 0 {
+		return r.listExportedArrays(flags.arrays)
 	}
 	if len(args) == 0 {
 		return r.listExported()

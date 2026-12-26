@@ -35,6 +35,11 @@ patch number is the commits since that tag.
   `> [!NOTE]` is a quote titled Note, its bar in the colour GitHub gives a note.
   Colour is for a terminal, as ls's is, and `-C` keeps it into a pipe, for
   `mdcat -C f | less -R`; more than a screenful at a terminal is paged by less, in colour.
+- **`export -f` in bash mode**, so `export -f fn; xargs bash -c fn` and GNU parallel find the
+  function: it is passed on as bash passes one, `BASH_FUNC_fn%%=() { ... }`, which Git's bash
+  reads as well as nemosh, and a shell in bash mode takes such a function when it starts,
+  refusing one with anything after it, shellshock's shape. `declare -fx` exports too. As
+  nemosh or sh, -f stays busybox's illegal option, which ends the script.
 
 ### Fixed
 
