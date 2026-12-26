@@ -208,9 +208,12 @@ func TestOptionsAreOfferedWithTheirDashes(t *testing.T) {
 	got := capability.Options("ls")
 
 	// Then
-	want := []string{"-a", "-A", "-l", "-h", "-C", "-1", "-x", "-t", "-S", "-r", "-R", "-d", "-F", "-p", "-g",
+	want := []string{"-a", "-A", "-l", "-h", "-C", "-1", "-x", "-t", "-S", "-U", "-r", "-R", "-d", "-F", "-p", "-g",
 		"-n", "-i", "-s", "-Q", "-q", "-c", "-u", "-X", "-v", "-L", "-H", "-k", "-w", "-T",
-		"--color", "--full-time", "--group-directories-first", "--time-style"}
+		"--color", "--full-time", "--group-directories-first", "--time-style", "--sort", "--time", "--all",
+		"--almost-all", "--reverse", "--human-readable", "--recursive", "--directory", "--classify", "--inode",
+		"--size", "--numeric-uid-gid", "--dereference", "--dereference-command-line", "--quote-name",
+		"--hide-control-chars"}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("Options(ls) = %v, want %v", got, want)
 	}

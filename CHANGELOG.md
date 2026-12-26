@@ -83,6 +83,10 @@ patch number is the commits since that tag.
   asking for the rest with a `Range` and appending it, and starts over with busybox's
   `restart failed` when the server sends the whole file; `-o FILE` writes wget's messages, and
   its failure, to FILE, as busybox's does.
+- **`ls --sort=WORD`, `ls --time=WORD`, `ls -U` and `stat --printf` were unknown options.** They
+  are GNU's, which busybox's have not, with the long names of the letters ls and stat have:
+  `ls --sort=size` is `-S`, `--time=ctime` is `-c`, and `stat --printf` is `-c` with its escapes
+  read and no newline after.
 - **`find -newermt DATE`, `-newerXY`, `-anewer`, `-cnewer` and `-ls` were unrecognized.** They are
   GNU's, which busybox's find has not: `-newermt` reads its date as `date -d` does, and `-ls`
   writes each entry as `ls -dils` would, in GNU's columns.

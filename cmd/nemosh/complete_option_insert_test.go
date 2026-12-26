@@ -20,7 +20,7 @@ func TestComplete_insertsAnOptionAsItself(t *testing.T) {
 		typed string
 		want  string
 	}{
-		{name: "a long option", typed: "ls --c", want: "ls --color "},
+		{name: "a long option", typed: "ls --col", want: "ls --color "},
 		{name: "a short option", typed: "ls -a", want: "ls -a "},
 		{name: "for another applet", typed: "grep --c", want: "grep --color "},
 		{name: "one that needs no completing", typed: "rm -r", want: "rm -r "},

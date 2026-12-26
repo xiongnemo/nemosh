@@ -18,10 +18,15 @@ import (
 // mode made up from the attributes. So they are printed as it prints them.
 func newStatApplet() Applet {
 	return simpleApplet{name: "stat", runContext: func(ctx context.Context, args []string, _ io.Reader, stdout, stderr io.Writer) error {
-		options, paths, err := parseAppletOptions(ctx, args, "tLf", "c")
+		words, printf, err := statLongOptions(args)
 		if err != nil {
 			return err
 		}
+		options, paths, err := parseAppletOptions(ctx, words, "tLf", "c")
+		if err != nil {
+			return err
+		}
+		style := statStyle{printf: printf, warnings: stderr}
 		if len(paths) == 0 {
 			return missingOperand()
 		}
@@ -32,7 +37,7 @@ func newStatApplet() Applet {
 				return err
 			}
 			var out strings.Builder
-			if err := statOne(&out, view, path, options); err != nil {
+			if err := statOne(&out, view, path, options, style); err != nil {
 				fmt.Fprintf(stderr, "stat: %v\n", err)
 				failed = true
 				continue
@@ -50,8 +55,12 @@ func newStatApplet() Applet {
 
 // statOne is busybox's do_stat, or do_statfs with -f: the FILE in its format, or the default
 // one when -c gave none.
-func statOne(out *strings.Builder, view ProcessView, path string, options appletOptions) error {
+func statOne(out *strings.Builder, view ProcessView, path string, options appletOptions, style statStyle) error {
 	format, custom := options.value('c'), options.has('c')
+	if !custom {
+		// The default layouts are -c's, whatever --printf was.
+		style.printf = false
+	}
 	if options.has('f') {
 		record, err := statFilesystemOf(view, path)
 		if err != nil {
@@ -60,7 +69,7 @@ func statOne(out *strings.Builder, view ProcessView, path string, options applet
 		if !custom {
 			format = statfsFormat(options.has('t'))
 		}
-		statPrint(out, format, func(spec cSpec, verb byte) string { return record.conversion(spec, verb, path) })
+		statPrint(out, format, style, func(spec cSpec, verb byte) string { return record.conversion(spec, verb, path) })
 		return nil
 	}
 	record, err := statOperand(view, path, options.has('L'))
@@ -70,23 +79,26 @@ func statOne(out *strings.Builder, view ProcessView, path string, options applet
 	if !custom {
 		format = record.defaultFormat(options.has('t'))
 	}
-	statPrint(out, format, func(spec cSpec, verb byte) string { return record.conversion(spec, verb, path) })
+	statPrint(out, format, style, func(spec cSpec, verb byte) string { return record.conversion(spec, verb, path) })
 	return nil
 }
 
 // statPrint is busybox's print_it (coreutils/stat.c:410-464): the format with each % and the
 // flags, width and precision after it put to the conversion its letter names, and a newline at
 // the end. %% is a %, whatever stands between; a % that ends the format is printed as it is,
-// and then no newline is.
-func statPrint(out *strings.Builder, format string, convert func(cSpec, byte) string) {
+// and then no newline is. Under --printf the text between is read for escapes, and no newline
+// ends it.
+func statPrint(out *strings.Builder, format string, style statStyle, convert func(cSpec, byte) string) {
 	for {
 		at := strings.IndexByte(format, '%')
 		if at < 0 {
-			out.WriteString(format)
-			out.WriteByte('\n')
+			style.literal(out, format)
+			if !style.printf {
+				out.WriteByte('\n')
+			}
 			return
 		}
-		out.WriteString(format[:at])
+		style.literal(out, format[:at])
 		end := at + 1
 		for end < len(format) && strings.IndexByte("#-+.I 0123456789", format[end]) >= 0 {
 			end++

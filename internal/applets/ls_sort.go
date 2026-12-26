@@ -12,6 +12,9 @@ import (
 // refused, which made `ls -ltr` -- about as well-worn a command as there is --
 // fail on its options.
 func sortLsEntries(items []lsEntry, options lsOptions) {
+	if options.sortKey == lsSortNone && !options.dirsFirst {
+		return
+	}
 	sort.SliceStable(items, func(i, j int) bool {
 		return lsEntryOrder(items[i], items[j], options) < 0
 	})
@@ -32,6 +35,10 @@ func lsEntryOrder(left, right lsEntry, options lsOptions) int {
 	order := 0
 	if options.dirsFirst {
 		order = boolOrder(right.info.IsDir()) - boolOrder(left.info.IsDir())
+	}
+	if options.sortKey == lsSortNone {
+		// Directories first, and the directory's order otherwise, which the stable sort keeps.
+		return order
 	}
 	if order == 0 {
 		switch {

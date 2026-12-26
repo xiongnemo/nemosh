@@ -15,6 +15,8 @@ const (
 	lsSortByName lsSortKey = iota
 	lsSortByTime
 	lsSortBySize
+	// lsSortNone is GNU's -U and --sort=none: the order the directory gives.
+	lsSortNone
 )
 
 // lsTimeKey is which of a file's times -l shows and -t orders by: -c the change time, which on
@@ -164,6 +166,9 @@ func (o *lsOptions) word(args []string, index int) (int, error) {
 			o.timeStyle = style
 			return used, err
 		}
+		if used, known, err := o.gnuLongOption(args, index, name, value, present); known {
+			return used, err
+		}
 		return 0, unknownLongOption(arg)
 	}
 	for position := 1; position < len(arg); position++ {
@@ -217,6 +222,9 @@ func (o *lsOptions) letter(letter byte) error {
 		o.sortKey = lsSortByTime
 	case 'S':
 		o.sortKey = lsSortBySize
+	case 'U':
+		// GNU's, --sort=none, which busybox's has not.
+		o.sortKey, o.version, o.extension = lsSortNone, false, false
 	case 'v':
 		o.version = true
 	case 'X':

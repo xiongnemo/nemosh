@@ -59,7 +59,7 @@ var commands = []Command{
 	{Name: "id", Short: "ugGnr", Operand: AnyPath},
 	{Name: "install", Short: "cvbDdpsgmot", ValueShort: "gmot", Long: []string{"verbose", "directory", "preserve-timestamps", "strip", "group", "mode", "owner", "target-directory"}, ValueLong: []string{"group", "mode", "owner", "target-directory"}, Operand: AnyPath},
 	{Name: "ln", Short: "sfnbSvT", ValueShort: "S", Operand: AnyPath},
-	{Name: "ls", Short: "aAlhC1xtSrRdFpgnisQqcuXvLHkwT", ValueShort: "wT", Long: []string{"color", "full-time", "group-directories-first", "time-style"}, ValueLong: []string{"time-style"}, Operand: AnyPath},
+	{Name: "ls", Short: "aAlhC1xtSUrRdFpgnisQqcuXvLHkwT", ValueShort: "wT", Long: []string{"color", "full-time", "group-directories-first", "time-style", "sort", "time", "all", "almost-all", "reverse", "human-readable", "recursive", "directory", "classify", "inode", "size", "numeric-uid-gid", "dereference", "dereference-command-line", "quote-name", "hide-control-chars"}, ValueLong: []string{"time-style", "sort", "time"}, Operand: AnyPath},
 	{Name: "mkdir", Short: "mpv", ValueShort: "m", Long: []string{"mode", "parents", "verbose"}, ValueLong: []string{"mode"}, Operand: Directory},
 	{Name: "mktemp", Short: "dqu", Operand: AnyPath},
 	{Name: "mv", Short: "finTtvu", ValueShort: "t", Operand: AnyPath},
@@ -175,7 +175,7 @@ var commands = []Command{
 	{Name: "seq", Short: "ws", ValueShort: "s", Operand: AnyPath},
 	{Name: "sleep", Operand: AnyPath},
 	{Name: "sort", Short: "nghMVucszbrdfimRSTokt", ValueShort: "STokt", Operand: AnyPath},
-	{Name: "stat", Short: "tLfc", ValueShort: "c", Operand: AnyPath},
+	{Name: "stat", Short: "tLfc", ValueShort: "c", Long: []string{"format", "printf", "terse", "dereference", "file-system"}, ValueLong: []string{"format", "printf"}, Operand: AnyPath},
 	{Name: "split", Short: "lba", ValueShort: "lba", Operand: AnyPath},
 	// su's operand is a user name rather than a path, and the only name it takes
 	// is `root`. AnyPath anyway: completion offering a file there is harmless,
