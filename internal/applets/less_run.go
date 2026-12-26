@@ -16,14 +16,28 @@ func runLess(ctx context.Context, screen tcell.Screen, files []*lessFile, start 
 	pager := &lessPager{ctx: ctx, files: files, start: start, settings: settings, screen: screen}
 	// The readers stop when the pager does, whether or not their input has ended.
 	defer pager.stopFeeds()
+	pager.switchTo(0)
+	feed := pager.feed
+	rows, known := lessTextRows(stdout)
+	if settings.quitIfOne && known {
+		// -F with the terminal's size known: a text that fits is written without the screen
+		// being taken at all; see less_gnu.go.
+		if err := feed.waitFor(ctx, rows); err != nil {
+			return err
+		}
+		if pager.pull(); !pager.waiting && len(pager.lines) <= rows {
+			return writeLessPlainly(stdout, pager.lines, settings)
+		}
+	}
+	if settings.keepScreen {
+		defer lessKeepScreen()()
+	}
 	if err := screen.Init(); err != nil {
 		return fmt.Errorf("cannot drive this terminal: %v", err)
 	}
 	defer screen.Fini()
 	pager.width, pager.height = screen.Size()
-	pager.switchTo(0)
-	feed := pager.feed
-	if settings.quitIfOne {
+	if settings.quitIfOne && !known {
 		// -F: a text that fits needs no pager, so it is written out and left, which cannot be
 		// known until a screenful more has arrived or the input has ended. The screen goes
 		// first, so the text lands on a terminal that has been put back.
@@ -62,7 +76,10 @@ func runLess(ctx context.Context, screen tcell.Screen, files []*lessFile, start 
 		}
 		pager.handle(event)
 	}
-	return nil
+	if settings.keepScreen {
+		pager.leaveScreen()
+	}
+	return lessExit(pager)
 }
 
 // pull takes what the feed has read since, and whether it has ended. A read that failed says

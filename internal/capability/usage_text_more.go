@@ -73,7 +73,11 @@ func appletUsageTextMore() map[string]Usage {
 				"F": "quit at once if it all fits on one screen", "h": "list the keys",
 				"M": "accepted; there is one prompt style", "m": "accepted; there is one prompt style",
 				"R": "draw colour sequences as colour, as GNU's does; without it a control character is drawn as its letter, reversed",
-				"~": "accepted; the tildes past the end are always drawn"},
+				"~": "accepted; the tildes past the end are always drawn",
+				"X": "leave the last screen on the terminal when less quits, as GNU's does",
+				"K": "quit on ^C, while following too, with status 2, as GNU's does",
+				"r": "the same as -R: GNU's sends every control character as it is, which a screen drawn cell by cell cannot",
+				"i": "ignore case when searching, unless the pattern has a capital, as GNU's does"},
 			Notes: []string{
 				"With nowhere to page to it is `cat`, so `less f | head -3` and `less f > out` copy their input through -- which is what makes it safe to write in a script.",
 				"Keys: SPACE f PgDn forward, b PgUp back, j k a line, d u a half screen, g G the ends, / ? to search, n N to repeat, F to follow the end as it grows until ^C, :n :p :x for the next FILE, the one before and the first, q to quit.",
@@ -112,7 +116,8 @@ func appletUsageTextMore() map[string]Usage {
 				"On Windows, turning echo off also leaves line assembly, because the console echoes as part of assembling a line.",
 			}},
 		"cal": {Summary: "Print a calendar.", Operands: "[[MONTH] YEAR]",
-			Options: map[string]string{"m": "start the week on Monday", "y": "print the whole year"},
+			Options: map[string]string{"m": "start the week on Monday", "y": "print the whole year",
+				"3": "print the month before and the month after too, as Debian's cal does", "1": "print one month, which is what cal does anyway; the later of -1 and -3 counts"},
 			Notes: []string{
 				"September 1752 is short: eleven days were dropped for the Gregorian reformation, and every cal since the original prints it that way.",
 				"busybox's -j, the day-of-year form, is not here: its own source records that `cal -j 1752` is wrong.",

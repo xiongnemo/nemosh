@@ -96,6 +96,13 @@ patch number is the commits since that tag.
   one, across files. timeout's `--preserve-status` answers 128 and the signal once the time is
   up, `-v` says on stderr which signal was sent, and `--signal`, `--kill-after` and
   `--foreground` are taken, the last describing what timeout here does anyway.
+- **`sleep infinity`, `cal -3` and `less -X` were refused.** `sleep infinity` sleeps until it
+  is stopped, as busybox's does for any first operand beginning with inf. `cal -3` shows the
+  month before and after, as Debian's cal does, laid out as `-y` lays its rows. less takes GNU's
+  `-X`, which leaves the last screen on the terminal when it quits, and so git's `LESS=FRX`
+  does too, `-K`, which quits on ^C with status 2, `-r` for `-R`, and `-i`, which ignores
+  case unless the pattern has a capital. `less -F` with a text that fits writes it without
+  taking the screen at all, where it entered and left the alternate screen first.
 - **`ls --sort=WORD`, `ls --time=WORD`, `ls -U` and `stat --printf` were unknown options.** They
   are GNU's, which busybox's have not, with the long names of the letters ls and stat have:
   `ls --sort=size` is `-S`, `--time=ctime` is `-c`, and `stat --printf` is `-c` with its escapes

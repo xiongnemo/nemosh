@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 105  |
+| works   | 107  |
 | partial | 10   |
 | refused | 6    |
 | missing | 13   |
@@ -91,6 +91,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `diff -y`, `diff --color`, `diff --brief` and GNU's other long names | works | GNU's layout and colours, byte for byte |
 | `less -N`, `less -S` | works | |
 | `less -R` | works | colour drawn, as GNU's; busybox's strips it |
+| `less -X`, `less -FRX`, `less -K`, `less -i` | works | GNU's; the last screen left on the terminal; until 2026-12-27 unknown options |
 | `less +F`, `+G`, `+/pattern`, `+120`; `F` | works | a FILE followed as it grows |
 | `less a b` | works | one at a time, `:n` `:p` `:x` |
 | `chmod +x`, `-R 755`; `stat -c '%a %n'` | works | on Windows only write has an effect |
@@ -104,6 +105,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `time`, `timeout 5`, `timeout -s KILL`, `sleep 1m`, `seq -w`, `yes`, `tee -a` | works | |
 | `seq -f '%03g' 10`, `seq -f 'file%g.txt' 3`, `seq --separator=, 5` | works | GNU's, which busybox's lacks; until 2026-12-27 an unknown option |
 | `timeout --preserve-status 5 cmd`, `timeout -v 5 cmd`, `timeout --signal=INT 5 cmd` | works | GNU's, which busybox's lacks; until 2026-12-27 unknown options |
+| `sleep infinity`, `cal -3` | works | until 2026-12-27 an invalid number and an unknown option |
 | `md5sum -c`, `sha256sum`, `base64 -d`, `xxd -r`, `od -c`, `strings -n 8` | works | |
 | `wget -qO- URL` | works | |
 | `wget -c`, `wget -o log` | works | the rest asked for with a `Range`, as busybox's; until 2026-12-27 accepted and ignored |

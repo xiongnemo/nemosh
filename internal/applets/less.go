@@ -32,14 +32,18 @@ type lessOptions struct {
 	quitIfOne  bool
 	// raw is -R, which draws colour sequences as colour, as GNU's does; see less_colour.go.
 	raw bool
+	// keepScreen is GNU's -X, quitOnInterrupt its -K and smartCase its -i; see less_gnu.go.
+	keepScreen      bool
+	quitOnInterrupt bool
+	smartCase       bool
 }
 
 func newLessApplet() Applet {
 	return simpleApplet{name: "less", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
-		// The options busybox takes. `-M`, `-m` and `-~` are accepted and change nothing:
-		// the first two pick between two prompt styles this has one of, and the last
-		// describes drawing this does not do differently.
-		options, operands, err := parseAppletOptions(ctx, args, "EFIMmNSRh~", "")
+		// The options busybox takes, and GNU's -X, -K, -r and -i. `-M`, `-m` and `-~` are
+		// accepted and change nothing: the first two pick between two prompt styles this has
+		// one of, and the last describes drawing this does not do differently.
+		options, operands, err := parseAppletOptions(ctx, args, "EFIMmNSRh~XKri", "")
 		if err != nil {
 			return err
 		}
@@ -66,7 +70,11 @@ func newLessApplet() Applet {
 			ignoreCase: options.has('I'),
 			quitAtEOF:  options.has('E'),
 			quitIfOne:  options.has('F'),
-			raw:        options.has('R'),
+			raw:        options.has('R') || options.has('r'),
+
+			keepScreen:      options.has('X'),
+			quitOnInterrupt: options.has('K'),
+			smartCase:       options.has('i'),
 		}
 		var screen tcell.Screen
 		if lessCanPage(stdout) {
@@ -86,9 +94,9 @@ func newLessApplet() Applet {
 
 // lessFromEnvironment adds the options $LESS holds to settings, read as GNU's less reads the
 // variable: before the command line's, each word with its dash or without, so git's LESS=FRX is
-// -F and -R. A letter this less has no use for -- git's X, which keeps the screen -- is passed
-// over rather than refused, since the variable was as likely written for another less, and an
-// option that takes a value takes the rest of its word, so `-P?fRead%f` turns nothing on.
+// -F, -R and -X. A letter this less has no use for is passed over rather than refused, since the
+// variable was as likely written for another less, and an option that takes a value takes the
+// rest of its word, so `-P?fRead%f` turns nothing on.
 // GNU's long options and its -+ resets are passed over too.
 //
 // Read only to page, as GNU's is: with nowhere to page to less is cat, and `less file | head`
@@ -113,8 +121,14 @@ func lessFromEnvironment(settings lessOptions, value string) lessOptions {
 				settings.quitAtEOF = true
 			case 'F':
 				settings.quitIfOne = true
-			case 'R':
+			case 'R', 'r':
 				settings.raw = true
+			case 'X':
+				settings.keepScreen = true
+			case 'K':
+				settings.quitOnInterrupt = true
+			case 'i':
+				settings.smartCase = true
 			}
 		}
 	}

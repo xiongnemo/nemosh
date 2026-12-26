@@ -45,6 +45,8 @@ type lessPager struct {
 	start     lessStart
 	following bool
 	colon     bool
+	// interrupted is -K's ^C, which leaves with status 2; see less_gnu.go.
+	interrupted bool
 }
 
 // textRows is how many rows hold text: everything but the prompt at the bottom.
@@ -150,6 +152,9 @@ func (p *lessPager) handle(event tcell.Event) {
 	case *lessWake:
 		// More has arrived, which the loop takes before it draws.
 	case *tcell.EventKey:
+		if p.interruptQuits(typed) {
+			return
+		}
 		if p.searching != 0 {
 			p.typeSearch(typed)
 			return

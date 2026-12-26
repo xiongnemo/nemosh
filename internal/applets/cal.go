@@ -53,7 +53,8 @@ var (
 
 func newCalApplet() Applet {
 	return simpleApplet{name: "cal", runContext: func(ctx context.Context, args []string, _ io.Reader, stdout, _ io.Writer) error {
-		options, operands, err := parseAppletOptions(ctx, args, "my", "")
+		// -1 and -3 are ncal's, Debian's cal, and the later counts; see cal_three.go.
+		options, operands, err := parseAppletOptions(ctx, args, "my13", "")
 		if err != nil {
 			return err
 		}
@@ -61,12 +62,21 @@ func newCalApplet() Applet {
 		if err != nil {
 			return err
 		}
+		three := options.last("13") == '3'
+		if three {
+			if err := calThreeRequest(operands, month); err != nil {
+				return err
+			}
+		}
 		weekstart := 0
 		if options.has('m') {
 			weekstart = 1
 		}
-		if month == 0 {
+		switch {
+		case month == 0:
 			return writeCalendarYear(stdout, year, weekstart)
+		case three:
+			return writeCalendarThree(stdout, month, year, weekstart)
 		}
 		return writeCalendarMonth(stdout, month, year, weekstart)
 	}}
@@ -270,6 +280,11 @@ func calLeapYear(year int) bool {
 }
 
 func calLeapYearsBefore(year int) int {
+	if year < 0 {
+		// Before year 1, which only -3's December 0 reaches: year 0 was a leap year, so the
+		// count is the floor, -1, where Go's division would round it up to 0.
+		return (year - 3) / 4
+	}
 	centuries, quadCenturies := 0, 0
 	if year > 1700 {
 		centuries = year/100 - 17

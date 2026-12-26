@@ -18,9 +18,11 @@ func TestLessFromEnvironment(t *testing.T) {
 		want  lessOptions
 	}{
 		{"", lessOptions{}},
-		// git's. X, which keeps the screen on exit, is a letter this less has no use for, and a
-		// variable written for another less must not stop this one starting.
-		{"FRX", lessOptions{quitIfOne: true, raw: true}},
+		// git's. X keeps the last screen on exit, as GNU's does.
+		{"FRX", lessOptions{quitIfOne: true, raw: true, keepScreen: true}},
+		// A letter this less has no use for is passed over: a variable written for another
+		// less must not stop this one starting.
+		{"-Q -w R", lessOptions{raw: true}},
 		{"-R -N", lessOptions{raw: true, numbers: true}},
 		{"-NSIE", lessOptions{numbers: true, chop: true, ignoreCase: true, quitAtEOF: true}},
 		// An option that takes a value takes the rest of its word, so the R in this prompt

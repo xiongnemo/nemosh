@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -36,6 +37,12 @@ func (sleepApplet) Run(ctx context.Context, args []string, _ io.Reader, _ io.Wri
 	}
 	if len(operands) == 0 {
 		return writeSleepDiagnostic(stderr, "sleep: missing operand")
+	}
+	if len(operands[0]) >= 3 && strings.EqualFold(operands[0][:3], "inf") {
+		// `sleep infinity`: busybox's sleeps until it is stopped when the first operand begins
+		// with inf in any case, whatever follows (coreutils/sleep.c), so `sleep infx` does too.
+		<-ctx.Done()
+		return ctx.Err()
 	}
 
 	total := time.Duration(0)

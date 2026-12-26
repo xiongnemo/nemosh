@@ -27,7 +27,7 @@ func (p *lessPager) compiledPattern() (*regexp.Regexp, bool) {
 		return nil, false
 	}
 	expression := p.pattern
-	if p.settings.ignoreCase {
+	if lessIgnoresCase(p.settings, p.pattern) {
 		expression = "(?i)" + expression
 	}
 	compiled, err := regexp.Compile(expression)
