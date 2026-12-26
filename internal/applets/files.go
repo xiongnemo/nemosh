@@ -46,6 +46,21 @@ func (r contextReader) LeaseStdinFile(ctx context.Context) (*os.File, func(), bo
 	return leaser.LeaseStdinFile(ctx)
 }
 
+// ProgramFile is the file a program run with this stdin should be given, and whether there is one;
+// see the shell's externalStdin. It is not LeaseStdinFile, which is asked for a console to draw on.
+func (r contextReader) ProgramFile() (*os.File, bool) { return programFile(r.reader) }
+
+func programFile(reader io.Reader) (*os.File, bool) {
+	if file, ok := reader.(*os.File); ok {
+		return file, true
+	}
+	source, ok := reader.(interface{ ProgramFile() (*os.File, bool) })
+	if !ok {
+		return nil, false
+	}
+	return source.ProgramFile()
+}
+
 func readWithContext(ctx context.Context, reader io.Reader, buffer []byte) (int, error) {
 	if contextual, ok := reader.(interface {
 		ReadContext(context.Context, []byte) (int, error)

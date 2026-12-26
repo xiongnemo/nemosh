@@ -102,6 +102,12 @@ func (r Runtime) mapfileWhole(ctx context.Context, name string, options mapfileO
 
 // readMapfileLines gives take each line until the count is met, the stream ends or take is done.
 func readMapfileLines(ctx context.Context, input io.Reader, options mapfileOptions, take func(string) bool) error {
+	// With a count, what comes after the lines counted is left for the next command, as bash leaves it.
+	if options.count > 0 {
+		exact, giveBack := exactReader(input)
+		defer giveBack()
+		input = exact
+	}
 	reader := bufio.NewReader(input)
 	for read := 0; options.count == 0 || read < options.skip+options.count; read++ {
 		if err := ctx.Err(); err != nil {

@@ -40,6 +40,7 @@ func TestStreams_areAskedThroughTheHelpersRatherThanAsserted(t *testing.T) {
 		"LeaseStdinFile":   "the walker for standard input: it is what the others call",
 		"stdoutFile":       "the walker for a writer, and the first hop of it",
 		"leaseTopStdin":    "borrows the console for tcell, and walks to it",
+		"programFile":      "the walker for the stdin a program an applet runs is given",
 		"readWithContext":  "needs the file itself to cancel a read that has already blocked",
 		"openProcessInput": "opens an operand, which really is a file rather than a stream",
 		"operandFile":      "the walker for an operand openProcessInput opened, which really is a file",

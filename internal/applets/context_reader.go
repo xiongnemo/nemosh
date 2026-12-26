@@ -30,6 +30,9 @@ func (r *ContextReader) LeaseStdinFile(ctx context.Context) (*os.File, func(), b
 	return contextReader{ctx: r.Ctx, reader: r.Reader}.LeaseStdinFile(ctx)
 }
 
+// ProgramFile passes the question on, as contextReader's does.
+func (r *ContextReader) ProgramFile() (*os.File, bool) { return programFile(r.Reader) }
+
 // readerFor is stdin as an applet called in ctx should get it: as it is, when it is
 // already a ContextReader for that same context, and wrapped otherwise.
 func readerFor(ctx context.Context, stdin io.Reader) io.Reader {

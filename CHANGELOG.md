@@ -89,6 +89,12 @@ patch number is the commits since that tag.
 
 ### Fixed
 
+- **A loop over a pipeline or a heredoc that runs a program goes round for every line.** `ls | while
+  read f; do git add "$f"; done` ran once: each program was given a copy of its stdin made to the
+  end, whether or not it read any, and the rest was lost to the shell. `cmd | (program; cat)` lost
+  it the same way. The program now has the pipe itself, and a heredoc's text is shared with it, as
+  in busybox-w32 and bash. `mapfile -n` and `select` read their own lines and leave the rest, and
+  `select` ends at the end of its input with status 1, as bash's.
 - **Nothing could be typed at the prompt after Codex**, and Ctrl+C stopped nothing. Codex
   asks Windows Terminal whether win32-input-mode is set, which it is, for ConPTY's own
   reading, and writes `ESC[?9001h` on leaving to put it back; ConPTY takes that as the

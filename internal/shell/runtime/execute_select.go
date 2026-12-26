@@ -52,7 +52,11 @@ func (r Runtime) executeSelect(ctx context.Context, node loopNode, savedStatus i
 		fmt.Fprintf(r.streams.Stderr, "%sselect: %v\n", r.diagnosticPrefix(), err)
 		return lineResult{status: 1}
 	}
-	reader := bufio.NewReader(input)
+	// What the loop's commands read of the same input is after the answer, and what is left when it
+	// ends is the next command's; it read a buffer full ahead of both.
+	exact, giveBack := exactReader(input)
+	defer giveBack()
+	reader := bufio.NewReader(exact)
 	r.traceHead(ctx, loopHead(node), savedStatus)
 
 	status := 0
@@ -76,8 +80,10 @@ func (r Runtime) executeSelect(ctx context.Context, node loopNode, savedStatus i
 		fmt.Fprint(r.streams.Stderr, r.selectPromptText())
 		line, readErr := reader.ReadString('\n')
 		if line == "" && readErr != nil {
-			// End of input ends the loop, which is what Ctrl-D does interactively.
-			return lineResult{status: status}
+			// End of input ends the loop, which is what Ctrl-D does interactively, with the line
+			// ended and status 1, as bash's select ends. It answered the last command's status.
+			fmt.Fprintln(r.streams.Stdout)
+			return lineResult{status: 1}
 		}
 		line = strings.TrimRight(line, "\r\n")
 		if r.assignVar("REPLY", line) != 0 {

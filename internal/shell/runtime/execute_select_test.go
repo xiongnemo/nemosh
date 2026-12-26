@@ -81,7 +81,7 @@ func TestSelect_readsAChoice(t *testing.T) {
 			// End of input ends the loop, which is what Ctrl-D does interactively.
 			name: "end of input ends it", answers: "",
 			script:     "select x in a b; do echo ran; done\necho after\n",
-			wantStdout: "after\n",
+			wantStdout: "\nafter\n",
 			wantStderr: "1) a\n2) b\n#? ",
 		},
 		{
