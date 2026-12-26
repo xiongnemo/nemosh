@@ -28,6 +28,7 @@ func lsTimeStyle(value string) (string, error) {
 // lsTimeText is a long listing's time: --time-style's, then --full-time's, which is busybox's and
 // has no fraction, and otherwise the usual column.
 func lsTimeText(when, now time.Time, options lsOptions) string {
+	when, now = inZone(when, options.zone), inZone(now, options.zone)
 	recent := !when.After(now.Add(lsFutureAllowance)) && !when.Before(now.AddDate(0, lsRecentWindowMonths, 0))
 	switch style := options.timeStyle; {
 	case style == "full-iso":

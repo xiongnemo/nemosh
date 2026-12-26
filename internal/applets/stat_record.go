@@ -13,6 +13,8 @@ type statRecord struct {
 	owner, group           string
 	major, minor           uint32
 	access, modify, change time.Time
+	// zone is the one the times are written in, or nil for Windows'; see zoneOf.
+	zone *time.Location
 	// target is what a link holds.
 	target string
 	// account is the owner's name as ls -l prints it, which on Windows is not busybox stat's
@@ -113,11 +115,11 @@ func (s statRecord) conversion(spec cSpec, verb byte, name string) string {
 func (s statRecord) time(letter byte) time.Time {
 	switch letter {
 	case 'x':
-		return s.access.Local()
+		return inZone(s.access, s.zone)
 	case 'y':
-		return s.modify.Local()
+		return inZone(s.modify, s.zone)
 	}
-	return s.change.Local()
+	return inZone(s.change, s.zone)
 }
 
 // typeName is busybox's file_type (coreutils/stat.c:123-150).

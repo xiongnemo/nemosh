@@ -76,6 +76,7 @@ func statOne(out *strings.Builder, view ProcessView, path string, options applet
 	if err != nil {
 		return cannotStat(path, err)
 	}
+	record.zone = zoneOf(view)
 	if !custom {
 		format = record.defaultFormat(options.has('t'))
 	}

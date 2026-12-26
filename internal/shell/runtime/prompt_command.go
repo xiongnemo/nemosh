@@ -2,7 +2,6 @@ package runtime
 
 import (
 	"context"
-	"time"
 )
 
 // RunPromptCommand is bash's PROMPT_COMMAND, run before a session draws its primary prompt:
@@ -43,7 +42,7 @@ func (r Runtime) CommandPrompt(ctx context.Context, lastStatus int) string {
 	}
 	expanded := r.promptTransform(ctx, value, lastStatus)
 	if r.promptExpansionFailed() {
-		return decodePrompt(value, time.Now(), r.promptFacts(false), false)
+		return decodePrompt(value, r.now(), r.promptFacts(false), false)
 	}
 	return expanded
 }

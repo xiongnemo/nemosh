@@ -36,7 +36,7 @@ func (p *findParser) newerPredicate(operand string) (findNode, error) {
 		return nil, err
 	}
 	if reference == 't' {
-		now := time.Now()
+		now := time.Now().In(zoneOf(p.view))
 		when, err := parseDateInput(name, time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location()), now)
 		if err != nil {
 			return nil, fmt.Errorf("I cannot figure out how to interpret '%s' as a date or time", name)
@@ -97,7 +97,7 @@ func (n findList) eval(c findCandidate, run *findRun) bool {
 		widths := findListWidths
 		run.listWidths = &widths
 	}
-	facts := findFacts{candidate: c, umask: n.umask}
+	facts := findFacts{candidate: c, umask: n.umask, run: run}
 	columns := [6]string{}
 	for index, verb := range []byte("iknugs") {
 		columns[index] = facts.directive(findFormatPart{verb: verb})

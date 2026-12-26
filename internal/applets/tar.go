@@ -109,6 +109,7 @@ func (r tarRequest) openArchiveInput(ctx context.Context, stdin io.Reader) (io.R
 }
 
 func (r tarRequest) list(ctx context.Context, stdin io.Reader, stdout io.Writer) error {
+	r.view = ProcessViewFromContext(ctx)
 	input, release, err := r.openArchiveInput(ctx, stdin)
 	if err != nil {
 		return err
@@ -136,7 +137,7 @@ func (r tarRequest) list(ctx context.Context, stdin io.Reader, stdout io.Writer)
 		// belongs.
 		line := header.Name
 		if r.verbose > 1 {
-			line = tarListing(header)
+			line = tarListing(header, zoneOf(r.view))
 		}
 		if _, err := fmt.Fprintln(stdout, line); err != nil {
 			return err
@@ -213,7 +214,7 @@ func (r tarRequest) extractEntry(reader *tar.Reader, header *tar.Header, root st
 	collisions *archiveCollisions, links *archiveLinks, stdout, stderr io.Writer) error {
 	listed := header.Name
 	if r.verbose > 1 {
-		listed = tarListing(header)
+		listed = tarListing(header, zoneOf(r.view))
 	}
 	if !r.selection.strippedEntry(header) {
 		r.sayExtracted(stdout, stderr, listed)

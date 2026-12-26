@@ -7,6 +7,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/xiongnemo/nemosh/internal/applets"
 )
@@ -122,7 +123,9 @@ func TestDeviceStat_longListingMatchesTheReference(t *testing.T) {
 		t.Fatalf("status %d, stderr %q", status, stderr)
 	}
 	line := strings.TrimSpace(stdout)
-	for _, want := range []string{"crw-rw-rw-", "0,   0", "Jan 01  1970", "/dev/null"} {
+	// The epoch in the zone here, which west of Greenwich is the day before.
+	epoch := time.Unix(0, 0).Format("Jan 02  2006")
+	for _, want := range []string{"crw-rw-rw-", "0,   0", epoch, "/dev/null"} {
 		if !strings.Contains(line, want) {
 			t.Fatalf("ls -l /dev/null = %q, missing %q", line, want)
 		}

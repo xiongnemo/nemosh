@@ -93,7 +93,7 @@ func stampLines(ctx context.Context, stdin io.Reader, stdout io.Writer, format s
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		now := time.Now()
+		now := nowIn(ctx)
 		stamp := ""
 		switch {
 		case incremental:

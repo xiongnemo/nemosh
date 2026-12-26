@@ -41,7 +41,7 @@ func psBSDTime(used time.Duration) string {
 
 // psStart is start, STARTED: the time of day within a day of now, and the month and day before.
 func psStart(created, now time.Time) string {
-	created = created.Local()
+	created = created.In(now.Location())
 	if now.Sub(created) < 24*time.Hour {
 		return created.Format("15:04:05")
 	}
@@ -51,7 +51,7 @@ func psStart(created, now time.Time) string {
 // psStartTime is start_time and stime, the START of `ps aux` and the STIME of `ps -ef`: the time
 // of day on the same day as now, the month and day in the same year, and otherwise the year.
 func psStartTime(created, now time.Time) string {
-	created, now = created.Local(), now.Local()
+	created = created.In(now.Location())
 	switch {
 	case created.Year() != now.Year():
 		return strconv.Itoa(created.Year())
@@ -64,7 +64,7 @@ func psStartTime(created, now time.Time) string {
 // psBSDStart is bsdstart: the time of day within a day of now, and the month and day, blank-padded
 // as ctime pads it, before.
 func psBSDStart(created, now time.Time) string {
-	created = created.Local()
+	created = created.In(now.Location())
 	if now.Sub(created) <= 24*time.Hour {
 		return created.Format("15:04")
 	}
@@ -72,8 +72,8 @@ func psBSDStart(created, now time.Time) string {
 }
 
 // psLongStart is lstart, the whole of ctime's spelling without its newline.
-func psLongStart(created time.Time) string {
-	return created.Local().Format("Mon Jan _2 15:04:05 2006")
+func psLongStart(created, now time.Time) string {
+	return created.In(now.Location()).Format("Mon Jan _2 15:04:05 2006")
 }
 
 // psPercent is a share in tenths of a percent as %cpu and %mem print it: one decimal, until it is

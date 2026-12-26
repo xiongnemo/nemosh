@@ -89,7 +89,7 @@ func (r *treeRun) fields(host string, info os.FileInfo) string {
 		fields.WriteString(treeSize(info.Size(), r.options.human))
 	}
 	if r.options.date {
-		fields.WriteString(" " + treeDate(info.ModTime(), time.Now()))
+		fields.WriteString(" " + treeDate(info.ModTime(), time.Now().In(r.zone)))
 	}
 	return fields.String()
 }
@@ -119,6 +119,7 @@ func treeSize(size int64, human bool) string {
 
 // treeDate is do_date's: the month, the day and the time within six months, the year beyond.
 func treeDate(when, now time.Time) string {
+	when = when.In(now.Location())
 	if when.After(now) || when.Add(6*31*24*time.Hour).Before(now) {
 		return strftimeLike(when, "%b %e  %Y")
 	}

@@ -34,7 +34,7 @@ func printfTimeSpecification(rest string) (string, string, int, bool) {
 	return rest[:index], layout, index + closing + 2, true
 }
 
-func renderPrintfTime(spec, layout, operand string) (string, error) {
+func renderPrintfTime(spec, layout, operand string, zone *time.Location) (string, error) {
 	when := time.Now()
 	var err error
 	if trimmed := strings.TrimSpace(operand); trimmed != "" && trimmed != "-1" && trimmed != "-2" {
@@ -47,6 +47,6 @@ func renderPrintfTime(spec, layout, operand string) (string, error) {
 	if layout == "" {
 		layout = "%X"
 	}
-	rendered, _ := strftime(when, layout, false)
+	rendered, _ := strftime(inZone(when, zone), layout, false)
 	return fmt.Sprintf(spec+"s", rendered), err
 }

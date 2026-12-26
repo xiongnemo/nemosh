@@ -3,7 +3,6 @@ package runtime
 import (
 	"context"
 	"strings"
-	"time"
 )
 
 // SetVariable sets a shell variable from outside the runtime, which is how a
@@ -50,7 +49,7 @@ func (r Runtime) ExpandPromptString(ctx context.Context, text string, lastStatus
 // prints is not decoded again: a C:\new it prints is drawn so, where busybox's order makes a
 // newline of the \n.
 func (r Runtime) Prompt(ctx context.Context, text string, lastStatus int) string {
-	now, facts := time.Now(), r.promptFacts(true)
+	now, facts := r.now(), r.promptFacts(true)
 	if !r.options.promptVars {
 		return decodePrompt(text, now, facts, false)
 	}
@@ -86,9 +85,9 @@ func (r Runtime) promptExpansionFailed() bool {
 // With promptvars off it is decoded alone, as bash's is.
 func (r Runtime) promptTransform(ctx context.Context, value string, savedStatus int) string {
 	if !r.options.promptVars {
-		return decodePrompt(value, time.Now(), r.promptFacts(false), false)
+		return decodePrompt(value, r.now(), r.promptFacts(false), false)
 	}
-	return r.expandPromptText(ctx, decodePrompt(value, time.Now(), r.promptFacts(false), true), savedStatus, false)
+	return r.expandPromptText(ctx, decodePrompt(value, r.now(), r.promptFacts(false), true), savedStatus, false)
 }
 
 // expandPromptText expands text as the inside of double quotes. keepEscapedDollar is busybox's

@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 122  |
+| works   | 124  |
 | partial | 11   |
 | refused | 8    |
 | missing | 13   |
@@ -69,6 +69,8 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `top -o %MEM` | works | an upper-case procps field is the sort; lower-case columns the layout |
 | `top -p PID`, `top -u USER` | works | |
 | `date +%F`, `-u`, `-R`, `-I`, `+%s`, `-d @N` | works | |
+| `TZ=UTC date`, `TZ=Asia/Tokyo date -d "09:00"`, `TZ=America/New_York ls -l`, `export TZ=...` | works | every command that writes a time or reads one, `printf %(...)T` and the prompt too; until 2026-12-27 TZ was not looked at |
+| `date -Is`, `date -Iseconds` | works | `-Is` since 2026-12-27 |
 | `date -d yesterday`, `date -d '2 days ago'`, `touch -d '2 days ago'` | works | GNU's relative items, after busybox's formats |
 | `watch -n 1`, `watch -t` | works | |
 | `watch -d` | works | what changed since the run before in reverse video; busybox's takes it and highlights nothing |

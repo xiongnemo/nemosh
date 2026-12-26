@@ -218,6 +218,6 @@ func (r arRequest) writeListing(member arMember, name string, stdout io.Writer) 
 	// leading `d` or `-` to distinguish.
 	_, err := fmt.Fprintf(stdout, "%s %d/%d %6d %s %s\n",
 		arModeString(member.mode), member.uid, member.gid, member.size,
-		arListingTime(member.mtime), name)
+		arListingTime(member.mtime, zoneOf(r.view)), name)
 	return err
 }

@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // tree, tree(1)'s (Steve Baker's tree.c, list.c and unix.c), which takes the name of Windows'
@@ -76,7 +77,7 @@ func newTreeApplet() Applet {
 		if len(operands) == 0 {
 			operands = []string{"."}
 		}
-		run := &treeRun{options: settings, out: bufio.NewWriter(stdout), umask: processFileModeMask(view)}
+		run := &treeRun{options: settings, out: bufio.NewWriter(stdout), umask: processFileModeMask(view), zone: zoneOf(view)}
 		for _, operand := range operands {
 			run.root(view, operand)
 		}
@@ -95,6 +96,7 @@ type treeRun struct {
 	options     treeOptions
 	out         *bufio.Writer
 	umask       uint32
+	zone        *time.Location
 	dirs, files int
 	failed      bool
 	// levels are tree's dirs[]: for each level, 1 while more entries follow there, 2 at the last.

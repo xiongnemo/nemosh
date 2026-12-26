@@ -12,6 +12,11 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`TZ` is the time zone**, `TZ=Asia/Tokyo date`, `TZ=UTC ls -l`, `export TZ=America/New_York`: a
+  name of the IANA database, with its whole history, or POSIX's `EST5EDT,M3.2.0,M11.1.0`. date,
+  touch, ls, stat, find, ps, tar, cpio, awk, ts, cal, uptime, `printf %(...)T`, the prompt and
+  history write and read times in it, where TZ was not looked at. `date -Is` is taken, and
+  `touch -d '2020-01-01 00:00'` sets no seconds, where it had this moment's.
 - **`cpio -p`** copies a list of names into a directory, `find . | cpio -pdm ../copy`, and `-R`,
   `-L`, `-O` and `-I` are taken. `-m` keeps a directory's time, which a file made in it changed.
 - **`whois` follows the referral** and shows the registry's own answer, or every one on the way with

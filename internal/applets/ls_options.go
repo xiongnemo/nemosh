@@ -3,6 +3,7 @@ package applets
 import (
 	"math"
 	"strings"
+	"time"
 )
 
 // lsSortKey is which column the listing is ordered by. The options are mutually
@@ -90,6 +91,8 @@ type lsOptions struct {
 	follow    lsFollow
 	// umask is the shell's, which the mode column is made up through; see lsModeString.
 	umask uint32
+	// zone is the one times are written in, or nil for Windows'; see zoneOf.
+	zone *time.Location
 }
 
 // lsShowsDotEntries reports whether `.` and `..` belong in the listing. -A asks

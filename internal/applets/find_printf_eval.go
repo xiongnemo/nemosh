@@ -148,15 +148,23 @@ func (f *findFacts) time(letter byte) time.Time {
 	switch {
 	case !ok:
 		if info, err := f.candidate.info(); err == nil {
-			return info.ModTime()
+			return f.run.inZone(info.ModTime())
 		}
 		return time.Time{}
 	case letter == 'a':
-		return record.access.Local()
+		return f.run.inZone(record.access)
 	case letter == 'c':
-		return record.change.Local()
+		return f.run.inZone(record.change)
 	}
-	return record.modify.Local()
+	return f.run.inZone(record.modify)
+}
+
+// inZone is when in the zone find runs in.
+func (run *findRun) inZone(when time.Time) time.Time {
+	if run.zone == nil {
+		run.zone = zoneOf(ProcessViewFromContext(run.ctx))
+	}
+	return when.In(run.zone)
 }
 
 // findTimeDirective is %Tk: @ the seconds since the epoch, S, T, X and + with GNU's ten digits of

@@ -202,9 +202,9 @@ func arModeString(mode int64) string {
 	return modeString(cpioEntry{mode: 0o100000 | mode})[1:]
 }
 
-func arListingTime(mtime int64) string {
+func arListingTime(mtime int64, zone *time.Location) string {
 	if mtime == 0 {
 		return strings.Repeat(" ", len("Jan  2 15:04 2006"))
 	}
-	return time.Unix(mtime, 0).Format("Jan _2 15:04 2006")
+	return time.Unix(mtime, 0).In(zone).Format("Jan _2 15:04 2006")
 }

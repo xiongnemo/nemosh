@@ -143,7 +143,7 @@ func (r Runtime) printHistory(count int) {
 	for index := first; index < len(entries); index++ {
 		when := ""
 		if stamped {
-			when = applets.Strftime(entries[index].when, format)
+			when = applets.Strftime(entries[index].when.In(applets.ZoneOf(r)), format)
 		}
 		fmt.Fprintf(r.streams.Stdout, "%*d  %s%s\n", width, index+1, when, entries[index].line)
 	}

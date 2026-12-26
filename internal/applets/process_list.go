@@ -43,7 +43,7 @@ func newPsApplet() Applet {
 			// on. The same rule pgrep follows.
 			return err
 		}
-		table := psTable{taken: snapshot.Taken, memory: snapshot.Memory.TotalPhysical,
+		table := psTable{taken: snapshot.Taken.In(zoneOf(ProcessViewFromContext(ctx))), memory: snapshot.Memory.TotalPhysical,
 			processes: snapshot.Processes, details: proc.NewDetailCache(), self: processAccountName()}
 		return writePs(ctx, stdout, options, table, options.lineWidth(psTerminalWidth(stdout)))
 	}}

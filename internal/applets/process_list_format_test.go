@@ -444,7 +444,7 @@ func TestPs_timeFormats(t *testing.T) {
 		{"stime last year", psStartTime(time.Date(2025, time.December, 31, 23, 0, 0, 0, time.Local), psTaken), "2025"},
 		{"bsdstart today", psBSDStart(psTaken.Add(-90*time.Minute), psTaken), "13:30"},
 		{"bsdstart over a day ago", psBSDStart(time.Date(2026, time.November, 8, 9, 5, 0, 0, time.Local), psTaken), "Nov  8"},
-		{"lstart", psLongStart(time.Date(2026, time.November, 8, 9, 5, 7, 0, time.Local)), "Sun Nov  8 09:05:07 2026"},
+		{"lstart", psLongStart(time.Date(2026, time.November, 8, 9, 5, 7, 0, time.Local), psTaken), "Sun Nov  8 09:05:07 2026"},
 		{"%cpu of a thousandth", psPercent(1), "0.1"},
 		{"%cpu of more than 99.9", psPercent(1234), "123"},
 	} {

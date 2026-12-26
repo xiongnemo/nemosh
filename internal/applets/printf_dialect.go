@@ -14,15 +14,17 @@ import (
 type printfDialect struct {
 	bash   bool
 	prefix string
+	// ctx is the printf's, whose zone %(FMT)T writes in; it is asked only then.
+	ctx context.Context
 }
 
 func printfDialectOf(ctx context.Context) printfDialect {
 	view, ok := ctx.Value(processViewKey{}).(interface{ BashBuiltinPrefix() (string, bool) })
 	if !ok {
-		return printfDialect{}
+		return printfDialect{ctx: ctx}
 	}
 	prefix, bash := view.BashBuiltinPrefix()
-	return printfDialect{bash: bash, prefix: prefix}
+	return printfDialect{bash: bash, prefix: prefix, ctx: ctx}
 }
 
 // errPrintfRange is an operand too large for its conversion, which bash writes as the largest

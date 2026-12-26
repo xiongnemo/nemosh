@@ -25,6 +25,7 @@ func newLsApplet() Applet {
 		// A terminal shows a `?` for what it cannot, as busybox's ls turns -q on for one.
 		options.printable = options.printable || stdoutIsTerminal(stdout)
 		options.umask = processFileModeMask(ProcessViewFromContext(ctx))
+		options.zone = zoneOf(ProcessViewFromContext(ctx))
 		if len(paths) == 0 {
 			paths = []string{"."}
 		}

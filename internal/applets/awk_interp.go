@@ -7,6 +7,7 @@ import (
 	"io"
 	"math/rand"
 	"strings"
+	"time"
 )
 
 // The interpreter's state.
@@ -25,6 +26,8 @@ type awkInterp struct {
 	program *awkProgram
 	vars    map[string]awkValue
 	arrays  map[string]*awkArray
+	// zone is the one strftime and mktime work in, nil for Windows'; see zoneOf.
+	zone *time.Location
 	// frames is the call stack's locals, innermost last, and is empty outside a call.
 	// See awk_scope.go for what a parameter shadows and when.
 	frames []*awkFrame
@@ -113,6 +116,7 @@ func newAwkInterp(ctx context.Context, program *awkProgram, input io.Reader, out
 	// ENVIRON is the environment the program was given: the shell's exports and a command's
 	// own assignments, `FOO=bar awk ...`, each a string that is also a number when it looks
 	// like one. It was not there at all, so every ENVIRON["X"] was empty.
+	interp.zone = zoneOf(ProcessViewFromContext(ctx))
 	environ := interp.getArray("ENVIRON")
 	for _, entry := range ProcessViewFromContext(ctx).Environ() {
 		if name, value, ok := strings.Cut(entry, "="); ok {

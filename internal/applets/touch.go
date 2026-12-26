@@ -59,7 +59,7 @@ func (touchApplet) Run(ctx context.Context, args []string, _ io.Reader, _ io.Wri
 		return missingOperand()
 	}
 	view := ProcessViewFromContext(ctx)
-	now := time.Now()
+	now := nowIn(ctx)
 	stamp := touchStamp{access: now, modified: now}
 	if options.has('r') {
 		native, err := resolveHostPath(view, options.value('r'))
@@ -74,9 +74,12 @@ func (touchApplet) Run(ctx context.Context, args []string, _ io.Reader, _ io.Wri
 	}
 	if date := touchDate(options); date != "" {
 		// -d reads GNU's relative items too, `touch -d '2 days ago'`; -t is a stamp, as GNU's is.
-		when, err := parseDateString(date, now)
+		// Against midnight, so a DATE with no seconds has none, where it had this moment's, as
+		// busybox's still does.
+		midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+		when, err := parseDateString(date, midnight)
 		if err != nil && options.last("dt") == 'd' {
-			when, err = parseDateInput(date, now, now)
+			when, err = parseDateInput(date, midnight, now)
 		}
 		if err != nil {
 			return err

@@ -240,7 +240,7 @@ func (r cpioRequest) writeListing(entry cpioEntry, stdout io.Writer) error {
 	// full timestamp. GNU cpio prints an `ls -l`-style abbreviated date here
 	// instead; busybox is the primary reference, and its version does not turn
 	// ambiguous six months out.
-	when := time.Unix(entry.mtime, 0).Format("2006-01-02 15:04:05")
+	when := time.Unix(entry.mtime, 0).In(zoneOf(r.view)).Format("2006-01-02 15:04:05")
 	_, err := fmt.Fprintf(stdout, "%s %d/%d %9d %s %s\n",
 		modeString(entry), entry.uid, entry.gid, entry.size, when, entry.name)
 	return err

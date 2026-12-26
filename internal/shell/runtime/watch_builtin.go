@@ -35,7 +35,7 @@ func (r Runtime) watchBuiltin(ctx context.Context, args []string) int {
 		fmt.Fprint(r.streams.Stdout, "\033[H\033[J")
 		if options.heading {
 			width := applets.TerminalColumns(r.streams.Stderr)
-			fmt.Fprintf(r.streams.Stdout, "%s\n\n", watchHeading(options.period, command, width, time.Now()))
+			fmt.Fprintf(r.streams.Stdout, "%s\n\n", watchHeading(options.period, command, width, r.now()))
 		}
 		if !options.differences {
 			run(r)

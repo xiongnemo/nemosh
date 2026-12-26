@@ -93,11 +93,11 @@ func (r *dateRequest) set(letter byte, value string) {
 	}
 }
 
-// setISO is -I's SPEC, which is date when there is none.
+// setISO is -I's SPEC, which is date when there is none, or the beginning of one: `date -Is`.
 func (r *dateRequest) setISO(spec string) error {
 	r.iso = 0
 	for index, name := range []string{"date", "hours", "minutes", "seconds", "ns"} {
-		if spec == name {
+		if spec == name || spec != "" && strings.HasPrefix(name, spec) {
 			r.iso = index
 			return nil
 		}

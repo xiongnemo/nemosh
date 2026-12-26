@@ -57,7 +57,11 @@ func (a dateApplet) Run(ctx context.Context, args []string, _ io.Reader, stdout,
 
 // dateTime is the time to print: now or FILE's, or TIME read against it at midnight.
 func (a dateApplet) dateTime(ctx context.Context, request dateRequest) (time.Time, error) {
+	zone := zoneOf(ProcessViewFromContext(ctx))
 	stamp := a.now()
+	if zone != time.Local {
+		stamp = stamp.In(zone)
+	}
 	if request.reference != "" {
 		native, err := resolveHostPath(ProcessViewFromContext(ctx), request.reference)
 		if err != nil {
@@ -67,7 +71,7 @@ func (a dateApplet) dateTime(ctx context.Context, request dateRequest) (time.Tim
 		if err != nil {
 			return time.Time{}, fmt.Errorf("date: %v", cannotStat(request.reference, err))
 		}
-		stamp = info.ModTime()
+		stamp = info.ModTime().In(zone)
 	}
 	if request.utc {
 		stamp = stamp.UTC()

@@ -9,12 +9,12 @@ Measured on Windows, with the cases of Oils `15de8fd` (2026-05-30), against
 - bash: GNU bash, version 5.3.15(2)-release (x86_64-pc-cygwin)
 - busybox: BusyBox v1.38.0-FRP-6075-g169694ebd (2026-05-06 12:57:04 UTC)
 
-**nemosh passes 2424 of the 2548 cases bash passes: 95.1%.**
+**nemosh passes 2426 of the 2548 cases bash passes: 95.2%.**
 
-Of the other 124, it does 16 the way the files record of ash, which may be busybox's
+Of the other 122, it does 14 the way the files record of ash, which may be busybox's
 way, and 108 neither way.
 
-Run as sh, busybox's name for its ash, it passes 2125 of them and does 121 the way the
+Run as sh, busybox's name for its ash, it passes 2127 of them and does 119 the way the
 files record of ash: `tests/oils/baseline-sh.json`, which `NEMOSH_OILS_AS=sh` compares
 with, holds that name to what it does while the bash name follows bash where the two
 references part.
@@ -26,7 +26,7 @@ references part.
 | left out on Windows | 70 |
 | measured | 2665 |
 | that bash passes | 2548 |
-| that nemosh passes of those | 2424 |
+| that nemosh passes of those | 2426 |
 
 Left out on Windows, as cases no shell can be measured on there, for the reasons
 `tests/oils/exclusions.json` gives:
@@ -89,7 +89,7 @@ busybox does the way the file records of ash.
 | builtin-meta-assign.test.sh | 11 | 11 | 11 | 100.0% | 0 | 11 | 11 |
 | builtin-meta.test.sh | 15 | 15 | 11 | 73.3% | 0 | 7 | 13 |
 | builtin-misc.test.sh | 7 | 5 | 5 | 100.0% | 0 | 3 | 4 |
-| builtin-printf.test.sh | 63 | 55 | 52 | 94.5% | 3 | 48 | 57 |
+| builtin-printf.test.sh | 63 | 55 | 54 | 98.2% | 1 | 50 | 57 |
 | builtin-process.test.sh | 10 | 9 | 7 | 77.8% | 0 | 7 | 6 |
 | builtin-read.test.sh | 64 | 63 | 61 | 96.8% | 0 | 57 | 60 |
 | builtin-set.test.sh | 24 | 24 | 22 | 91.7% | 0 | 20 | 20 |
@@ -178,4 +178,4 @@ busybox does the way the file records of ash.
 | word-split.test.sh | 55 | 53 | 51 | 96.2% | 1 | 47 | 53 |
 | xtrace.test.sh | 19 | 17 | 13 | 76.5% | 0 | 12 | 9 |
 | zsh-idioms.test.sh | 3 | 3 | 3 | 100.0% | 0 | 2 | 2 |
-| all | 2665 | 2548 | 2424 | 95.1% | 16 | 2125 | 1447 |
+| all | 2665 | 2548 | 2426 | 95.2% | 14 | 2127 | 1447 |

@@ -79,7 +79,7 @@ func lookupPsField(name string) (psField, bool) {
 	case "bsdstart":
 		return psStarted("START", 6, func(r *psRow) string { return psBSDStart(r.process.Created, r.table.taken) }), true
 	case "lstart":
-		return psStarted("STARTED", 24, func(r *psRow) string { return psLongStart(r.process.Created) }), true
+		return psStarted("STARTED", 24, func(r *psRow) string { return psLongStart(r.process.Created, r.table.taken) }), true
 	case "etime":
 		return psDuration("ELAPSED", 11, (*psRow).elapsed, psElapsed), true
 	case "etimes":

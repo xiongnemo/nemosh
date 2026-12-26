@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"strconv"
+	"time"
 )
 
 // What -v says, as busybox says it. verbose counts -t and -v together, as busybox's
@@ -18,7 +19,7 @@ import (
 
 // tarListing is busybox's long line: the mode as ls has it, the owner and group by name or
 // else by number, the size, the local time, the name, and where a link of either kind points.
-func tarListing(header *tar.Header) string {
+func tarListing(header *tar.Header, zone *time.Location) string {
 	user, group := header.Uname, header.Gname
 	if user == "" {
 		user = strconv.Itoa(header.Uid)
@@ -27,7 +28,7 @@ func tarListing(header *tar.Header) string {
 		group = strconv.Itoa(header.Gid)
 	}
 	line := fmt.Sprintf("%s %s/%s %9d %s %s", statModeString(tarMode(header)), user, group, header.Size,
-		header.ModTime.Local().Format("2006-01-02 15:04:05"), header.Name)
+		header.ModTime.In(zone).Format("2006-01-02 15:04:05"), header.Name)
 	if header.Linkname != "" {
 		line += " -> " + header.Linkname
 	}

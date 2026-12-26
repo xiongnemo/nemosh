@@ -1052,6 +1052,10 @@ loops record the whole command now, as the edited one always did.
   both references, and bash's warning, `here-document at line N delimited by
   end-of-file`, is said before the script runs. At a prompt the body goes on at the
   next line read.
+- `TZ`, exported or set for one command, is the zone every command writes a time in and reads one
+  in, and the prompt's, history's and `printf %(...)T`'s: a name of the IANA database, `Asia/Tokyo`,
+  with its history, or POSIX's `EST5EDT,M3.2.0,M11.1.0`. One that names none is UTC, as in glibc.
+  Without it the zone is Windows'. busybox-w32 has POSIX's form alone, with America's rules.
 - `~user` is the home of the two users `id` knows, this session's account and root, the
   profile directory Windows gives the account whatever `HOME` says, as busybox-w32's passwd has
   them; the name of nobody is left as written. `~` and `~/path` work.

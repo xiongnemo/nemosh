@@ -61,13 +61,21 @@ func (in *awkInterp) evalTimeBuiltin(node awkBuiltinExpr) (awkValue, error) {
 // zone otherwise.
 func (in *awkInterp) awkZone(node awkBuiltinExpr, index int) (*time.Location, error) {
 	if index >= len(node.args) {
-		return time.Local, nil
+		return in.localZone(), nil
 	}
 	value, err := in.argValue(node, index)
 	if err != nil || !value.boolean() {
-		return time.Local, err
+		return in.localZone(), err
 	}
 	return time.UTC, nil
+}
+
+// localZone is TZ's zone, or Windows'.
+func (in *awkInterp) localZone() *time.Location {
+	if in.zone == nil {
+		return time.Local
+	}
+	return in.zone
 }
 
 // awkMktime reads "YYYY MM DD HH MM SS [DST]" as busybox's do_mktime does, with sscanf: fewer

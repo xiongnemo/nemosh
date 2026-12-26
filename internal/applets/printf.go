@@ -114,7 +114,7 @@ func writePrintfPass(out, diagnostics io.Writer, format string, operands []strin
 		}
 		if spec, layout, width, ok := printfTimeSpecification(format[index:]); ok {
 			operand, _ := next()
-			rendered, err := renderPrintfTime(spec, layout, operand)
+			rendered, err := renderPrintfTime(spec, layout, operand, zoneOf(ProcessViewFromContext(dialect.ctx)))
 			if err != nil {
 				dialect.say(diagnostics, err)
 				failed = true

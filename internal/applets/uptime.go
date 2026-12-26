@@ -30,7 +30,7 @@ func newUptimeApplet() Applet {
 		if err != nil {
 			return err
 		}
-		now := time.Now()
+		now := nowIn(ctx)
 		// busybox's -s is now less the whole seconds up, which wanders by a second as it does.
 		switch options.last("sp") {
 		case 's':

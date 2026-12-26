@@ -58,7 +58,7 @@ func newCalApplet() Applet {
 		if err != nil {
 			return err
 		}
-		month, year, err := calRequest(operands, options.has('y'))
+		month, year, err := calRequest(nowIn(ctx), operands, options.has('y'))
 		if err != nil {
 			return err
 		}
@@ -85,8 +85,7 @@ func newCalApplet() Applet {
 // calRequest reads the operands: none, a year, or a month and a year.
 //
 // A month of 0 means the whole year, which is how `cal 2026` and `cal -y` arrive here.
-func calRequest(operands []string, wholeYear bool) (int, int, error) {
-	now := time.Now()
+func calRequest(now time.Time, operands []string, wholeYear bool) (int, int, error) {
 	switch len(operands) {
 	case 0:
 		if wholeYear {
