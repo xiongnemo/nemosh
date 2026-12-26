@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -140,13 +141,7 @@ func newPidofApplet() Applet {
 		if len(names) == 0 {
 			return missingOperand()
 		}
-		omit := map[int]bool{}
-		for _, text := range strings.Split(options.values['o'], ",") {
-			if pid, err := strconv.Atoi(strings.TrimSpace(text)); err == nil {
-				omit[pid] = true
-			}
-		}
-		found, err := processesNamed(names, omit)
+		found, err := processesNamed(names, pidofOmissions(options.all('o')))
 		if err != nil {
 			return err
 		}
@@ -165,6 +160,23 @@ func newPidofApplet() Applet {
 		_, err = fmt.Fprintln(stdout, strings.Join(text, " "))
 		return err
 	}}
+}
+
+// pidofOmissions is the pids -o leaves out: each -o's, a list in one too, and %PPID for pidof's
+// parent, as busybox's has it. The parent is the shell that ran pidof, as there, and the shell
+// runs pidof in its own process. What is no pid matches none, as busybox compares it as text.
+func pidofOmissions(values []string) map[int]bool {
+	omit := map[int]bool{}
+	for _, value := range values {
+		for _, text := range strings.Split(value, ",") {
+			if text = strings.TrimSpace(text); text == "%PPID" {
+				omit[os.Getpid()] = true
+			} else if pid, err := strconv.Atoi(text); err == nil {
+				omit[pid] = true
+			}
+		}
+	}
+	return omit
 }
 
 // processesNamed lists the ids running under any of the given names, lowest first.

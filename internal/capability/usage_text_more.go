@@ -179,7 +179,7 @@ func appletUsageTextMore() map[string]Usage {
 		"unlink": {Summary: "Remove one name.", Operands: "FILE",
 			Notes: []string{"`rm` with no options, no recursion and no prompt. A directory is refused: that is what `rmdir` is for."}},
 		"pidof": {Summary: "Print the ids of processes with a name.", Operands: "NAME...",
-			Options: map[string]string{"s": "print only one", "o": "omit these ids"},
+			Options: map[string]string{"s": "print only one", "o": "omit these ids, a list or one -o each; %PPID is the shell that ran pidof"},
 			Notes:   []string{"The name is matched whole, with or without an executable suffix, which is what separates this from `pgrep`: `pidof sh` does not find `bash`.", "Nothing matching is exit 1 with no diagnostic, so `pidof x || start x` reads cleanly."}},
 		"killall": {Summary: "Signal every process with a name.", Operands: "[-SIGNAL] NAME...",
 			Options: map[string]string{"l": "list the signal names", "q": "no diagnostic when nothing matched"},

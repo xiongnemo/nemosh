@@ -202,8 +202,13 @@ func newStringsApplet() Applet {
 		if err != nil {
 			return err
 		}
-		return eachTextFile(ctx, paths, stdin, func(reader io.Reader) error {
-			return writePrintableRuns(stdout, reader, least, radix)
+		// -f puts the FILE before each string, as busybox's does: `FILE: `, before an offset too.
+		return eachNamedTextFile(ctx, paths, stdin, func(name string, reader io.Reader) error {
+			prefix := ""
+			if options.has('f') {
+				prefix = name + ": "
+			}
+			return writePrintableRuns(stdout, reader, least, radix, prefix)
 		})
 	}}
 }
@@ -222,7 +227,7 @@ func stringsRadix(options appletOptions) (byte, error) {
 	return 0, nil
 }
 
-func writePrintableRuns(stdout io.Writer, reader io.Reader, least int, radix byte) error {
+func writePrintableRuns(stdout io.Writer, reader io.Reader, least int, radix byte, prefix string) error {
 	data, err := io.ReadAll(reader)
 	if err != nil {
 		return err
@@ -235,11 +240,11 @@ func writePrintableRuns(stdout io.Writer, reader io.Reader, least int, radix byt
 			return nil
 		}
 		if radix == 0 {
-			_, err := fmt.Fprintln(stdout, text)
+			_, err := fmt.Fprintln(stdout, prefix+text)
 			return err
 		}
-		formats := map[byte]string{'d': "%7d %s\n", 'o': "%7o %s\n", 'x': "%7x %s\n", 'X': "%7X %s\n"}
-		_, err := fmt.Fprintf(stdout, formats[radix], end-len(text), text)
+		formats := map[byte]string{'d': "%s%7d %s\n", 'o': "%s%7o %s\n", 'x': "%s%7x %s\n", 'X': "%s%7X %s\n"}
+		_, err := fmt.Fprintf(stdout, formats[radix], prefix, end-len(text), text)
 		return err
 	}
 	for index, b := range data {

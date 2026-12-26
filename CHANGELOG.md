@@ -73,6 +73,9 @@ patch number is the commits since that tag.
 - **`timeout 1 tail -f f` said `tail: read error: context deadline exceeded`** three times in
   four, when the timeout came during a read. It ends as it does between reads, saying nothing,
   as busybox's tail does.
+- **`strings -f` and `pidof -o %PPID` were taken and did nothing.** `strings -f` puts the FILE
+  before each string, as busybox's does, and `pidof -o %PPID` leaves out the shell that ran it;
+  more than one `-o` leaves out each, where only the last counted.
 
 ## v1.9.0 - 2026-12-01
 

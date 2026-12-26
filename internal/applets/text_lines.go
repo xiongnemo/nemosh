@@ -217,8 +217,14 @@ func eachTextInputNaming(ctx context.Context, paths []string, stdin io.Reader, b
 // One is named as busybox's fopen_or_warn names it, `tac: FILE: No such file or directory`. It
 // said `cannot open 'FILE'`, which is how an applet that gives up at one words it.
 func eachTextFile(ctx context.Context, paths []string, stdin io.Reader, body func(io.Reader) error) error {
+	return eachNamedTextFile(ctx, paths, stdin, func(_ string, reader io.Reader) error { return body(reader) })
+}
+
+// eachNamedTextFile is eachTextFile telling body which FILE it reads, standard input by
+// busybox's name for it, `{standard input}`, as `strings -f` says it.
+func eachNamedTextFile(ctx context.Context, paths []string, stdin io.Reader, body func(string, io.Reader) error) error {
 	if len(paths) == 0 {
-		return body(stdin)
+		return body("{standard input}", stdin)
 	}
 	view := ProcessViewFromContext(ctx)
 	opened := true
@@ -232,7 +238,7 @@ func eachTextFile(ctx context.Context, paths []string, stdin io.Reader, body fun
 			opened = false
 			continue
 		}
-		bodyErr := body(file)
+		bodyErr := body(path, file)
 		closeErr := file.Close()
 		if err := errors.Join(bodyErr, closeErr); err != nil {
 			return err
