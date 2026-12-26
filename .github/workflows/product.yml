@@ -340,12 +340,22 @@ jobs:
       # `-s -w` still trips it. 13 MiB leaves about 23% for growth, the proportion of
       # every raise before it; a ceiling that stayed at 18 would have let all of that
       # come back unremarked.
+      #
+      # Raised to 15 MiB on 2026-12-27, before the commits that need it. Measured with
+      # this workflow's Go, 1.26.12, at the head of the queue they are in: 13,961,216
+      # bytes, from 13,320,704 at 120c1de0; the 1.27.2 of the development machine makes
+      # the same tree 2% smaller, 13,647,872. go.mod has nothing new and `-s -w` is in
+      # force. It is nemosh's own code: the census of what Debian's users type and what
+      # busybox has added make, crond and crontab, inotifyd, lsof, the xz encoder,
+      # GNU's dates and tar's options, POSIX regular expressions and the time zones'
+      # 58 KB. 15 MiB leaves 12%, half the proportion of the raises before it, so the
+      # next one is asked for sooner. An unstripped build is still far above it.
       - name: binary size ceiling
         shell: bash
         run: |
           binary="dist/nemosh.exe"
           size=$(wc -c < "$binary")
-          ceiling=13631488
+          ceiling=15728640
           echo "$binary is $size bytes, ceiling $ceiling"
           if [ "$size" -gt "$ceiling" ]; then
             echo "the binary grew past the ceiling; check the release flags and go.mod before raising it"
