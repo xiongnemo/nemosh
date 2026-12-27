@@ -106,33 +106,36 @@ func odTypeSize(text, letters string, sizes map[byte]int) (int, string, bool) {
 // begin with. chunk is a whole number of datums, the last block padded with zeros to one.
 // pad is blanks shared among the fields of a whole line, fields of them, as GNU od shares
 // them: the field k from the end has pad*k/fields less those before it.
-func (s odSpec) write(out *strings.Builder, chunk []byte, fields, pad int) {
+func (s odSpec) write(line []byte, chunk []byte, fields, pad int) []byte {
 	for at, left := 0, fields; at+s.size <= len(chunk); at, left = at+s.size, left-1 {
-		out.WriteString(strings.Repeat(" ", pad*left/fields-pad*(left-1)/fields))
+		line = appendBlanks(line, pad*left/fields-pad*(left-1)/fields)
 		datum := chunk[at : at+s.size]
 		switch s.kind {
 		case 'c':
-			fmt.Fprintf(out, "%4s", dumpCharName(datum[0]))
+			name := dumpCharName(datum[0])
+			line = append(appendBlanks(line, 4-len(name)), name...)
 		case 'a':
-			out.WriteString(odNamedChar(datum[0]))
+			line = append(line, odNamedChar(datum[0])...)
 		case 'f':
-			out.WriteString(" " + odFloat(datum, s.width))
+			line = append(append(line, ' '), odFloat(datum, s.width)...)
 		default:
 			var padded [8]byte
 			copy(padded[:], datum)
 			value := binary.LittleEndian.Uint64(padded[:])
+			line = append(line, ' ')
 			switch shift := 64 - 8*uint(s.size); s.kind {
 			case 'd':
-				fmt.Fprintf(out, " %*d", s.width, int64(value<<shift)>>shift)
+				line = appendSigned(line, int64(value<<shift)>>shift, s.width)
 			case 'o':
-				fmt.Fprintf(out, " %0*o", s.width, value)
+				line = appendNumber(line, value, 8, s.width, '0')
 			case 'u':
-				fmt.Fprintf(out, " %*d", s.width, value)
+				line = appendNumber(line, value, 10, s.width, ' ')
 			case 'x':
-				fmt.Fprintf(out, " %0*x", s.width, value)
+				line = appendNumber(line, value, 16, s.width, '0')
 			}
 		}
 	}
+	return line
 }
 
 // dumpCharName is -t c, busybox's print_ascii: C's escape for NUL and \a \b \t \n \v \f \r,

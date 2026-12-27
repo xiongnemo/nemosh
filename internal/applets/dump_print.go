@@ -7,10 +7,11 @@ import (
 	"strings"
 )
 
-// render is one print of a unit over the datum at block[at:], as libbb's display prints it,
+// render adds one print of a unit over the datum at block[at:] to line, as libbb's display prints it,
 // its trailing blank left off when last and the print is nospace.
-func (p *dumpPrint) render(block []byte, at int, address int64, last bool) string {
+func (p *dumpPrint) render(line, block []byte, at int, address int64, last bool) []byte {
 	spec := p.spec
+	line = append(line, p.before...)
 	var buffer [8]byte
 	datum := buffer[:]
 	if at < len(block) {
@@ -21,9 +22,9 @@ func (p *dumpPrint) render(block []byte, at int, address int64, last bool) strin
 	case dumpText:
 		body = ""
 	case dumpAddress:
-		body = cInteger(spec, p.verb, false, uint64(address))
+		line = appendUnsigned(line, spec, p.verb, uint64(address))
 	case dumpBlank:
-		body = cPad(cSpec{width: spec.width, precision: -1}, "", "", false)
+		line = appendBlanks(line, spec.width)
 	case dumpEscaped:
 		body = dumpEscapedChar(spec, datum[0])
 	case dumpChar:
@@ -32,6 +33,10 @@ func (p *dumpPrint) render(block []byte, at int, address int64, last bool) strin
 		c := datum[0]
 		if c < 0x20 || c > 0x7e {
 			c = '.'
+		}
+		if spec.width <= 1 {
+			line = append(line, c)
+			break
 		}
 		body = cPad(spec, "", string(c), false)
 	case dumpNamed:
@@ -56,13 +61,35 @@ func (p *dumpPrint) render(block []byte, at int, address int64, last bool) strin
 		}
 		body = cInteger(spec, p.verb, value < 0, magnitude)
 	case dumpUnsigned:
-		body = cInteger(spec, p.verb, false, binary.LittleEndian.Uint64(datum))
+		line = appendUnsigned(line, spec, p.verb, binary.LittleEndian.Uint64(datum))
 	}
-	out := p.before + body + p.after
+	line = append(append(line, body...), p.after...)
 	if last && p.nospace {
-		out = out[:len(out)-1]
+		line = line[:len(line)-1]
 	}
-	return out
+	return line
+}
+
+// appendUnsigned is cInteger of a number that has no sign, added to line: without a string for it
+// where nothing but a width is asked, as xxd's and hexdump's own formats ask.
+func appendUnsigned(line []byte, spec cSpec, verb byte, value uint64) []byte {
+	fill := byte(' ')
+	if spec.zero {
+		fill = '0'
+	}
+	base := 0
+	switch verb {
+	case 'o':
+		base = 8
+	case 'u':
+		base = 10
+	case 'x':
+		base = 16
+	}
+	if base == 0 || spec.precision >= 0 || spec.minus || spec.hash {
+		return append(line, cInteger(spec, verb, false, value)...)
+	}
+	return appendNumber(line, value, base, spec.width, fill)
 }
 
 // signed is a %d's datum: of eight bytes, as busybox passes it, a long long that %d reads the

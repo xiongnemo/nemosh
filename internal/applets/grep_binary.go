@@ -57,6 +57,9 @@ func (p *grepPrinter) binaryMatches(name string) error {
 	if name == "" {
 		name = "(standard input)"
 	}
+	if err := p.stdout.Flush(); err != nil {
+		return err
+	}
 	_, err := fmt.Fprintf(p.stderr, "grep: %s: binary file matches\n", name)
 	return err
 }

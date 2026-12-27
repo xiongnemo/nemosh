@@ -552,11 +552,18 @@ Most were ahead of both. These were behind, each for one of two reasons:
 | `nl` | 892 | **32** | 166 | 755 |
 | `expand` | 404 | **30** | 136 | 730 |
 | `rev` | 484 | **72** | 91 | |
+| `grep fox`, every line | 416 | **48** | 169 | |
+| `grep -o 'user[0-9]*'` | 620 | **185** | 184 | 235 |
+| `strings` | 442 | **30** | 517 | |
+| `od -An -tx1` | 1,907 | **410** | 1,917 | 4,110 |
+| `xxd` | 2,481 | **1,267** | 3,681 | 1,314 |
 
-They wrote a line at a time, which is a system call a line. filter_output.go is what sed, cut, head and
+All but the last two wrote a line at a time, which is a system call a line. filter_output.go is what sed, cut, head and
 tr had already: buffered, and flushed before a read that might wait, so that `tail -f log | rev` still
 shows each line as it comes. `TestFiltersWriteInChunks` holds these to it now. tac also reads its input
-as one block and walks back through it, where it held the text five times over.
+as one block and walks back through it, where it held the text five times over, and strings reads as it
+goes, where it held the whole of a file. The dumps made a string for each number, by fmt or by joining
+three, and add it to the line now.
 
 `sort` compared by cutting the key out of both lines each time, and reading a number from each. Each
 line has a rank now, eight bytes that order as its first key does -- the number itself, or the text's

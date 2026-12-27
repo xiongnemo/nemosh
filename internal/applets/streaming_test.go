@@ -87,9 +87,11 @@ func TestFiltersAnswerBeforeTheInputEnds(t *testing.T) {
 		{name: "tee", feed: "hello\n", want: "hello\n"},
 		{name: "fold", args: []string{"-w2"}, feed: "abcd\n", want: "ab\n"},
 		{name: "expand", feed: "hello\n", want: "hello\n"},
+		{name: "grep", args: []string{"-on", "h.l"}, feed: "hello\n", want: "1:hel\n"},
+		{name: "strings", feed: "hello\n", want: "hello\n"},
 		{name: "ts", args: []string{"%Y"}, feed: "hello\n", want: "hello\n"},
 	} {
-		t.Run(testcase.name, func(t *testing.T) {
+		t.Run(strings.Join(append([]string{testcase.name}, testcase.args...), " "), func(t *testing.T) {
 			t.Parallel()
 			answersBeforeInputEnds(t, testcase.name, testcase.args, testcase.feed, testcase.want)
 		})
@@ -171,6 +173,7 @@ func TestFiltersWriteInChunks(t *testing.T) {
 		{name: "tr", args: []string{"a", "A"}},
 		{name: "tac"}, {name: "rev"}, {name: "nl"}, {name: "expand"}, {name: "unexpand"},
 		{name: "fold", args: []string{"-w", "2"}},
+		{name: "grep", args: []string{"b"}}, {name: "grep", args: []string{"-on", "b"}}, {name: "strings", args: []string{"-n", "1"}},
 	} {
 		applet, _ := DefaultRegistry.Lookup(testcase.name)
 		out := &writeCounter{}

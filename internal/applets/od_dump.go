@@ -124,6 +124,8 @@ type odRun struct {
 	// strings is -S's MINSTR, when stringsGiven.
 	strings      int64
 	stringsGiven bool
+	// line is a block's line as it is made, kept for the next.
+	line []byte
 }
 
 // newOdRun reads the options in the order busybox's od_main does, which is whose error a

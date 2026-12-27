@@ -13,6 +13,7 @@ patch number is the commits since that tag.
 ### Added
 
 - **`tac`, `rev`, `nl`, `fold`, `expand` and `split` are 7 to 28 times faster, and `sort` with a key 6 to 9.**
+  `grep` that prints is 3 to 9 times faster, `strings` 15, `od` 5 and `xxd` and `hexdump` twice.
   The first wrote each line as they made it, a system call or two apiece; now a chunk at a time, and at
   once when their input has nothing more to give yet. `sort` cut its keys out of both lines for every
   comparison, and does it once a line. `fold` no longer turns what is not UTF-8 into U+FFFD: a GBK file

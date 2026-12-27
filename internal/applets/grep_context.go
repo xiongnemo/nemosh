@@ -1,7 +1,6 @@
 package applets
 
 import (
-	"fmt"
 	"io"
 	"strconv"
 )
@@ -49,7 +48,9 @@ func (r *grepRing) drain() []grepPending {
 // one file and the first of the next, which was measured -- so a printer scoped
 // to a single file could not produce it.
 type grepPrinter struct {
-	stdout io.Writer
+	// stdout is buffered, and goes out before a read that might wait and before anything is said on
+	// stderr; see filter_output.go. A line was written as it was found, a system call each.
+	stdout filterOutput
 	// stderr is where a binary file's match is said, expr what a selected line's matches are
 	// coloured by, and color whether they are; see grep_binary.go and grep_color.go.
 	stderr io.Writer
@@ -93,29 +94,33 @@ func (p *grepPrinter) needsSeparator(name string, number int) bool {
 //
 // -b's offset follows the line number, as GNU orders them, and -z ends the line with a NUL.
 func (p *grepPrinter) emit(name string, number int, offset int64, text string, isMatch, withNames bool) error {
+	out := p.stdout
 	if p.needsSeparator(name, number) {
-		if _, err := fmt.Fprintln(p.stdout, p.paint(grepColorSeparator, "--")); err != nil {
-			return err
-		}
+		out.WriteString(p.paint(grepColorSeparator, "--"))
+		out.WriteByte('\n')
 	}
 	separator := ":"
 	if !isMatch {
 		separator = "-"
 	}
-	prefix := ""
+	put := func(color, text string) {
+		out.WriteString(p.paint(color, text))
+		out.WriteString(p.paint(grepColorSeparator, separator))
+	}
 	if withNames {
-		prefix = p.paint(grepColorName, name) + p.paint(grepColorSeparator, separator)
+		put(grepColorName, name)
 	}
 	if p.flags.lineNumber {
-		prefix += p.paint(grepColorLine, strconv.Itoa(number)) + p.paint(grepColorSeparator, separator)
+		put(grepColorLine, strconv.Itoa(number))
 	}
 	if p.flags.byteOffset {
-		prefix += p.paint(grepColorLine, strconv.FormatInt(offset, 10)) + p.paint(grepColorSeparator, separator)
+		put(grepColorLine, strconv.FormatInt(offset, 10))
 	}
 	if isMatch {
 		text = p.highlight(text)
 	}
-	if _, err := fmt.Fprintf(p.stdout, "%s%s%c", prefix, text, p.flags.separator()); err != nil {
+	out.WriteString(text)
+	if err := out.WriteByte(p.flags.separator()); err != nil {
 		return err
 	}
 	p.wrote, p.lastName, p.lastNumber = true, name, number

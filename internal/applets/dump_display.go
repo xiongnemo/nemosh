@@ -21,6 +21,8 @@ type dumper struct {
 	eofString     string
 	// address is where the dump ended, which xxd -i names as the length.
 	address int64
+	// line is what one conversion comes to, kept for the next.
+	line []byte
 }
 
 // prepare is libbb's bb_dump_dump before the display: each format's conversions, the block as
@@ -175,7 +177,8 @@ func (d *dumper) display(out *bufio.Writer, format *dumpFormat, data []byte, add
 						print.kind = dumpBlank
 					}
 				}
-				if _, err := out.WriteString(print.render(data, at, address+d.displayOffset, count == 1)); err != nil {
+				d.line = print.render(d.line[:0], data, at, address+d.displayOffset, count == 1)
+				if _, err := out.Write(d.line); err != nil {
 					return false, err
 				}
 				address += int64(print.bytes)
@@ -201,7 +204,7 @@ func (d *dumper) finish(out *bufio.Writer, end, address int64) {
 	for index := range d.ending.prints {
 		switch print := &d.ending.prints[index]; print.kind {
 		case dumpAddress, dumpText:
-			out.WriteString(print.render(nil, 0, end+d.displayOffset, false))
+			out.Write(print.render(nil, nil, 0, end+d.displayOffset, false))
 		}
 	}
 }

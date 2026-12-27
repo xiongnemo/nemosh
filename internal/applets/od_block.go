@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"slices"
-	"strings"
 )
 
 // dump is od_bloaty.c's dump: blocks of width bytes after -j, no more than -N of them, the
@@ -122,44 +121,46 @@ func (r *odRun) skipBytes(input io.Reader) error {
 // writeBlock is od_bloaty.c's write_block for a block to be printed: a line per spec, the
 // address before the first and blanks as wide before the rest, and -t's z after its line.
 func (r *odRun) writeBlock(stdout io.Writer, offset int64, block []byte) error {
-	var out strings.Builder
+	line := r.line[:0]
 	for index, spec := range r.specs {
 		if index == 0 {
-			out.WriteString(r.address(offset))
+			line = append(line, r.address(offset)...)
 		} else {
 			// With no address, no blanks either: busybox reads -A n's width out of bounds.
-			out.WriteString(strings.Repeat(" ", r.pad))
+			line = appendBlanks(line, r.pad)
 		}
 		fields := r.width / spec.size
-		spec.write(&out, block, fields, r.pads[index])
+		line = spec.write(line, block, fields, r.pads[index])
 		if spec.hexl {
 			blank := (r.width - len(block)) / spec.size
-			out.WriteString(strings.Repeat(" ", blank*(spec.width+1)+r.pads[index]*blank/fields) + "  >")
+			line = append(appendBlanks(line, blank*(spec.width+1)+r.pads[index]*blank/fields), "  >"...)
 			for _, b := range block {
 				if b < 0x20 || b > 0x7e {
 					b = '.'
 				}
-				out.WriteByte(b)
+				line = append(line, b)
 			}
-			out.WriteByte('<')
+			line = append(line, '<')
 		}
-		out.WriteByte('\n')
+		line = append(line, '\n')
 	}
-	_, err := io.WriteString(stdout, out.String())
+	r.line = line
+	_, err := stdout.Write(line)
 	return err
 }
 
 // address is an offset as -A prints it, and with --traditional's LABEL the offset it names.
 func (r *odRun) address(offset int64) string {
 	number := func(offset int64) string {
-		format := "%0*o"
+		base := 8
 		switch r.radix {
 		case 'u':
-			format = "%0*d"
+			base = 10
 		case 'x':
-			format = "%0*x"
+			base = 16
 		}
-		return fmt.Sprintf(format, r.pad, uint64(offset))
+		var digits [24]byte
+		return string(appendNumber(digits[:0], uint64(offset), base, r.pad, '0'))
 	}
 	switch r.addressing {
 	case odAddressNone:

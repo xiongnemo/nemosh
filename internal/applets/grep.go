@@ -61,6 +61,15 @@ func runGrep(ctx context.Context, args []string, decompress bool, stdin io.Reade
 	// One printer for the whole run, because the group separator spans files: a
 	// `--` belongs between the last group of one file and the first of the next.
 	printer := newGrepPrinter(stdout, stderr, flags, expr)
+	err = grepAll(ctx, printer, expr, flags, paths, stdin, stderr)
+	if flushErr := printer.stdout.Flush(); flushErr != nil && (err == nil || errors.Is(err, ErrExitFalse)) {
+		return flushErr
+	}
+	return err
+}
+
+// grepAll searches everything there is to search, and answers for the status.
+func grepAll(ctx context.Context, printer *grepPrinter, expr *posixRegex, flags grepFlags, paths []string, stdin io.Reader, stderr io.Writer) error {
 	if len(paths) == 0 {
 		matched, err := grepOne(grepTarget{opener: readerTarget(stdin, flags.decompress)}, expr, flags, false, printer)
 		if err != nil {
@@ -79,6 +88,9 @@ func runGrep(ctx context.Context, args []string, decompress bool, stdin io.Reade
 		// Of several operands, one that cannot be opened is named and the rest searched; see
 		// operand_reporter.go. The status is 2 at the end, as busybox's is, whatever matched.
 		var unreadable unreadableOperand
+		if err != nil {
+			_ = printer.stdout.Flush()
+		}
 		if errors.As(err, &unreadable) && (unreadable.silent || len(targets) > 1 && reportOperand(ctx, unreadable.error)) {
 			unread = true
 			continue
@@ -144,7 +156,7 @@ func grepOne(target grepTarget, expr *posixRegex, flags grepFlags, withNames boo
 	// Closed explicitly and joined rather than deferred: a close error is a real
 	// failure -- a truncated read on a device -- and swallowing it would report a
 	// clean search over a file that was not fully read. A test pins this.
-	matched, err := grepScan(input, expr, flags, withNames, target.name, printer)
+	matched, err := grepScan(printer.stdout.input(input), expr, flags, withNames, target.name, printer)
 	return matched, errors.Join(err, input.Close())
 }
 
@@ -203,7 +215,7 @@ func grepScan(input io.Reader, expr *posixRegex, flags grepFlags, withNames bool
 				// cannot be printed a second time as another match's leading
 				// context.
 				after--
-				if err := printer.emit(name, lineNumber, offset, string(line), false, withNames); err != nil {
+				if err := printer.emit(name, lineNumber, offset, viewOf(line), false, withNames); err != nil {
 					return matched, err
 				}
 				continue
@@ -226,7 +238,7 @@ func grepScan(input io.Reader, expr *posixRegex, flags grepFlags, withNames bool
 			if err := printer.flushBefore(before, name, withNames); err != nil {
 				return matched, err
 			}
-			if err := grepEmitMatch(printer, expr, flags, grepAt{name, lineNumber, offset}, string(line), withNames); err != nil {
+			if err := grepEmitMatch(printer, expr, flags, grepAt{name, lineNumber, offset}, viewOf(line), withNames); err != nil {
 				return matched, err
 			}
 			after = flags.afterContext

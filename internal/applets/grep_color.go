@@ -25,7 +25,7 @@ const (
 
 // newGrepPrinter is the printer for one run, colouring when --color says to.
 func newGrepPrinter(stdout, stderr io.Writer, flags grepFlags, expr *posixRegex) *grepPrinter {
-	return &grepPrinter{stdout: stdout, stderr: stderr, flags: flags, expr: expr, color: colorEnabled(flags.color, stdout)}
+	return &grepPrinter{stdout: newFilterOutput(stdout), stderr: stderr, flags: flags, expr: expr, color: colorEnabled(flags.color, stdout)}
 }
 
 // paint is text in a colour, when this run colours.

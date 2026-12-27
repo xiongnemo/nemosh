@@ -1,6 +1,7 @@
 package applets
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -203,12 +204,13 @@ func newStringsApplet() Applet {
 			return err
 		}
 		// -f puts the FILE before each string, as busybox's does: `FILE: `, before an offset too.
+		out := newFilterOutput(stdout)
 		return eachNamedTextFile(ctx, paths, stdin, func(name string, reader io.Reader) error {
 			prefix := ""
 			if options.has('f') {
 				prefix = name + ": "
 			}
-			return writePrintableRuns(stdout, reader, least, radix, prefix)
+			return errors.Join(writePrintableRuns(out, out.input(reader), least, radix, prefix), out.Flush())
 		})
 	}}
 }
@@ -227,35 +229,55 @@ func stringsRadix(options appletOptions) (byte, error) {
 	return 0, nil
 }
 
-func writePrintableRuns(stdout io.Writer, reader io.Reader, least int, radix byte, prefix string) error {
-	data, err := io.ReadAll(reader)
-	if err != nil {
-		return err
-	}
-	run := make([]byte, 0, 64)
-	flush := func(end int) error {
-		text := string(run)
+// writePrintableRuns reads as it goes, and holds no more than a run that began in what was read before.
+// It held the whole of each FILE.
+func writePrintableRuns(out filterOutput, reader io.Reader, least int, radix byte, prefix string) error {
+	base := map[byte]int{'d': 10, 'o': 8, 'x': 16, 'X': 16}[radix]
+	input := make([]byte, 64<<10)
+	var run, number []byte
+	offset := int64(0)
+	write := func(more []byte, end int64) error {
+		length := len(run) + len(more)
+		if length >= least {
+			out.WriteString(prefix)
+			if base != 0 {
+				number = append(appendNumber(number[:0], uint64(end)-uint64(length), base, 7, ' '), ' ')
+				if radix == 'X' {
+					number = bytes.ToUpper(number)
+				}
+				out.Write(number)
+			}
+			out.Write(run)
+			out.Write(more)
+			if err := out.WriteByte('\n'); err != nil {
+				return err
+			}
+		}
 		run = run[:0]
-		if len(text) < least {
-			return nil
+		return nil
+	}
+	for {
+		count, err := reader.Read(input)
+		start := 0
+		for index, b := range input[:count] {
+			// Printable ASCII plus tab, which is what both references treat as text.
+			if b >= 0x20 && b < 0x7f || b == '\t' {
+				continue
+			}
+			if len(run)+index-start > 0 {
+				if err := write(input[start:index], offset+int64(index)); err != nil {
+					return err
+				}
+			}
+			start = index + 1
 		}
-		if radix == 0 {
-			_, err := fmt.Fprintln(stdout, prefix+text)
+		run = append(run, input[start:count]...)
+		offset += int64(count)
+		if errors.Is(err, io.EOF) {
+			return write(nil, offset)
+		}
+		if err != nil {
 			return err
 		}
-		formats := map[byte]string{'d': "%s%7d %s\n", 'o': "%s%7o %s\n", 'x': "%s%7x %s\n", 'X': "%s%7X %s\n"}
-		_, err := fmt.Fprintf(stdout, formats[radix], prefix, end-len(text), text)
-		return err
 	}
-	for index, b := range data {
-		// Printable ASCII plus tab, which is what both references treat as text.
-		if b == '\t' || (b >= 0x20 && b < 0x7f) {
-			run = append(run, b)
-			continue
-		}
-		if err := flush(index); err != nil {
-			return err
-		}
-	}
-	return flush(len(data))
 }
