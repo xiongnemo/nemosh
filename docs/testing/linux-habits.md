@@ -21,10 +21,10 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 152  |
-| partial | 11   |
-| refused | 8    |
-| missing | 10   |
+| works   | 168  |
+| partial | 13   |
+| refused | 9    |
+| missing | 9    |
 
 ## Existing commands
 
@@ -153,6 +153,20 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `tr -cs A-Za-z '[\n*]'` | works | POSIX's `[c*]`; until 2026-12-27 its characters, as busybox's reads them |
 | `find . -print0 \| sort -z \| head -z -n 5`, `cut -z`, `paste -z`, `basename -z`, `wc -l --files0-from=-` | works | GNU's; until 2026-12-27 unknown options, `sort -z` and `uniq -z` apart |
 | `env -S`, `env -C dir cmd`, `find . -name go.mod \| xargs dirname`, `shuf -r -n 5`, `readlink -e f`, `uniq --group`, `sort -C f`, `rm -d d`, `truncate -s %4096 f` | works | GNU's; until 2026-12-27 unknown options, and `dirname` one name alone |
+| `ls --group-directories-first`, `ls -v`, `stat -c '%U:%G %y'`, `stat -f`; `grep -owivlqEhHR`, `-m1`, `--include`, `--exclude` | works | |
+| `find -exec {} +`, `-exec sh -c '...' _ {} \;`, `-prune -o -print`, `-not`, `-mindepth`, `-samefile` | works | |
+| `sed -n '/a/,/b/p'`, `'1d;$d'`, `-i '1i top'`, `s/x/y/2`, `-i 's/\r$//'`, `-e ... -e ...` | works | |
+| `awk 'NR==FNR{x[$1]=$2;next}...' a b`, `'{s+=$1}END{print s}'`, `-v OFS=,`, `'NR>1'` | works | |
+| `cut -f2`, `--output-delimiter`; `tr '[:lower:]' '[:upper:]'`, `tr -cd`; `wc -L`, `-m`; `uniq -d`, `-u`, `-i`; `sort -rh`, `-f`, `-s` | works | |
+| `split -b`, `shuf -i`, `-e`, `od -An -tx1`, `xxd -p`, `hexdump -C`, `base64 -w0`, `cksum`, `sha256sum -c` | works | |
+| `touch -t`, `-r`; `cat -n`, `-A`; `cp -t -n -v --parents`, `mv -n -v`, `mkdir -pv`, `rmdir -p` | works | |
+| `date -d 'next monday'`, `+%s%N`, `+%j`; `seq -s,`, `seq 0 0.5 1`; `timeout -k 1 5 cmd`; `uptime --since` | works | |
+| `printf %q`, `printf -v`, `mktemp -t`, `-p`, `basename -a`, `env -u`, `-i`, `realpath -m`, `-s`, `xargs -r -t` | works | |
+| `comm -23 <(sort a) <(sort b)`, `du -ah \| sort -rh \| head`, `ps aux \| grep '[n]ginx'` | works | `du -h` and `ls -lh` write `300.0K`, busybox's, where GNU's write `300K` |
+| `gunzip -c`, `unzip -o -d`, `bc -l`, `cal 1 2026`, `nl -ba`, `head -qc 4`, `dos2unix`, `column -s, -t`, `file --mime-type`, `iconv -c` | works | |
+| `ps -C`, `ps -u`, `ps --forest`, `ps -eo pid,%cpu --sort=-%cpu`, `pgrep -l`, `kill -0`, `kill $(pgrep ...)`, `pidof` | works | |
+| `sort -c f` | works | busybox's `Check line 9` where GNU's says what is out of order; the status is the same |
+| `stdbuf -oL cmd` | missing | it changes another program's C library from inside, which Windows gives no way to |
 
 ## Names that are another program here, or nothing
 
@@ -185,7 +199,7 @@ A name in this table that Windows has runs Windows' program today, with Windows'
 | `lscpu`, `lsblk`, `mount`, `vmstat`, `iostat` | missing | `nproc`, `df`, `free`, `top` |
 | `envsubst`, `numfmt`, `fmt`, `pr`, `csplit`, `whereis` | missing | |
 | `vi`, `vim` | works | `vi` and `view` are busybox-w32's with vim's ways where they differ, measured against both: moving with counts, `dd dw cw yy p x J` and the rest of the operators, registers and marks, `u ^R .`, `/ ? n N * #`, `:%s/a/b/g`, `:d`, `:set nu`, `:e`, `:r`, `:n`, `:!`, `~/.exrc`, inserting with `^W ^U`, `:set ai`, `v`, `V` and `^V`, macros with `q` and `@`, `ciw di( ya" dap`, `:g/pat/d`, `:map` and `:ab`, `:w`, `:q`, `ZZ`; `vim` is PATH's, Git's |
-| `sudo` | missing | decided against: see the support matrix's Elevation |
+| `sudo cmd`, `sudo -i`, `sudo -E` | partial | in an SSH session that sshd started elevated, whose nemosh lends it back; elsewhere Windows' own `sudo.exe`, if it is there. See the support matrix's Elevation |
 | `systemctl`, `journalctl`, `apt`, `jq`, `rsync`, `tmux`, `screen` | missing | not planned |
 
 ## The shell itself
@@ -204,7 +218,11 @@ A name in this table that Windows has runs Windows' program today, with Windows'
 | `set -v`, `bash -v script`, `set -x` | works | `set -v` refused until 2026-12-27 |
 | `sleep 100 &`, `jobs`, `kill %1`, `kill %sleep` | works | with the command, as bash writes it; until 2026-12-27 `Running` and nothing after |
 | `while read l; do ...; done < <(tail -f log)`, `mapfile -t a < <(cmd)`, `diff <(a) <(b)`, `tee >(gzip >f.gz)` | works | until 2026-12-27 the loop waited for the command to end |
-| `~/.bashrc`, `~/.bash_aliases` | missing | `~/.nemoshrc`, by design; Ubuntu's `~/.bashrc` runs there, below |
+| `~/.bashrc`, `~/.bash_aliases` | partial | a session run as bash reads `~/.bashrc`, as bash's does; one run as nemosh `~/.nemoshrc`, by design, and Ubuntu's `~/.bashrc` runs there, below |
+| `set -euo pipefail`, `{01..03}`, `${v,,}`, `declare -A`, `[[ =~ ]]`, `mapfile -t`, `globstar`, `\|&`, `&>`, `cd -`, `pushd`, `read -rp` | works | |
+| `set -o vi` at the prompt: `3w`, `d2w`, `cw`, `u`, `.`, `fx`, `/text` | works | readline's keys; until 2026-12-27 no counts, `u` or `.` |
+| `help cd`, `help if`, `hash -t cmd`, `declare -p x` | works | |
+| `ulimit -n` | refused | with the reason: Windows has no getrlimit, and busybox's says nothing |
 | `/proc/cpuinfo`, `/etc/os-release` | missing | `/dev/null`, `/dev/tty`, `/dev/clipboard`, `/tmp` are here |
 
 ## Ubuntu's .bashrc, line by line

@@ -40,6 +40,7 @@ the shell's semantics before a release**, and that is what both of these respect
 
 What the rule still forbids, and what stays deferred: new shell semantics —
 completion, PTY, job control, `~user`. Those are v1.1 and beyond, unchanged.
+(Completion and `~user` have shipped since; see the critical path.)
 
 ### One premise this invalidated
 
@@ -88,9 +89,9 @@ work may be written.
 
 - **A capability that is absent must fail loudly.** This is the rule the v0
   readiness audit was corrected under, and it is why `ulimit`, `fg`, `bg`,
-  `suspend`, and `set -b`/`-m`/`-v` refuse with a reason and a non-zero
+  `suspend`, and `set -b`/`-m` refuse with a reason and a non-zero
   status rather than approximating. A release does not get to soften this into
-  silence. (`hash` and `set -n` were on this list and have since been
+  silence. (`hash`, `set -n` and `set -v` were on this list and have since been
   implemented.)
 - **Parse before effects.** A script is parsed in full before any of it runs.
 - **busybox-w32 is the primary behavior reference**, then BusyBox ash, then dash
@@ -151,7 +152,9 @@ and is the one item of this section that v0 delivered. The rest is new:
   measured figure, with the measurement recorded beside it), handle and
   goroutine counts as above, and a binary-size ceiling in `product.yml` at
   4.5 MiB against 3.78 MiB measured, which is under the 5.58 MiB an unstripped
-  build produces and so catches `-s -w` falling out of the release flags.
+  build produced and so caught `-s -w` falling out of the release flags. (The
+  ceiling has moved with what the binary holds: 15 MiB from 2026-12-27, each
+  move's reason beside it in `product.yml`.)
   `BenchmarkParseScript` and `BenchmarkRunScript_pipeline` exist for humans to
   read; they do not fail a build.
 
@@ -268,10 +271,10 @@ lines; `sed` was an `s///` filter with no `-n`, no addresses, no `p` and no `d`.
 See `CHANGELOG.md` for what each answers now and `docs/support-matrix.md` for the
 contract.
 
-**`~user` did not ship and is not scheduled.** `echo ~root` prints `~root`, as it
-did; resolving another account's profile directory needs `SHGetKnownFolderPath`
-per SID or `ProfileImagePath`, with no portable equivalent, and nothing measured
-in the probe asked for it. It waits for someone who wants it.
+**`~user` did not ship with it**, nothing measured in the probe having asked for it.
+It did on 2026-12-27: `~NAME` is the home of the two users `id` knows, this
+session's account and root, as busybox-w32 has them, by the profile directory Windows
+keeps for the account.
 
 The list of what remained, kept as written before the work:
 
@@ -315,7 +318,9 @@ swallowed — which is precisely why this can ship as-is and be filled in after.
 another account's profile directory needs `SHGetKnownFolderPath` per SID or
 `ProfileImagePath`, with no portable equivalent.
 
-**v1.2 — completion M0 through M2.**
+**v1.2 — completion M0 through M2.** (As it was planned. What shipped as completion is
+bash's own programmable completion, in v1.4, and a menu with descriptions after v1.9; v1.2
+itself was the interpreters, `awk`, `bc`, `dc`, `ed` and `less`.)
 `docs/research/autocomplete-feasibility.md:299-327` holds the staged plan and
 its conclusion stands: a Nemosh-owned semantic engine behind an editor adapter.
 M0 freezes contracts, M1 builds read-only seams so completion can query what
@@ -324,8 +329,8 @@ behind a noninteractive harness. M2's exit criterion is that the core matrix
 passes with no terminal editor at all, which is why it stops there.
 
 **v2 — the interactive tier.**
-ConPTY and PTY, `/dev/tty`, history suggestions, plugins, and the bounded job
-control described below.
+ConPTY and PTY, plugins, and the bounded job control described below. `/dev/tty` and
+history suggestions were here and have shipped.
 
 The editor bakeoff between `go-readline-ny` and `reeflective/readline` is no
 longer what unblocks v1.1: an in-house editor covering the keys above avoids
@@ -348,8 +353,8 @@ above:
   deferred**: checksums (nine applets), archiving (`tar`, `unzip`, and the gzip
   and bzip2 filters), the text tools, and all seven networking applets
   busybox-w32 keeps, `awk`, and the four interpreters — `bc`, `dc`, `ed` and
-  `less`. What remains out is the whole of `xz`, `lzma` and
-  the Linux package formats, whose reasons are in `support-matrix.md`. An editor
+  `less`. `xz` and `lzma` followed, reading and then writing. What remains out is
+  `lzop` and the Linux package formats, whose reasons are in `support-matrix.md`. An editor
   was written (`nano`/`micro`), on the reading that busybox's own `vi` is a
   from-scratch clone rather than the original. **`vi` was out on the same
   reasoning, `nano` and `micro` covering it, until 2026-11-21**: the reasoning
@@ -382,7 +387,8 @@ refusing rather than pretending.
 
 ### Also measured and deliberately left
 
-- `/dev/tty` and PTY device paths, deferred by the device model itself.
+- PTY device paths, deferred by the device model itself. `/dev/tty` was with them and is
+  the console now.
 - A shared extended-length path prefix layer. Wave C landed long paths without
   one; a child launched from a directory over 258 UTF-16 characters falls back
   to its 8.3 short name or is refused by length. Making that uniform is a
@@ -400,7 +406,7 @@ V1-C  reproducible build, Scoop manifest, provenance        done
   ↓
       line editing, and top                                done, unplanned
   ↓
-V1-RC clean-machine acceptance                              the remaining gate
+V1-RC clean-machine acceptance                              done
   ↓
 v1.0.0                                                      released 2026-08-21
   ↓
@@ -409,9 +415,20 @@ v1.0.0                                                      released 2026-08-21
 v1.1  applet option matrices                                released 2026-08-22
       (~user dropped: nothing measured asked for it)
   ↓
-v1.2  completion M0–M2
+v1.2  awk, bc, dc, ed, less, df, dd; a kill ring             released 2026-09-16
+v1.3  background jobs as processes; bash, measured           released 2026-09-25
+v1.4  Oils' spec suite, 84.0% of what bash passes            released 2026-10-07
+v1.5  Windows alone, on amd64, arm64 and 386; its own TLS    released 2026-11-18
+v1.6  a quicker start; wget and cp as busybox's              released 2026-11-19
+v1.7  ssh sessions unelevated, sudo; bash mode, 94.7%        released 2026-11-25
+v1.8  the console put back after a program; pastes           released 2026-11-29
+v1.9  a Windows Terminal profile                             released 2026-12-01
   ↓
-v2    PTY, /dev/tty, history suggestions, bounded job control
+      the census of 2026-12-26: make, crond, inotifyd, jn,   on master, unreleased
+      lsof, nice, chown; POSIX's regular expressions; GNU's
+      long names; TZ; the completion menu; ~user
+  ↓
+v2    ConPTY and PTY, plugins, bounded job control
 ```
 
 ### What V1-RC has to cover that it did not when it was written

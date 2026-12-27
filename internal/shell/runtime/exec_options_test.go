@@ -38,6 +38,8 @@ func TestExec_takesBusyboxAndBashOptions(t *testing.T) {
 		{name: "-c as nemosh", script: "exec -c true; echo after\n", stderr: "exec: illegal option -c", status: 2},
 		{name: "-a in bash mode", script: "exec -a foo " + helper + "\n", stdout: "foo\n", bash: true},
 		{name: "-l", script: "exec -l -a foo " + helper + "\n", stdout: "-foo\n", bash: true},
+		{name: "-c for an applet", script: "export NEMOSH_EXEC_MARK=1\nexec -c env\n", bash: true},
+		{name: "-c for an applet, with an assignment", script: "x=1 exec -c env\n", bash: true},
 		{name: "-c", script: "export NEMOSH_EXEC_MARK=1\nexec -c -a foo " + helper + "\n", stdout: "foo\nempty\n", bash: true},
 		{name: "without -c", script: "export NEMOSH_EXEC_MARK=1\nexec -a foo " + helper + "\n", stdout: "foo\ninherited\n", bash: true},
 		{name: "another letter in bash mode", script: "exec -x; echo \"after $?\"\n", stdout: "after 2\n",

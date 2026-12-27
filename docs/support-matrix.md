@@ -576,6 +576,25 @@ once more and then goes on. `$0` is `bash` or `sh` where it would be `nemosh`.
 `NEMOSH_OVERRIDE_APPLETS=bash`, or `sh`, runs `PATH`'s again; `command -v bash` names this
 binary otherwise.
 
+### The builtins that are bash's
+
+busybox-w32 has none of these, and each is here under every name, in bash mode or not. What
+one does not do it refuses by name; `help NAME` says what it takes.
+
+| builtin | |
+| --- | --- |
+| `declare`, `typeset` | `-aAfFgilnprtux`, and `+` before one takes it away, but from an array and a readonly name, as in bash |
+| `mapfile`, `readarray` | `-t -d -n -O -s -u`, and `-C CALLBACK -c QUANTUM` |
+| `read`'s `-a -d -e -i -N -u` | see **`read -e` and `-i`** |
+| `shopt` | every name bash 5.3 has is known; which act is under **Known divergences** |
+| `complete`, `compgen`, `compopt` | see **Programmable completion** |
+| `bind`, `history`, `fc` | see **`bind`** and **History** |
+| `pushd`, `popd`, `dirs` | the directory stack, `+N` and `-N` too |
+| `disown`, `coproc`, `logout`, `caller`, `builtin`, `enable` | as bash's, but `enable -n`, `-f` and `-d` |
+| `exec -a NAME -c -l`, `export -f` | in bash mode; `exec -a` as nemosh and sh too, as busybox's |
+| `trap` | `DEBUG`, `ERR` and `RETURN`, and the signals of Linux's a Windows shell can be sent, `USR1`, `USR2`, `ALRM`, `CHLD` and `WINCH`; the others are taken and never come |
+| `hash -t -d -l -p`, `help -s -d` | |
+
 ### Bash mode
 
 Run as bash, the shell is in **bash mode**, and where bash and busybox part it follows bash,
@@ -1469,15 +1488,9 @@ format printed in every release note, is GNU's. Each carries the observed output
 in its test table. The checksum format is busybox's as well, and `-c`, `-s` and
 `-b` have since been measured against busybox-w32 and follow it.
 
-Three of these diverge from GNU on purpose, and say so where it matters:
+These diverge from GNU on purpose, and say so where it matters. `du` was one: it counts what
+the filesystem allocated now, as GNU's does, and `-b` the apparent size.
 
-- **`du` counts apparent sizes**, rounded up to a 1024-byte block, where GNU
-  counts what the filesystem allocated. The two differ in both directions: a
-  3000-byte file occupies 4096 on NTFS, and a 3-byte one may occupy nothing
-  because it fits in the MFT record. Measured on one tree, GNU said 5 and this
-  says 6. Go cannot read allocation size portably, and a `du` that silently means
-  something slightly different from the one in a script is worse than one that is
-  documented to mean apparent size. GNU spells this `--apparent-size`.
 - **`ps` prints `?` for what it may not read.** It printed `PID` and `COMMAND` and
   nothing else once, on the grounds that a column of `?` would be worse than none;
   the system table gave it every column but two since, and `ps aux` is what people
@@ -1668,11 +1681,12 @@ All five are implemented, measured against GNU. What is still absent:
   as absent and was simply stale: all of them landed on 2026-08-22 along with `{}`
   blocks, the multiline commands and branching. Measured against the built binary
   rather than trusted.
-- **`grep -z`**, a NUL-terminated-line mode. `--include` and `--exclude` were here with it
-  and landed on 2026-11-16, with `--exclude-dir`, `-a` and `-I`; `-A -B -C -e -f -L` on
-  2026-08-22.
-
-Every one of them is refused by name, so a script asking for it fails rather than
+- **Nothing of `grep`.** `--include` and `--exclude` landed on 2026-11-16, with `--exclude-dir`,
+  `-a` and `-I`; `-A -B -C -e -f -L` on 2026-08-22; `-z` and GNU's long names on 2026-12-27, and
+  `-P`'s look-around.
+- **`cp -r` follows links** rather than copying them, which needs no privilege; `cp -a`, `-d`
+  and `-P` copy them.
+An option that is not here is refused by name, so a script asking for it fails rather than
 quietly getting something else.
 
 Two deliberate near-misses worth naming:
@@ -1772,12 +1786,12 @@ the path is too long.
 `-prune` is true and keeps the walk out of a directory it is true of, and `-regex`
 matches the whole path against a basic regular expression, both as busybox's.
 
-Still **refused before the first directory is read**: `-user`, `-group`, `-fstype`,
-and the rest busybox's find has not got either.
+**What it does not know is refused before the first directory is read**: `-context`,
+`-regextype` and what else GNU's has and this one has not.
 
 ```console
-$ find . -fstype ntfs
-find: unrecognized: -fstype
+$ find . -regextype posix-egrep
+find: unrecognized: -regextype
 $ echo $?
 1
 ```
@@ -2506,9 +2520,8 @@ pipe does not. This reads sequentially, so both work.
 
 Each of the five says what busybox's says of data it cannot read, in its own name and
 without the FILE's: `gunzip: invalid magic`, `corrupted data`, `unexpected end of
-file`, `crc error`. `zcat` reads bzip2 as well as gzip, as busybox's does, the data's
-first bytes choosing, and anything else is `no gzip/bzip2/xz magic`; xz it cannot
-read. What follows a gzip member or a bzip2 stream, and is not another, is passed
+file`, `crc error`. `zcat` reads bzip2, xz and compress's `.Z` as well as gzip, as busybox's
+does, the data's first bytes choosing, and anything else is `no gzip/bzip2/xz magic`. What follows a gzip member or a bzip2 stream, and is not another, is passed
 over. Where busybox's `bunzip2` gives its decoder's return code, `bunzip error -3`,
 this says what its `gunzip` says of the same fault.
 
@@ -3044,10 +3057,8 @@ across the boundary, so its `sed -i -n '2,3p' a b` keeps `b`'s first line becaus
 `a`'s range never closed. The whole result is built before anything is written,
 so a script that fails halfway leaves the file as it was.
 
-`-i` had been deferred on the grounds that rewriting a file forces a choice of
-**output** encoding. It does not: sed here is byte-exact, so the bytes written
-back are the bytes read, transformed. That question only arrives if sed starts
-*decoding* UTF-16 on input, and it is still deferred until then.
+The bytes written back are the bytes read, transformed; a file with UTF-16's mark is decoded,
+and goes back in the encoding its mark names. See **Text Encodings**.
 
 **`a`, `i` and `c`** append after the line, insert before it, and replace it.
 Their argument is the one thing in sed that is not delimited, so it has its own

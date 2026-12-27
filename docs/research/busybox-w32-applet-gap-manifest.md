@@ -1,510 +1,65 @@
-# BusyBox-w32 Applet Gap Manifest
+# Applets: nemosh's and busybox-w32's
 
-This manifest is a name-level gap table between the local busybox-w32
-reference and the current Nemosh applet registry. It is a planning artifact for
-the broader v0 goal; name overlap does not imply full BusyBox parity.
+What each of the two has by name, from their own `--list`s, on 2026-12-27: nemosh's 194 applets
+and the 179 of busybox-w32 FRP-6075, the build Scoop installs. A name in both is a name, and what
+it takes is `docs/support-matrix.md`'s to say, applet by applet.
 
-Relevant scope and test rules:
+This page was a list of 412 names to be written, derived on 2026-07-07 from every `//applet:` line in
+busybox's source, most of which are Linux's and which no Windows build of busybox has. Against the build
+itself nothing is left but what is under **Not here**.
 
-- `docs/design/v0-scope.md` makes Nemosh a native Windows-first BusyBox-style
-  shell and utility bundle, while explicitly saying the first implementation
-  cut does not require full BusyBox applet parity.
-- `docs/testing/applet-test-inventory.md` says no applet should be marked done
-  without at least smoke and negative tests.
-- `AGENTS.md` says Nemosh design should primarily reference busybox-w32.
-
-## Provenance
-
-Derived on 2026-07-07 from the local working tree:
-
-- BusyBox-w32 source: `references/windows-compat/busybox-w32`, shallow clone at
-  `b5c1253` per `docs/research/reference-clone-status.md`.
-- BusyBox applet names: unique first macro argument from `//applet:` lines that
-  contain `APPLET`, `APPLET_ODDNAME`, `APPLET_NOEXEC`, `APPLET_NOFORK`, or
-  `APPLET_SCRIPTED` in `*.c` files under the clone.
-- Nemosh applet names: the rows of `defaultApplets` in
-  `internal/applets/registry_table.go`, each a name and how to make its applet.
-
-Current derived counts:
-
-| Set | Count |
+| | |
 | --- | ---: |
-| BusyBox-w32 declared applet names | 449 |
-| Nemosh registry applet names | 39 |
-| Name-present overlap | 37 |
-| BusyBox-w32 names missing from Nemosh | 412 |
-| Nemosh-only helper names | 2 |
+| nemosh's applets | 194 |
+| busybox-w32's | 179 |
+| in both | 160 |
+| in both, but a builtin or the shell itself here | 12 |
+| busybox-w32's alone | 7 |
+| nemosh's alone | 34 |
 
-## Name-Present In Nemosh
+## In both
 
-These names exist in both the busybox-w32 declaration set and the current
-Nemosh registry. Treat them as implementation inventory, not full parity
-claims; each applet still needs its own behavior matrix and tests before a
-release milestone can call it complete.
+`[`, `ar`, `arch`, `ascii`, `awk`, `base32`, `base64`, `basename`, `bc`, `bunzip2`, `bzcat`,
+`bzip2`, `cal`, `cat`, `cdrop`, `chattr`, `chmod`, `cksum`, `clear`, `cmp`, `comm`, `cp`, `cpio`,
+`crc32`, `crond`, `crontab`, `cut`, `date`, `dc`, `dd`, `df`, `diff`, `dirname`, `dos2unix`,
+`drop`, `du`, `echo`, `ed`, `egrep`, `env`, `expand`, `expr`, `factor`, `false`, `fgrep`, `find`,
+`fold`, `free`, `fsync`, `ftpget`, `ftpput`, `getopt`, `grep`, `groups`, `gunzip`, `gzip`, `hd`,
+`head`, `hexdump`, `httpd`, `iconv`, `id`, `inotifyd`, `install`, `ipcalc`, `jn`, `join`,
+`killall`, `less`, `link`, `ln`, `logname`, `ls`, `lsattr`, `lzcat`, `lzma`, `make`, `man`,
+`md5sum`, `mkdir`, `mktemp`, `mv`, `nc`, `nl`, `nproc`, `od`, `paste`, `patch`, `pdpmake`, `pdrop`,
+`pgrep`, `pidof`, `pipe_progress`, `pkill`, `printenv`, `printf`, `ps`, `pwd`, `readlink`,
+`realpath`, `reset`, `rev`, `rm`, `rmdir`, `sed`, `seq`, `sha1sum`, `sha256sum`, `sha384sum`,
+`sha3sum`, `sha512sum`, `shred`, `shuf`, `sleep`, `sort`, `split`, `ssl_client`, `stat`, `strings`,
+`stty`, `su`, `sum`, `sync`, `tac`, `tail`, `tar`, `tee`, `test`, `touch`, `tr`, `true`,
+`truncate`, `ts`, `tsort`, `ttysize`, `uname`, `uncompress`, `unexpand`, `uniq`, `unix2dos`,
+`unlink`, `unlzma`, `unxz`, `unzip`, `uptime`, `usleep`, `uudecode`, `uuencode`, `uuidgen`, `vi`,
+`wc`, `wget`, `whoami`, `whois`, `xargs`, `xxd`, `xz`, `xzcat`, `yes`, `zcat`
 
-| Applets |
-| --- |
-| `[`, `basename`, `cat`, `chmod`, `cp`, `cut`, `date`, `dirname`, `echo`, `env`, `false`, `find`, `grep`, `head`, `ln`, `ls`, `mkdir`, `mv`, `printenv`, `printf`, `pwd`, `readlink`, `realpath`, `rm`, `rmdir`, `sed`, `sleep`, `sort`, `tail`, `test`, `touch`, `true`, `uname`, `uniq`, `wc`, `xargs`, `yes` |
+## In both, but not an applet here
 
-## Known Partial Parity Notes
-
-These notes record already-known subset choices from recent slices and design
-docs. They are not an exhaustive parity audit.
-
-| Applet | Current note |
+| name | what it is here |
 | --- | --- |
-| `cut` | Supports one of `-b LIST`, `-c LIST`, or `-f LIST`, comma/range position lists, stdin/`-`/file operands, `-d` and `-s` for field mode, ignored `-n`, CRLF normalization, and status-2 diagnostics; output delimiters, `-F`, `-D`, `-O`, NUL/binary behavior, and broader multibyte parity remain out of scope. |
-| `date` | Supports current time output, `-u`, deterministic `-d @SECONDS`, and a small explicit `+FORMAT` subset including `%s`; system time setting, broad date parsing, RFC/ISO modes, file timestamp mode, and long options remain out of scope. |
-| `ls` | Supports a small `-a`/`-l`/`-h` subset; columns, color, recursion, symlink arrows, owner/group/timestamp parity, totals, and broader Windows attribute behavior remain out of scope for that slice. |
-| `ln` | Supports hard links and `-s`; options such as `-f`, `-n`, `-T`, backup modes, verbose output, directory handling, and target rewriting remain missing. |
-| `readlink` | Supports `FILE` and `-n FILE`; canonicalization and many BusyBox options remain missing. |
-| `realpath` | Supports `realpath FILE...` with missing-final-component behavior; option parsing and broader canonicalization parity still need later audit. |
-| `sleep` | Supports BusyBox-style duration operands with `s`, `m`, `h`, and `d` suffixes; broader option compatibility and signal/interruption parity remain out of scope. |
-| `sort` | Supports stdin/files, whole-line lexical sort, integer `-n`, `-r`, clustered short options for that subset, CRLF normalization, and status-2 option/open diagnostics; key fields, unique/stable/NUL/output-file/check modes, locale, month, human, and version sorting remain out of scope. |
-| `uname` | Supports BusyBox-w32-style default/system output, clustered short options, and explicit unknown processor/platform fields; broader kernel/hardware parity is intentionally limited by the native Windows host. |
-| `uniq` | Supports default adjacent duplicate collapse from stdin, `-`, and one input file, CRLF normalization, and status-2 diagnostics for invalid options, missing input files, and extra operands; count/duplicate/unique-only/case-insensitive/NUL/field-skip/char-skip/width modes and `[OUTFILE]` remain out of scope. |
-| `xargs` | Present, but `-0` is currently rejected in tests; broader POSIX/BusyBox option coverage is incomplete. |
+| `flock`, `kill`, `time`, `timeout`, `watch`, `which` | builtins, which need the shell's jobs, its launcher or its idea of what a name is: `nemosh -c 'timeout 5 cmd'`, and no `nemosh timeout` |
+| `[[` | a word of the shell's grammar, as in bash. busybox's applet is `[` with another name |
+| `sh`, `ash`, `bash`, `lash` | this shell: `sh` and `bash` run it by those names, bash as bash; `ash` and `lash` are left to whatever `PATH` has |
+| `busybox` | `nemosh` itself: `nemosh NAME`, `nemosh --list` |
 
-## Nemosh-Only Helpers
+## Not here
 
-These are intentional Windows-native helpers rather than busybox-w32 applet
-names.
-
-| Applet | Purpose |
+| name | why |
 | --- | --- |
-| `posixpath` | Convert Windows spelling to Nemosh POSIX-drive/UNC spelling at explicit helper boundaries. |
-| `winpath` | Convert Nemosh POSIX-drive/UNC spelling to Windows spelling at explicit helper boundaries. |
+| `lzop`, `lzopcat`, `unlzop` | no library for LZO that can be linked here, and `.lzo` files are rare |
+| `dpkg`, `dpkg-deb`, `rpm`, `rpm2cpio` | Debian's and Red Hat's packages, which a Windows machine installs none of; `ar`, `tar` and `cpio` take one apart |
 
-## BusyBox-w32 Names Missing From Nemosh
+## nemosh's alone
 
-These applets are declared by the local busybox-w32 reference but are not in the
-current Nemosh registry. This table is tracking information only; it does not
-mean every name should be pulled into the next slice.
-
-```text
-[[
-acpid
-add-shell
-addgroup
-adduser
-adjtimex
-ar
-arch
-arp
-arping
-ascii
-ash
-awk
-base32
-base64
-bash
-bbconfig
-bc
-beep
-blkdiscard
-blkid
-blockdev
-bootchartd
-brctl
-bunzip2
-busybox
-bzcat
-bzip2
-cal
-cdrop
-chat
-chattr
-chcon
-chgrp
-chown
-chpasswd
-chpst
-chroot
-chrt
-chvt
-cksum
-clear
-cmp
-comm
-conspy
-cpio
-crc32
-crond
-crontab
-cryptpw
-cttyhack
-dc
-dd
-deallocvt
-delgroup
-deluser
-depmod
-devfsd
-devmem
-df
-dhcprelay
-diff
-dmesg
-dnsd
-dnsdomainname
-dos2unix
-dpkg
-dpkg-deb
-drop
-du
-dumpkmap
-dumpleases
-ed
-egrep
-eject
-envdir
-envuidgid
-ether-wake
-expand
-expr
-factor
-fakeidentd
-fallocate
-fatattr
-fbset
-fbsplash
-fdflush
-fdformat
-fdisk
-fgconsole
-fgrep
-findfs
-flash_eraseall
-flash_lock
-flash_unlock
-flashcp
-flock
-fold
-free
-freeramdisk
-fsck
-fsck.minix
-fsfreeze
-fstrim
-fsync
-ftpd
-ftpget
-ftpput
-fuser
-getenforce
-getfattr
-getopt
-getsebool
-getty
-groups
-gunzip
-gzip
-halt
-hd
-hdparm
-hexdump
-hexedit
-hostid
-hostname
-httpd
-hush
-hwclock
-i2cdetect
-i2cdump
-i2cget
-i2cset
-i2ctransfer
-iconv
-id
-ifconfig
-ifdown
-ifenslave
-ifplugd
-ifup
-inetd
-init
-inotifyd
-insmod
-install
-ionice
-iostat
-ip
-ipaddr
-ipcalc
-ipcrm
-ipcs
-iplink
-ipneigh
-iproute
-iprule
-iptunnel
-jn
-join
-kbd_mode
-kill
-killall
-killall5
-klogd
-lash
-last
-less
-link
-linux32
-linux64
-linuxrc
-load_policy
-loadfont
-loadkmap
-logger
-login
-logname
-logread
-losetup
-lpd
-lpq
-lpr
-lsattr
-lsblk
-lsmod
-lsof
-lspci
-lsscsi
-lsusb
-lzcat
-lzma
-lzop
-lzopcat
-make
-makedevs
-makemime
-man
-matchpathcon
-md5sum
-mdev
-mesg
-microcom
-mim
-minips
-mkdosfs
-mke2fs
-mkfifo
-mkfs.ext2
-mkfs.minix
-mkfs.reiser
-mkfs.vfat
-mknod
-mkpasswd
-mkswap
-mktemp
-modinfo
-modprobe
-more
-mount
-mountpoint
-mpstat
-mt
-nameif
-nanddump
-nandwrite
-nbd-client
-nc
-netcat
-netstat
-nice
-nl
-nmeter
-nohup
-nologin
-nproc
-nsenter
-nslookup
-ntpd
-nuke
-od
-openvt
-partprobe
-passwd
-paste
-patch
-pdpmake
-pdrop
-pgrep
-pidof
-ping
-ping6
-pipe_progress
-pivot_root
-pkill
-pmap
-popmaildir
-poweroff
-powertop
-ps
-pscan
-pstree
-pwdx
-raidautorun
-rdate
-rdev
-readahead
-readprofile
-reboot
-reformime
-remove-shell
-renice
-reset
-resize
-restorecon
-resume
-rev
-rfkill
-rmmod
-route
-rpm
-rpm2cpio
-rtcwake
-run-init
-run-parts
-runcon
-runlevel
-runsv
-runsvdir
-rx
-script
-scriptreplay
-seedrng
-selinuxenabled
-sendmail
-seq
-sestatus
-setarch
-setconsole
-setenforce
-setfattr
-setfiles
-setfont
-setkeycodes
-setlogcons
-setpriv
-setsebool
-setserial
-setsid
-setuidgid
-sh
-sha1sum
-sha256sum
-sha384sum
-sha3sum
-sha512sum
-showkey
-shred
-shuf
-slattach
-smemcap
-softlimit
-split
-ssl_client
-ssl_server
-start-stop-daemon
-stat
-strings
-stty
-su
-sulogin
-sum
-sv
-svc
-svlogd
-svok
-swapoff
-swapon
-switch_root
-sync
-sysctl
-syslogd
-tac
-tar
-taskset
-tc
-tcpsvd
-tee
-telnet
-telnetd
-tftp
-tftpd
-time
-timeout
-top
-tr
-traceroute
-traceroute6
-tree
-truncate
-ts
-tsort
-tty
-ttysize
-tunctl
-tune2fs
-ubiattach
-ubidetach
-ubimkvol
-ubirename
-ubirmvol
-ubirsvol
-ubiupdatevol
-udhcpc
-udhcpc6
-udhcpd
-udpsvd
-uevent
-umount
-uncompress
-unexpand
-unit
-unix2dos
-unlink
-unlzma
-unlzop
-unshare
-unxz
-unzip
-uptime
-users
-usleep
-uudecode
-uuencode
-uuidgen
-vconfig
-vi
-vlock
-vmstat
-volname
-w
-wall
-watch
-watchdog
-wget
-which
-who
-whoami
-whois
-xxd
-xz
-xzcat
-zcat
-zcip
-```
-
-## Next Slice Guidance
-
-Prefer small script-critical coreutils next, especially missing names already
-called out by earlier review as common shell-script dependencies:
-
-```text
-tr tee du df seq expr od hexdump
-```
-
-Each slice should start from busybox-w32 source/tests, add focused failing tests,
-implement the smallest compatible behavior, run diagnostics and tests, then
-record any intentional parity gap here or in a per-applet note.
+| names | for |
+| --- | --- |
+| `apropos`, `whatis`, `info` | man-db's and GNU's ways of asking for a page |
+| `chown`, `chgrp`, `getconf`, `locale`, `hostname`, `column`, `file`, `tput`, `tty`, `view` | what a Debian machine has |
+| `nice`, `renice`, `nohup`, `top`, `pstree`, `lsof` | processes. busybox-w32 has `ps`, `pgrep` and `pkill` |
+| `ip`, `ss`, `ping` | the network |
+| `zgrep`, `zegrep`, `zfgrep`, `zip`, `tree` | compressed files, archives and directories |
+| `micro`, `nano`, `mdcat` | editors that say their keys, and Markdown drawn in the terminal |
+| `sudo` | an elevated command. busybox-w32 has `su`, `cdrop`, `drop` and `pdrop`, which are here too |
+| `cygpath`, `winpath`, `posixpath` | one spelling of a path from another |

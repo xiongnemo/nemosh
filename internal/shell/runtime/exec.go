@@ -52,6 +52,11 @@ func (r Runtime) execCommand(ctx context.Context, command []string, request exec
 	if temporary := r.withLocalAssignments(assignments); temporary != nil {
 		runner = *temporary
 	}
+	if request.clearEnv {
+		// An applet asks the shell for its environment, and reads this one.
+		runner.detach()
+		runner.env = NewEnvironment(nil)
+	}
 	status := 127
 	if missing && !strings.ContainsAny(command[0], `/\`) {
 		fmt.Fprintf(r.streams.Stderr, "%sexec: %s: not found\n", r.diagnosticPrefix(), command[0])
