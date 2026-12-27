@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"golang.org/x/sys/windows"
@@ -47,7 +48,8 @@ func TestStat_aJunctionsLinksAreItsTargetsSubdirectoriesAndTwo(t *testing.T) {
 // opened it a third time for its owner's name, which that stat had read through its handle.
 // Over 4,710 entries in System32 it took 444 ms where busybox-w32 takes 363.
 //
-// Not parallel: it counts through package variables, which only a sequential test may swap.
+// Not parallel: it counts through package variables, which only a sequential test may swap. ls asks
+// several files at once, so the counts are atomic.
 func TestLs_longListingAsksEachFileOnce(t *testing.T) {
 	dir := t.TempDir()
 	for _, name := range []string{"a", "b", "notes.txt", "run.exe"} {
@@ -58,11 +60,11 @@ func TestLs_longListingAsksEachFileOnce(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, "sub"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	heads, owners := 0, 0
+	var heads, owners atomic.Int64
 	savedHead, savedOwner := readFileHead, ownerNameOf
 	defer func() { readFileHead, ownerNameOf = savedHead, savedOwner }()
-	readFileHead = func(handle windows.Handle) ([]byte, error) { heads++; return readHead(handle) }
-	ownerNameOf = func(path string) string { owners++; return fileOwnerName(path) }
+	readFileHead = func(handle windows.Handle) ([]byte, error) { heads.Add(1); return readHead(handle) }
+	ownerNameOf = func(path string) string { owners.Add(1); return fileOwnerName(path) }
 
 	// When
 	stdout, stderr, status := runApplet(t, "ls", []string{"-l", dir}, "")
@@ -71,7 +73,7 @@ func TestLs_longListingAsksEachFileOnce(t *testing.T) {
 	if status != 0 || strings.Count(stdout, "\n") != 6 {
 		t.Fatalf("ls -l: status %d, %q, %q", status, stdout, stderr)
 	}
-	if heads != 3 || owners != 0 {
-		t.Fatalf("read %d files' first bytes, want 3; opened %d for the owner's name, want 0", heads, owners)
+	if heads.Load() != 3 || owners.Load() != 0 {
+		t.Fatalf("read %d files' first bytes, want 3; opened %d for the owner's name, want 0", heads.Load(), owners.Load())
 	}
 }
