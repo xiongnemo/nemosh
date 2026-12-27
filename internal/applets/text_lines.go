@@ -34,24 +34,19 @@ func newTacApplet() Applet {
 		if err != nil {
 			return err
 		}
+		out := newFilterOutput(stdout)
 		return eachTextFile(ctx, paths, stdin, func(reader io.Reader) error {
-			lines, finalNewline, err := readLinesWithEnding(reader)
-			if err != nil {
-				return err
-			}
-			for index := len(lines) - 1; index >= 0; index-- {
-				if _, err := io.WriteString(stdout, lines[index]); err != nil {
-					return err
+			// Read into one block and written from its end, each line with the newline it had, so
+			// that the last, which may have none, is the first written and has none.
+			text, err := readWhole(reader)
+			for end := len(text); end > 0; {
+				start := bytes.LastIndexByte(text[:end-1], '\n') + 1
+				if _, writeErr := out.Write(text[start:end]); writeErr != nil {
+					return writeErr
 				}
-				// Every line gets a newline except the one that did not have one
-				// -- which, reversed, is the first thing printed.
-				if index != len(lines)-1 || finalNewline {
-					if _, err := io.WriteString(stdout, "\n"); err != nil {
-						return err
-					}
-				}
+				end = start
 			}
-			return nil
+			return errors.Join(err, out.Flush())
 		})
 	}}
 }
@@ -67,34 +62,18 @@ func newRevApplet() Applet {
 		if err != nil {
 			return err
 		}
-		return eachTextFile(ctx, paths, stdin, func(reader io.Reader) error {
-			return eachLine(reader, func(line string, ending string) error {
+		var reversed []byte
+		return eachFilteredFile(ctx, paths, stdin, stdout, func(reader io.Reader, out filterOutput) error {
+			return eachPassingLine(reader, func(line string, ending string) error {
 				// By character for UTF-8 and by byte for anything else, because
 				// rewriting bytes it cannot read is how this destroyed a GBK file.
 				// See text_encoding.go.
-				_, err := io.WriteString(stdout, reverseText(line)+ending)
+				reversed = append(appendReversed(reversed[:0], line), ending...)
+				_, err := out.Write(reversed)
 				return err
 			})
 		})
 	}}
-}
-
-// readLinesWithEnding splits input into lines and reports whether the last one
-// ended with a newline, which is the fact tac needs and nothing else records.
-func readLinesWithEnding(reader io.Reader) ([]string, bool, error) {
-	data, err := io.ReadAll(reader)
-	if err != nil {
-		return nil, false, err
-	}
-	if len(data) == 0 {
-		return nil, false, nil
-	}
-	text := string(data)
-	finalNewline := strings.HasSuffix(text, "\n")
-	if finalNewline {
-		text = text[:len(text)-1]
-	}
-	return strings.Split(text, "\n"), finalNewline, nil
 }
 
 // eachLine calls back once per line with the line and the ending that followed
@@ -122,11 +101,17 @@ func readLinesWithEnding(reader io.Reader) ([]string, bool, error) {
 // the callers that discard the ending (nl, shuf, tsort, strings, join, diff) are
 // untouched, and they were the ones already agreeing with busybox.
 func eachLine(reader io.Reader, handle func(line, ending string) error) error {
+	return eachPassingLine(reader, func(line, ending string) error { return handle(strings.Clone(line), ending) })
+}
+
+// eachPassingLine is eachLine for one that is done with a line when it returns: the line is a view of
+// the bytes that were read, which the next line may be read over.
+func eachPassingLine(reader io.Reader, handle func(line, ending string) error) error {
 	scanner := bufio.NewScanner(reader)
 	scanner.Buffer(make([]byte, 0, 64*1024), maxTextLine)
 	scanner.Split(scanLineWithEnding)
 	for scanner.Scan() {
-		line, ending := splitLineEnding(scanner.Text())
+		line, ending := splitLineEnding(viewOf(scanner.Bytes()))
 		if err := handle(line, ending); err != nil {
 			return err
 		}
@@ -218,6 +203,17 @@ func eachTextInputNaming(ctx context.Context, paths []string, stdin io.Reader, b
 // said `cannot open 'FILE'`, which is how an applet that gives up at one words it.
 func eachTextFile(ctx context.Context, paths []string, stdin io.Reader, body func(io.Reader) error) error {
 	return eachNamedTextFile(ctx, paths, stdin, func(_ string, reader io.Reader) error { return body(reader) })
+}
+
+// eachFilteredFile is eachTextFile for a filter, whose output is buffered: it goes out before each read
+// that might wait, and before the next FILE, which may be one to say something about; see
+// filter_output.go. tac, rev, nl, fold and expand wrote each line as they made it, a system call or
+// two for every one.
+func eachFilteredFile(ctx context.Context, paths []string, stdin io.Reader, stdout io.Writer, body func(io.Reader, filterOutput) error) error {
+	out := newFilterOutput(stdout)
+	return eachTextFile(ctx, paths, stdin, func(reader io.Reader) error {
+		return errors.Join(body(out.input(reader), out), out.Flush())
+	})
 }
 
 // eachNamedTextFile is eachTextFile telling body which FILE it reads, standard input by

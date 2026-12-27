@@ -12,6 +12,12 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`tac`, `rev`, `nl`, `fold`, `expand` and `split` are 7 to 28 times faster, and `sort` with a key 6 to 9.**
+  The first wrote each line as they made it, a system call or two apiece; now a chunk at a time, and at
+  once when their input has nothing more to give yet. `sort` cut its keys out of both lines for every
+  comparison, and does it once a line. `fold` no longer turns what is not UTF-8 into U+FFFD: a GBK file
+  came out ruined.
+
 - **Smaller, and quicker at running commands.** The binary is 630 KB smaller, 271 KB of
   it from `--help`'s text, which is now kept compressed. A loop runs more than a quarter faster than
   before, allocating less than a third of what it did.

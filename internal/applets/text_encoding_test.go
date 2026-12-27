@@ -30,11 +30,11 @@ func TestReverseText(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			// When
-			got := reverseText(test.in)
+			got := reversedText(test.in)
 
 			// Then
 			if got != test.want {
-				t.Fatalf("reverseText(%q) = %q, want %q", test.in, got, test.want)
+				t.Fatalf("the reverse of %q = %q, want %q", test.in, got, test.want)
 			}
 		})
 	}
@@ -45,7 +45,7 @@ func TestReverseText(t *testing.T) {
 func TestReverseText_roundTripsAnything(t *testing.T) {
 	for _, text := range []string{"abc", "中文测试", gbkSample, "a\xffb", "\x80\x81\x82", ""} {
 		// When
-		got := reverseText(reverseText(text))
+		got := reversedText(reversedText(text))
 
 		// Then
 		if got != text {
@@ -90,7 +90,7 @@ func TestSubstringText(t *testing.T) {
 func TestReverseText_neverInventsAReplacementCharacter(t *testing.T) {
 	for _, text := range []string{gbkSample, "a\xffb", "\x80\x81"} {
 		// When
-		got := reverseText(text)
+		got := reversedText(text)
 
 		// Then
 		// strings.Contains on the encoded bytes, not ContainsRune: Go documents
@@ -98,7 +98,9 @@ func TestReverseText_neverInventsAReplacementCharacter(t *testing.T) {
 		// obvious spelling of this test reports every CP936 byte as a replacement
 		// character and passes for the wrong reason.
 		if strings.Contains(got, string([]byte{0xef, 0xbf, 0xbd})) {
-			t.Fatalf("reverseText(%q) = %q, which invented a replacement character", text, got)
+			t.Fatalf("the reverse of %q = %q, which invented a replacement character", text, got)
 		}
 	}
 }
+
+func reversedText(line string) string { return string(appendReversed(nil, line)) }

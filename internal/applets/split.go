@@ -143,7 +143,7 @@ func splitInput(ctx context.Context, view ProcessView, input io.Reader, spec spl
 	names := newSplitNamer(spec)
 	var piece *os.File
 	remaining := uint64(0)
-	buffer := make([]byte, 16*1024)
+	buffer := make([]byte, 64*1024)
 	for {
 		if err := ctx.Err(); err != nil {
 			return closeSplitPiece(piece, err)
@@ -161,9 +161,8 @@ func splitInput(ctx context.Context, view ProcessView, input io.Reader, spec spl
 			if spec.byBytes {
 				write = int(min(uint64(write), remaining))
 				remaining -= uint64(write)
-			} else if end := bytes.IndexByte(chunk, '\n'); end >= 0 {
-				write = end + 1
-				remaining--
+			} else {
+				write, remaining = linesWithin(chunk, remaining)
 			}
 			if _, err := piece.Write(chunk[:write]); err != nil {
 				return closeSplitPiece(piece, err)
@@ -177,6 +176,21 @@ func splitInput(ctx context.Context, view ProcessView, input io.Reader, spec spl
 			return closeSplitPiece(piece, readErr)
 		}
 	}
+}
+
+// linesWithin is how much of chunk is lines the file has room for, and how many it then has room for.
+// They were written a line at a time.
+func linesWithin(chunk []byte, room uint64) (int, uint64) {
+	for at := 0; at < len(chunk); room-- {
+		end := bytes.IndexByte(chunk[at:], '\n')
+		if end < 0 {
+			break
+		}
+		if at += end + 1; room == 1 {
+			return at, 0
+		}
+	}
+	return len(chunk), room
 }
 
 // openSplitPiece closes the file before, if there is one, and begins the next names gives.

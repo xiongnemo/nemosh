@@ -3,7 +3,7 @@ package applets
 import (
 	"context"
 	"io"
-	"strings"
+	"unicode/utf8"
 )
 
 // newFoldApplet wraps long lines, as busybox's fold does: a line is cut before the character
@@ -30,25 +30,21 @@ func newFoldApplet() Applet {
 			}
 		}
 		folding := folder{width: width, atBlanks: options.has('s'), bytes: options.has('b')}
-		return eachTextFile(ctx, paths, stdin, func(reader io.Reader) error {
+		return eachFilteredFile(ctx, paths, stdin, stdout, func(reader io.Reader, out filterOutput) error {
 			// The breaks fold *inserts* are newlines; the ending the input had goes
 			// on the last piece only. Measured against busybox, which is the only
 			// way to know: folding a CRLF line at width three answers three pieces,
 			// the first two ended by a bare newline and the last keeping the CRLF --
 			// so the file keeps its endings at the real ends of lines and gets plain
 			// newlines only where a line was cut.
-			return eachLine(reader, func(line, ending string) error {
-				pieces := folding.fold(line)
-				for index, piece := range pieces {
-					terminator := "\n"
-					if index == len(pieces)-1 {
-						terminator = ending
-					}
-					if _, err := io.WriteString(stdout, piece+terminator); err != nil {
-						return err
-					}
-				}
-				return nil
+			return eachPassingLine(reader, func(line, ending string) error {
+				last := folding.fold(line, func(piece string) {
+					out.WriteString(piece)
+					out.WriteByte('\n')
+				})
+				out.WriteString(last)
+				_, err := out.WriteString(ending)
+				return err
 			})
 		})
 	}}
@@ -60,67 +56,51 @@ type folder struct {
 	atBlanks, bytes bool
 }
 
-// fold cuts one line into pieces, as busybox's fold_main does. An empty line yields one empty
-// piece rather than none, because dropping it would lose a line.
-func (f folder) fold(line string) []string {
-	var units []string
-	if f.bytes {
-		for index := 0; index < len(line); index++ {
-			units = append(units, line[index:index+1])
-		}
-	} else {
-		for _, character := range line {
-			units = append(units, string(character))
-		}
-	}
-	var pieces, current []string
-	column := 0
-	for index := 0; index < len(units); {
-		next := f.column(column, units[index])
-		if next <= f.width || len(current) == 0 {
-			current, column = append(current, units[index]), next
-			index++
+// fold hands each piece of a line but the last to cut, and answers the last, which is the line
+// itself where it fits and "" for an empty one: a line gives as many pieces as it is cut in and one.
+func (f folder) fold(line string, cut func(piece string)) string {
+	// The piece being made begins at start, and past blank is what follows its last space or tab.
+	start, blank, column := 0, 0, 0
+	for index := 0; index < len(line); {
+		next, size := f.column(column, line, index)
+		// A piece's first character stays in it, however wide.
+		if next <= f.width || index == start {
+			if c := line[index]; c == ' ' || c == '\t' {
+				blank = index + size
+			}
+			column, index = next, index+size
 			continue
 		}
 		// The character starts the next piece, or under -s what follows the last blank does.
-		cut := len(current)
-		if f.atBlanks {
-			if blank := lastBlank(current); blank > 0 {
-				cut = blank
-			}
+		end := index
+		if f.atBlanks && blank > start {
+			end = blank
 		}
-		pieces = append(pieces, strings.Join(current[:cut], ""))
-		current = append([]string(nil), current[cut:]...)
-		column = 0
-		for _, unit := range current {
-			column = f.column(column, unit)
+		cut(line[start:end])
+		start, column = end, 0
+		for at := start; at < index; {
+			column, size = f.column(column, line, at)
+			at += size
 		}
 	}
-	return append(pieces, strings.Join(current, ""))
+	return line[start:]
 }
 
-// column is busybox's adjust_column: where the column is after a character.
-func (f folder) column(column int, unit string) int {
+// column is busybox's adjust_column: where the column is after the character at index, and how many
+// bytes that is. A byte that is no part of a character is one by itself, and is passed on as it is.
+func (f folder) column(column int, line string, index int) (int, int) {
+	c := line[index]
 	switch {
 	case f.bytes:
-		return column + 1
-	case unit == "\t":
-		return column + 8 - column%8
-	case unit == "\b":
-		return max(column-1, 0)
-	case unit == "\r":
-		return 0
+	case c >= utf8.RuneSelf:
+		_, size := utf8.DecodeRuneInString(line[index:])
+		return column + 1, size
+	case c == '\t':
+		return column + 8 - column%8, 1
+	case c == '\b':
+		return max(column-1, 0), 1
+	case c == '\r':
+		return 0, 1
 	}
-	return column + 1
-}
-
-// lastBlank is how much of a piece runs to its last space or tab, the blank included, or 0
-// where it has none.
-func lastBlank(units []string) int {
-	for index := len(units) - 1; index >= 0; index-- {
-		if units[index] == " " || units[index] == "\t" {
-			return index + 1
-		}
-	}
-	return 0
+	return column + 1, 1
 }

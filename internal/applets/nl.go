@@ -1,6 +1,7 @@
 package applets
 
 import (
+	"bufio"
 	"context"
 	"fmt"
 	"io"
@@ -30,9 +31,9 @@ func newNlApplet() Applet {
 		if err != nil {
 			return err
 		}
-		return eachTextFile(ctx, paths, stdin, func(reader io.Reader) error {
-			return eachLine(reader, func(line, _ string) error {
-				return numbering.write(stdout, line)
+		return eachFilteredFile(ctx, paths, stdin, stdout, func(reader io.Reader, out filterOutput) error {
+			return eachPassingLine(reader, func(line, _ string) error {
+				return numbering.write(out.buffer, line)
 			})
 		})
 	}}
@@ -96,39 +97,20 @@ func newNlNumbering(options appletOptions) (*nlNumbering, error) {
 
 // write is busybox's print_numbered_lines for one line. The number is unsigned and wraps, as
 // busybox's does.
-func (n *nlNumbering) write(stdout io.Writer, line string) error {
+func (n *nlNumbering) write(out *bufio.Writer, line string) error {
 	if !n.numbered(line) {
-		if err := writeBlanks(stdout, n.width+len(n.separator)); err != nil {
-			return err
-		}
+		writeSpaces(out, n.width+len(n.separator))
 	} else {
-		digits := strconv.FormatUint(uint64(n.next), 10)
-		if err := writeBlanks(stdout, n.width-len(digits)); err != nil {
-			return err
-		}
-		if _, err := io.WriteString(stdout, digits+n.separator); err != nil {
-			return err
-		}
+		var digits [10]byte
+		number := strconv.AppendUint(digits[:0], uint64(n.next), 10)
+		writeSpaces(out, n.width-len(number))
+		out.Write(number)
+		out.WriteString(n.separator)
 		n.next += n.increment
 	}
-	_, err := io.WriteString(stdout, line+"\n")
-	return err
+	out.WriteString(line)
+	return out.WriteByte('\n')
 }
-
-// writeBlanks writes count blanks a block at a time, so a width of a billion costs that much
-// output and not that much memory in the shell the applet runs in.
-func writeBlanks(stdout io.Writer, count int) error {
-	for count > 0 {
-		chunk := min(count, len(blankBlock))
-		if _, err := io.WriteString(stdout, blankBlock[:chunk]); err != nil {
-			return err
-		}
-		count -= chunk
-	}
-	return nil
-}
-
-var blankBlock = strings.Repeat(" ", 4096)
 
 // positiveNumber is busybox's xatoi_positive: decimal digits and nothing else, no sign and no
 // blank before them, from 0 to INT_MAX.

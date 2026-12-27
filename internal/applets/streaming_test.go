@@ -169,6 +169,8 @@ func TestFiltersWriteInChunks(t *testing.T) {
 		{name: "cut", args: []string{"-c1-2"}},
 		{name: "head", args: []string{"-n1500"}},
 		{name: "tr", args: []string{"a", "A"}},
+		{name: "tac"}, {name: "rev"}, {name: "nl"}, {name: "expand"}, {name: "unexpand"},
+		{name: "fold", args: []string{"-w", "2"}},
 	} {
 		applet, _ := DefaultRegistry.Lookup(testcase.name)
 		out := &writeCounter{}

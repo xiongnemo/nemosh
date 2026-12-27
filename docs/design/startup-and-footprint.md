@@ -539,6 +539,39 @@ was rewriting it -- and an interface read half-way through being rewritten is no
 data, it is a type paired with the wrong pointer. A frame that is never changed can be held
 for as long as anything likes.
 
+## The filters against busybox and GNU, 2026-12-27
+
+Forty commands over 20 MB of text, 330,000 lines, against busybox-w32's and Git for Windows' GNU ones.
+Most were ahead of both. These were behind, each for one of two reasons:
+
+| | before | after | busybox | GNU |
+| --- | --- | --- | --- | --- |
+| `split -l 50000` | 548 ms | **20** | 510 | 30 |
+| `tac` | 658 | **31** | 490 | 44 |
+| `fold -w 40` | 1,687 | **90** | 234 | 754 |
+| `nl` | 892 | **32** | 166 | 755 |
+| `expand` | 404 | **30** | 136 | 730 |
+| `rev` | 484 | **72** | 91 | |
+
+They wrote a line at a time, which is a system call a line. filter_output.go is what sed, cut, head and
+tr had already: buffered, and flushed before a read that might wait, so that `tail -f log | rev` still
+shows each line as it comes. `TestFiltersWriteInChunks` holds these to it now. tac also reads its input
+as one block and walks back through it, where it held the text five times over.
+
+`sort` compared by cutting the key out of both lines each time, and reading a number from each. Each
+line has a rank now, eight bytes that order as its first key does -- the number itself, or the text's
+first eight bytes -- and only lines whose ranks tie are compared as before. 50,000 random lines, by
+`BenchmarkSort`:
+
+| | before | after |
+| --- | --- | --- |
+| `sort` | 21.4 ms | **7.5** |
+| `sort -t, -k4,4n` | 139.8 | **16.3** |
+| `sort -t, -k2,2` | 58.8 | **9.3** |
+| `sort -f` | 138.6 | **11.1** |
+
+It costs eight bytes a line.
+
 ## What a background job that is a process costs, measured 2026-09-24
 
 Under `NEMOSH_JOBS=process` (background-processes.md) every `&` starts this binary again.

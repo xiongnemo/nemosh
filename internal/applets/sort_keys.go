@@ -227,38 +227,6 @@ func (spec sortSpec) skipField(line string, position int) (int, bool) {
 	return position, false
 }
 
-// compare is busybox's compare_keys: each key in turn, as the key's letters or else the ones
-// outside a key say; then, unless -s or tieBreak is off, the lines whole, byte by byte, as the
-// options outside a key say. -r reverses whichever decided, except that -s keeps tied lines in
-// the order they came.
-func (spec sortSpec) compare(left, right string, tieBreak bool) int {
-	flags, result := spec.flags, 0
-	for _, key := range spec.keys {
-		if flags = key.flags; flags == 0 {
-			flags = spec.flags
-		}
-		leftKey, rightKey := spec.keyOf(left, key, flags), spec.keyOf(right, key, flags)
-		if flags&sortRandom != 0 {
-			result = spec.compareRandom(leftKey, rightKey)
-		} else {
-			result = compareSortKey(leftKey, rightKey, flags)
-		}
-		if result != 0 {
-			break
-		}
-	}
-	if result == 0 && tieBreak {
-		if spec.flags&sortStable != 0 {
-			return 0
-		}
-		flags, result = spec.flags, strings.Compare(left, right)
-	}
-	if flags&sortReverse != 0 {
-		return -result
-	}
-	return result
-}
-
 func compareSortKey(left, right string, flags sortFlag) int {
 	switch flags & sortOrderings {
 	case sortNumeric:

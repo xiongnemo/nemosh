@@ -49,12 +49,7 @@ func runSort(ctx context.Context, args []string, stdin io.Reader, stdout, stderr
 		}
 		return spec.check(lines, stderr)
 	}
-	compare := func(left, right string) int { return spec.compare(left, right, true) }
-	if spec.flags&sortStable != 0 {
-		slices.SortStableFunc(lines, compare)
-	} else {
-		slices.SortFunc(lines, compare)
-	}
+	spec.sortLines(lines)
 	if spec.flags&sortUnique != 0 {
 		lines = spec.unique(lines)
 	}
@@ -129,11 +124,11 @@ func oneOrdering(flags sortFlag) bool {
 	return orderings&(orderings-1) == 0
 }
 
-func readSortInputs(ctx context.Context, view ProcessView, paths []string, zero bool, stdin io.Reader) ([]string, error) {
+func readSortInputs(ctx context.Context, view ProcessView, paths []string, zero bool, stdin io.Reader) ([]sortEntry, error) {
 	if len(paths) == 0 {
 		return readSortLines(stdin, zero)
 	}
-	var lines []string
+	var lines []sortEntry
 	for _, path := range paths {
 		input, err := OpenProcessOperand(ctx, view, path, stdin)
 		if err != nil {
@@ -161,7 +156,7 @@ func readSortInputs(ctx context.Context, view ProcessView, paths []string, zero 
 // string that views its piece of the block, which is never written again. It was a string made
 // for every line, in a slice grown as they came: 92 MB of lines held 145 MB and peaked at 290,
 // where busybox's sort peaks at 188.
-func readSortLines(input io.Reader, zero bool) ([]string, error) {
+func readSortLines(input io.Reader, zero bool) ([]sortEntry, error) {
 	delimiter := byte('\n')
 	if zero {
 		delimiter = 0
@@ -174,7 +169,7 @@ func readSortLines(input io.Reader, zero bool) ([]string, error) {
 	if len(block) > 0 && block[len(block)-1] != delimiter {
 		count++
 	}
-	lines := make([]string, 0, count)
+	lines := make([]sortEntry, 0, count)
 	for len(block) > 0 {
 		end := bytes.IndexByte(block, delimiter)
 		next := end + 1
@@ -185,7 +180,7 @@ func readSortLines(input io.Reader, zero bool) ([]string, error) {
 		if !zero && len(line) > 0 && line[len(line)-1] == '\r' {
 			line = line[:len(line)-1]
 		}
-		lines = append(lines, viewOf(line))
+		lines = append(lines, sortEntry{line: viewOf(line)})
 		block = block[next:]
 	}
 	return lines, nil
@@ -229,14 +224,14 @@ func openSortOutput(ctx context.Context, path string) (io.WriteCloser, error) {
 	return file, nil
 }
 
-func (spec sortSpec) write(lines []string, out io.Writer) error {
+func (spec sortSpec) write(lines []sortEntry, out io.Writer) error {
 	terminator := "\n"
 	if spec.flags&sortZero != 0 {
 		terminator = "\x00"
 	}
-	writer := bufio.NewWriter(out)
-	for _, line := range lines {
-		writer.WriteString(line)
+	writer := bufio.NewWriterSize(out, 32<<10)
+	for _, entry := range lines {
+		writer.WriteString(entry.line)
 		writer.WriteString(terminator)
 	}
 	return writer.Flush()
@@ -245,13 +240,13 @@ func (spec sortSpec) write(lines []string, out io.Writer) error {
 // check is -c: nothing is written, and the first line out of order is named on stderr, as
 // busybox's `Check line N` names it, with status 1. Under -u a line equal to the one before it is
 // out of order too.
-func (spec sortSpec) check(lines []string, stderr io.Writer) error {
+func (spec sortSpec) check(lines []sortEntry, stderr io.Writer) error {
 	limit := 0
 	if spec.flags&sortUnique != 0 {
 		limit = -1
 	}
 	for index := 1; index < len(lines); index++ {
-		if spec.compare(lines[index-1], lines[index], true) > limit {
+		if spec.compare(lines[index-1].line, lines[index].line, true) > limit {
 			fmt.Fprintf(stderr, "Check line %d\n", index)
 			return ExitStatus(1)
 		}
@@ -261,13 +256,13 @@ func (spec sortSpec) check(lines []string, stderr io.Writer) error {
 
 // unique keeps the first of each run of lines whose keys tie, compared without the whole-line
 // tie break, as busybox's -u compares them.
-func (spec sortSpec) unique(lines []string) []string {
+func (spec sortSpec) unique(lines []sortEntry) []sortEntry {
 	if len(lines) == 0 {
 		return lines
 	}
 	kept := lines[:1]
 	for _, line := range lines[1:] {
-		if spec.compare(kept[len(kept)-1], line, false) != 0 {
+		if last := kept[len(kept)-1]; last.rank != line.rank || spec.compare(last.line, line.line, false) != 0 {
 			kept = append(kept, line)
 		}
 	}

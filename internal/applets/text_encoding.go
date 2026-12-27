@@ -28,22 +28,20 @@ import "unicode/utf8"
 // What stays byte-exact either way, measured over a GBK file: cat, head, tail, sort, uniq, tac,
 // sed, grep, cut, paste, nl and base64. Only rev and tr rewrote what they had decoded.
 
-// reverseText reverses a line, by character where it can and by byte where it cannot.
-func reverseText(line string) string {
-	if utf8.ValidString(line) {
-		runes := []rune(line)
-		for left, right := 0, len(runes)-1; left < right; left, right = left+1, right-1 {
-			runes[left], runes[right] = runes[right], runes[left]
+// appendReversed adds a line reversed, by character where it can be and by byte where it cannot:
+// what is not UTF-8 is reversed as busybox reverses everything, which loses nothing, `rev | rev`
+// giving the file back.
+func appendReversed(to []byte, line string) []byte {
+	characters := utf8.ValidString(line)
+	for end := len(line); end > 0; {
+		size := 1
+		if characters && line[end-1] >= utf8.RuneSelf {
+			_, size = utf8.DecodeLastRuneInString(line[:end])
 		}
-		return string(runes)
+		to = append(to, line[end-size:end]...)
+		end -= size
 	}
-	// Not UTF-8: reverse the bytes, which is what busybox does for every input and is
-	// lossless. `rev | rev` restores the file exactly, which is the property worth having.
-	bytes := []byte(line)
-	for left, right := 0, len(bytes)-1; left < right; left, right = left+1, right-1 {
-		bytes[left], bytes[right] = bytes[right], bytes[left]
-	}
-	return string(bytes)
+	return to
 }
 
 // substringText is `expr substr`: characters where the value is UTF-8, bytes where it is not.

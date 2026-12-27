@@ -3,7 +3,6 @@ package applets
 import (
 	"bufio"
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -36,12 +35,13 @@ func newExpandApplet() Applet {
 		if err != nil {
 			return err
 		}
-		return eachTextFile(ctx, paths, stdin, func(reader io.Reader) error {
-			// Each line is written as it is read, so a pipe from something still running
-			// answers as it goes.
-			out := bufio.NewWriter(stdout)
-			return eachLine(reader, func(line, ending string) error {
-				return errors.Join(expandTabs(out, line+ending, stop, options.has('i')), out.Flush())
+		return eachFilteredFile(ctx, paths, stdin, stdout, func(reader io.Reader, out filterOutput) error {
+			return eachPassingLine(reader, func(line, ending string) error {
+				if err := expandTabs(out.buffer, line, stop, options.has('i')); err != nil {
+					return err
+				}
+				_, err := out.WriteString(ending)
+				return err
 			})
 		})
 	}}
@@ -69,8 +69,14 @@ func expandTabs(out *bufio.Writer, line string, stop int, initialOnly bool) erro
 // writeSpaces writes n blanks as they go, so that a -t in the billions is a lot of output
 // rather than a line held whole.
 func writeSpaces(out *bufio.Writer, n int) {
-	for ; n > 0; n-- {
-		out.WriteByte(' ')
+	const blanks = "                                                                "
+	for ; n > len(blanks); n -= len(blanks) {
+		if _, err := out.WriteString(blanks); err != nil {
+			return
+		}
+	}
+	if n > 0 {
+		out.WriteString(blanks[:n])
 	}
 }
 
@@ -88,10 +94,9 @@ func newUnexpandApplet() Applet {
 			return err
 		}
 		all := (options.has('a') || options.has('t')) && !options.has('f')
-		return eachTextFile(ctx, paths, stdin, func(reader io.Reader) error {
-			out := bufio.NewWriter(stdout)
-			return eachLine(reader, func(line, ending string) error {
-				return errors.Join(unexpandTabs(out, line+ending, stop, all), out.Flush())
+		return eachFilteredFile(ctx, paths, stdin, stdout, func(reader io.Reader, out filterOutput) error {
+			return eachPassingLine(reader, func(line, ending string) error {
+				return unexpandTabs(out.buffer, line+ending, stop, all)
 			})
 		})
 	}}

@@ -33,7 +33,7 @@ func TestSort_readsItsInputAsOneBlock(t *testing.T) {
 		}
 		defer file.Close()
 		lines, err := readSortLines(file, false)
-		if err != nil || len(lines) != 10001 || lines[0] != "a line of text to be sorted" || lines[10000] != "a last line with no end" {
+		if err != nil || len(lines) != 10001 || lines[0].line != "a line of text to be sorted" || lines[10000].line != "a last line with no end" {
 			t.Fatalf("%d lines, %v", len(lines), err)
 		}
 	})
@@ -59,16 +59,16 @@ func TestSort_readsItsInputAsOneBlock(t *testing.T) {
 		t.Fatal(err)
 	}
 	runtime.ReadMemStats(&grown)
-	if allocated, want := grown.TotalAlloc-start, uint64(len(text))+16*10001+64<<10; allocated > want {
-		t.Errorf("reading %d bytes of operand allocated %d bytes, want at most %d: the block, a view a line, and buffers", len(text), allocated, want)
+	if allocated, want := grown.TotalAlloc-start, uint64(len(text))+24*10001+64<<10; allocated > want {
+		t.Errorf("reading %d bytes of operand allocated %d bytes, want at most %d: the block, a view and a rank a line, and buffers", len(text), allocated, want)
 	}
-	if lines, _ := readSortLines(strings.NewReader("b\x00a\x00"), true); len(lines) != 2 || lines[0] != "b" || lines[1] != "a" {
-		t.Errorf("-z read %q", lines)
+	if lines, _ := readSortLines(strings.NewReader("b\x00a\x00"), true); len(lines) != 2 || lines[0].line != "b" || lines[1].line != "a" {
+		t.Errorf("-z read %v", lines)
 	}
 	if lines, _ := readSortLines(strings.NewReader(""), false); len(lines) != 0 {
-		t.Errorf("nothing read as %q", lines)
+		t.Errorf("nothing read as %v", lines)
 	}
-	if lines, _ := readSortLines(strings.NewReader("\n\n"), false); len(lines) != 2 || lines[0] != "" {
-		t.Errorf("two empty lines read as %q", lines)
+	if lines, _ := readSortLines(strings.NewReader("\n\n"), false); len(lines) != 2 || lines[0].line != "" {
+		t.Errorf("two empty lines read as %v", lines)
 	}
 }
