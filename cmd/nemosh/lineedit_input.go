@@ -5,6 +5,9 @@ import "io"
 // nextKey decodes one key, reading more bytes when the buffer holds only part
 // of a sequence. A paste comes back whole, as one key; see readPaste.
 func (e *lineEditor) nextKey() (key, error) {
+	if again, ok := e.vi.nextReplay(); ok {
+		return again, nil
+	}
 	decoded, err := e.nextTypedKey()
 	// Ctrl-H is a word or a character before any mode sees it; see lineedit_ctrlh.go.
 	if decoded.kind == keyCtrlH {

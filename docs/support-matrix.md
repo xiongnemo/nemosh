@@ -805,6 +805,18 @@ character back, and there the keys are busybox's (libbb/lineedit.c):
 | `p` `P` | put back what the last deletion took, after the cursor or at it |
 | `r` | replace the character under the cursor with the next key |
 
+The rest are readline's, which bash's `set -o vi` has and busybox's has not:
+
+| Keys | Do |
+| --- | --- |
+| a number | before a command or its motion, how often: `3w`, `2dw`, `d2w`, `4x`, `3k` |
+| `u` `U` | take back the last change, or every one since the line was typed; an insertion is one |
+| `.` | make the last change again, with its count or the one typed now |
+| `f` `F` `t` `T` and a character, `;` `,` | to it, ahead or behind, or one short of it; again, and the other way |
+| `^` `%` `\|` | the first character not blank, the bracket that matches, the column the count says |
+| `y`, `yy`, `Y` | copy over a motion, the line, or to the end, for `p`; `d`, `c` and `y` take every motion |
+| `s` `S` `~` | `cl`, `cc`, and the other case |
+| `/` then `n` `N` | look back through the history, as Ctrl-R does; the next older line, the next newer |
 Enter, `^C`, `^D`, `^L`, `^U`, `^W`, `^N`, `^P`, Delete, the arrows, Home and End, Ctrl-Left
 and Ctrl-Right, and Page Up and Page Down do what they do in insert mode. Any other key does
 nothing in command mode, so a mistyped letter never lands in the line. A history line is
@@ -814,8 +826,8 @@ busybox-w32 reads the console's key events, where Escape is always a key of its 
 editor reads what a terminal sends, which begins its sequences with Escape. So an Escape is
 read with the next byte only when that is `[` or `O`, and one that nothing follows within
 50 ms is the key on its own, the wait busybox's read_key makes on a terminal. Alt and a
-letter arrives as Escape and the letter, so in vi mode it is the two keys. No counts, no
-`u`, and `.` repeats nothing, as in busybox.
+letter arrives as Escape and the letter, so in vi mode it is the two keys. The cursor may stand
+past the last character, as in busybox and not in bash, so a second `x` there does nothing.
 
 ### A Windows Terminal profile
 
@@ -1717,14 +1729,14 @@ GNU's do. busybox's `-user` asks a getpwnam that knows only this account and roo
 `'NAME' is not the name of a known user`, before the walk.
 
 **`-printf FORMAT`** is GNU's, which busybox's find has not got, measured against GNU
-findutils 4.11.0: `%p %f %h %P %H %d %y %Y %s %k %b %m %M %u %g %U %G %n %i %l %D`, the times
+findutils 4.11.0: `%p %f %h %P %H %d %y %Y %s %k %b %S %m %M %u %g %U %G %n %i %l %D`, the times
 `%t %a %c` in ctime's layout and `%Tk %Ak %Ck` as strftime's `%k`, `%T@`, `%TS`, `%TT` and `%T+`
 with GNU's ten digits of fraction; a width and a precision on each, as on a string, so `%-8.1s`
 of 5000 is `5`; and the escapes, `\c` ending the entry's output. An escape or a directive GNU
 does not know is written as it is, with GNU's warning. What stat would say is what `stat` says
 here -- `%u` the owner `ls -l` prints, `%M` its mode, the change time the creation time -- and
-`%F`, `%S` and `%Z`, the file system's type, a file's sparseness and its SELinux context, are
-refused before the walk, there being nothing true to print for them.
+`%F` Windows' name for the file system -- and `%Z`, its SELinux context, is refused before the
+walk, there being nothing true to print for it.
 `-name` matches the basename, not the path, because busybox
 uses `fnmatch` without `FNM_PATHNAME` and a basename carries no separator for
 `*` to cross; `-path` matches the whole path *with* the separator crossable, for

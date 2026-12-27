@@ -113,6 +113,8 @@ func (f *findFacts) directive(part findFormatPart) string {
 		return strconv.FormatInt((record.blocks+1)/2, 10)
 	case 'b':
 		return strconv.FormatInt(record.blocks, 10)
+	case 'S':
+		return findSparseness(record.blocks*512, record.size)
 	case 'm':
 		octal := strconv.FormatUint(uint64(record.mode&0o7777), 8)
 		if part.alternate && octal != "0" {
@@ -165,6 +167,18 @@ func (run *findRun) inZone(when time.Time) time.Time {
 		run.zone = zoneOf(ProcessViewFromContext(run.ctx))
 	}
 	return when.In(run.zone)
+}
+
+// findSparseness is %S, how much of its size a file has on the disk: below 1 for a sparse or a
+// compressed one.
+func findSparseness(allocated, size int64) string {
+	switch {
+	case size != 0:
+		return strconv.FormatFloat(float64(allocated)/float64(size), 'g', 6, 64)
+	case allocated == 0:
+		return "1"
+	}
+	return "inf"
 }
 
 // findTimeDirective is %Tk: @ the seconds since the epoch, S, T, X and + with GNU's ten digits of

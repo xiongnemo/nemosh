@@ -12,6 +12,7 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`set -o vi` has counts, `u`, `.`, `f`, `t`, `y`, `~`, `/` and the rest of readline's keys**, as bash's prompt.
 - **`hash -t`, `-d`, `-l` and `-p`**, `help -s`, `-d`, `help if` and `help 'ha*'`, and `declare +a` are bash's.
 - **`while read l; do ...; done < <(cmd)` reads cmd while it runs**, as bash does. The loop waited for cmd to
   end, so one over `tail -f` never began, and `read -t 1 l < <(cmd)` waited as long as cmd did.

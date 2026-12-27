@@ -269,7 +269,7 @@ func (e *lineEditor) readLine(ctx context.Context, prompt string) (string, error
 		// What the key before began ends here unless this one goes on with it; see beforeKey.
 		killing, before := e.beforeKey(key)
 		if e.readlineOnlyKey(prompt, key) || e.vi.on && e.viKey(key) {
-			e.redraw(prompt)
+			e.redrawMode(prompt)
 			continue
 		}
 		switch key.kind {

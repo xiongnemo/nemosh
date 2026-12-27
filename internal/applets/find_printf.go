@@ -25,7 +25,7 @@ type findFormatPart struct {
 }
 
 // findPrintfVerbs are the directives an entry fills in.
-const findPrintfVerbs = "pfhPHdyYskbmMugUGnilDtacF"
+const findPrintfVerbs = "pfhPHdyYskbSmMugUGnilDtacF"
 
 func (p *findParser) printfPredicate(operand string) (findNode, error) {
 	format, err := p.argument(operand)
@@ -96,7 +96,8 @@ func parseFindFormat(format string) (parts []findFormatPart, warnings []string, 
 				add(part)
 			case strings.IndexByte(findPrintfVerbs, part.verb) >= 0:
 				add(part)
-			case strings.IndexByte("SZ", part.verb) >= 0:
+			case part.verb == 'Z':
+				// SELinux's context, which no file here has.
 				return nil, nil, fmt.Errorf("-printf: %%%c is not something this find can say", part.verb)
 			default:
 				warnings = append(warnings, fmt.Sprintf("warning: unrecognized format directive `%%%c'", part.verb))

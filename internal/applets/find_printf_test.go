@@ -62,7 +62,7 @@ func TestFind_printfAsGnuDoes(t *testing.T) {
 	if stdout, _, err := runSmall(t, dir, "", "find", "d/a.txt", "-printf", `%u %g %U %n %M %m %i %b\n`); err != nil || stdout != stats+"\n" {
 		t.Errorf("find -printf '%%u %%g %%U %%n %%M %%m %%i %%b' = %q, %v; want %q, as ls and stat say", stdout, err, stats)
 	}
-	for _, verb := range []string{"%S", "%Z"} {
+	for _, verb := range []string{"%Z"} {
 		if stdout, _, err := runSmall(t, dir, "", "find", "d", "-printf", verb); err == nil || !strings.Contains(err.Error(), verb) || stdout != "" {
 			t.Errorf("find -printf %s = %q, %v; want it refused by name, before the walk", verb, stdout, err)
 		}

@@ -134,6 +134,7 @@ func (e *lineEditor) endHistorySearch(accept bool) {
 	if !accept {
 		e.buffer.replace(e.search.restore)
 	}
+	e.vi.sought, e.vi.soughtAt = e.search.pattern, e.search.index
 	e.search = nil
 	e.buffer.moveEnd()
 	// The prompt is about to change back, and the search prompt was a different

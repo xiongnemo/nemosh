@@ -39,8 +39,7 @@ func (e *lineEditor) readlineOnlyKey(prompt string, k key) bool {
 		}
 	case keyViMovementMode:
 		if e.vi.on && !e.vi.command {
-			e.vi.command = true
-			e.buffer.moveLeft()
+			e.viKey(key{kind: keyEscape})
 		}
 	case keyViInsertionMode:
 		e.vi.command = false
