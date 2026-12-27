@@ -82,6 +82,27 @@ func (a *highlightedArea) relexIfStale() {
 	}
 }
 
+// The widget's own handlers, asked for through a variable. Promoted, or called by name, Go's compiler
+// writes the whole of each into the caller, 12 KB for the keys' alone, once for the area and once
+// for a pointer to it.
+var (
+	textAreaKeys  = (*tview.TextArea).InputHandler
+	textAreaMouse = (*tview.TextArea).MouseHandler
+	textAreaPaste = (*tview.TextArea).PasteHandler
+)
+
+func (a *highlightedArea) InputHandler() func(*tcell.EventKey, func(tview.Primitive)) {
+	return textAreaKeys(a.TextArea)
+}
+
+func (a *highlightedArea) MouseHandler() func(tview.MouseAction, *tcell.EventMouse, func(tview.Primitive)) (bool, tview.Primitive) {
+	return textAreaMouse(a.TextArea)
+}
+
+func (a *highlightedArea) PasteHandler() func(string, func(tview.Primitive)) {
+	return textAreaPaste(a.TextArea)
+}
+
 // Draw lays the text out through the widget, then draws the gutter and re-colours what
 // the widget drew.
 //

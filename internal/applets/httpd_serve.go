@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"mime"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -186,7 +185,7 @@ func (h *httpdHandler) contentType(name string, file *os.File) string {
 // contentType is the type the name's extension has, or what the first bytes look like: text if
 // they are UTF-8 with no NUL, bytes otherwise.
 func contentType(name string, file *os.File) string {
-	if known := mime.TypeByExtension(filepath.Ext(name)); known != "" {
+	if known := typeOfExtension(filepath.Ext(name)); known != "" {
 		return known
 	}
 	sample := make([]byte, 512)

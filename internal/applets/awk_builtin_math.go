@@ -2,7 +2,7 @@ package applets
 
 import (
 	"math"
-	"math/rand"
+	"math/rand/v2"
 	"time"
 )
 
@@ -75,6 +75,12 @@ func (in *awkInterp) builtinSrand(node awkBuiltinExpr) (awkValue, error) {
 		seed = given
 	}
 	in.randSeed = seed
-	in.random = rand.New(rand.NewSource(awkToInt64(seed)))
+	in.random = awkRandom(awkToInt64(seed))
 	return awkNum(previous), nil
+}
+
+// awkRandom is what rand() draws from after srand(seed). math/rand's own source is 607 words worked
+// out from the seed, 5 KB and 7 microseconds of every awk that is run, rand() or none.
+func awkRandom(seed int64) *rand.Rand {
+	return rand.New(rand.NewPCG(uint64(seed), uint64(seed)))
 }

@@ -150,9 +150,9 @@ func rule(value, name string, east int) []byte {
 		// How many there are of each: UTC and standard marks, leap seconds, changes, times, and
 		// bytes of names.
 		for _, count := range [6]uint32{0, 0, 0, 0, 1, uint32(len(name) + 1)} {
-			_ = binary.Write(&data, binary.BigEndian, count)
+			data.Write(binary.BigEndian.AppendUint32(nil, count))
 		}
-		_ = binary.Write(&data, binary.BigEndian, int32(east))
+		data.Write(binary.BigEndian.AppendUint32(nil, uint32(int32(east))))
 		data.Write([]byte{0, 0})
 		data.WriteString(name + "\x00")
 	}

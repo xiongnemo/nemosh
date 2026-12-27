@@ -5,7 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"math/rand"
+	"math/rand/v2"
 	"strings"
 	"time"
 )
@@ -130,7 +130,7 @@ func newAwkInterp(ctx context.Context, program *awkProgram, input io.Reader, out
 	// `match` failed.
 	interp.vars["RLENGTH"] = awkNum(-1)
 	interp.randSeed = 1
-	interp.random = rand.New(rand.NewSource(1))
+	interp.random = awkRandom(1)
 	return interp
 }
 

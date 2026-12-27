@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 )
 
@@ -79,8 +80,8 @@ func (c *httpdConfig) line(line string) error {
 	case first == 'I' || first == 'i':
 		c.index = value
 	case first == 'E' || first == 'e':
-		status := 0
-		if _, err := fmt.Sscanf(name[1:], "%d", &status); err != nil {
+		status, err := strconv.Atoi(strings.TrimSpace(name[1:]))
+		if err != nil {
 			return fmt.Errorf("%s", line)
 		}
 		c.errorPages[status] = value
