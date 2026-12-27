@@ -1,10 +1,10 @@
 package applets
 
 import (
-	"cmp"
 	"io"
 	"net/netip"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -43,14 +43,15 @@ func writeIpRoutes(stdout io.Writer, source ipSource, settings ipSettings, devic
 		adapter, known := byIndex[route.Index]
 		return !known || adapter.Loopback || device != "" && adapter.Name != device || ipLocalRoute(route, adapter)
 	})
-	slices.SortStableFunc(routes, func(a, b netio.Route) int {
-		if order := cmp.Compare(min(a.Destination.Bits(), 1), min(b.Destination.Bits(), 1)); order != 0 {
-			return order
+	sort.SliceStable(routes, func(i, j int) bool {
+		a, b := routes[i].Destination, routes[j].Destination
+		if everything, other := a.Bits() == 0, b.Bits() == 0; everything != other {
+			return everything
 		}
-		if order := a.Destination.Addr().Compare(b.Destination.Addr()); order != 0 {
-			return order
+		if order := a.Addr().Compare(b.Addr()); order != 0 {
+			return order < 0
 		}
-		return cmp.Compare(a.Destination.Bits(), b.Destination.Bits())
+		return a.Bits() < b.Bits()
 	})
 	var out strings.Builder
 	for _, route := range routes {

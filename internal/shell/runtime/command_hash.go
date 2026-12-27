@@ -4,6 +4,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"sort"
 	"sync"
 )
 
@@ -175,11 +176,11 @@ func (t *commandTable) listing(path string) []listedCommand {
 		return nil
 	}
 	names := slices.Collect(maps.Keys(t.state.entries))
-	slices.SortFunc(names, func(a, b string) int {
-		if bucket, other := ashCommandBucket(a), ashCommandBucket(b); bucket != other {
-			return bucket - other
+	sort.Slice(names, func(a, b int) bool {
+		if bucket, other := ashCommandBucket(names[a]), ashCommandBucket(names[b]); bucket != other {
+			return bucket < other
 		}
-		return t.state.entries[a].order - t.state.entries[b].order
+		return t.state.entries[names[a]].order < t.state.entries[names[b]].order
 	})
 	listed := make([]listedCommand, 0, len(names))
 	for _, name := range names {

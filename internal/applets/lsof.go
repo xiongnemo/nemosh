@@ -10,6 +10,7 @@ import (
 	"net/netip"
 	"os"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -101,7 +102,7 @@ func runLsof(ctx context.Context, args []string, source lsofSource, stdout, stde
 		missing = missing || len(taken) == 0
 		rows = append(rows, taken...)
 	}
-	slices.SortStableFunc(rows, func(a, b lsofRow) int { return cmp.Compare(a.pid, b.pid) })
+	sort.SliceStable(rows, func(a, b int) bool { return rows[a].pid < rows[b].pid })
 	if err := request.write(stdout, rows, names, source.owner); err != nil {
 		return err
 	}

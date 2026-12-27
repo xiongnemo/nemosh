@@ -2,7 +2,6 @@ package applets
 
 import (
 	"bufio"
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -11,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -76,7 +76,7 @@ func runSs(ctx context.Context, args []string, source ssSource, stdout io.Writer
 		return socket.Protocol == "tcp" && !tcp || socket.Protocol == "udp" && !udp ||
 			options.has('4') && !four || options.has('6') && four || !ssShown(socket, options.has('l'), options.has('a'))
 	})
-	slices.SortStableFunc(sockets, func(a, b netio.Socket) int { return cmp.Compare(b.Protocol, a.Protocol) })
+	sort.SliceStable(sockets, func(a, b int) bool { return sockets[a].Protocol > sockets[b].Protocol })
 	var names map[int]string
 	if options.has('p') {
 		if names, err = source.processes(); err != nil {

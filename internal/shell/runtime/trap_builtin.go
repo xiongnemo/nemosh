@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"sort"
 	"strings"
 	"syscall"
 
@@ -111,7 +112,8 @@ func (r *Runtime) listTraps() int { return r.writeTraps(r.BashMode()) }
 
 func (r *Runtime) writeTraps(bash bool) int {
 	shown := r.shownTraps()
-	names := slices.SortedFunc(maps.Keys(shown), func(a, b trapName) int { return trapRank(a) - trapRank(b) })
+	names := slices.Collect(maps.Keys(shown))
+	sort.Slice(names, func(a, b int) bool { return trapRank(names[a]) < trapRank(names[b]) })
 	for _, name := range names {
 		r.writeTrap(name, shown[name], bash)
 	}

@@ -1,8 +1,8 @@
 package applets
 
 import (
-	"cmp"
 	"slices"
+	"sort"
 	"strings"
 
 	"github.com/xiongnemo/nemosh/internal/proc"
@@ -23,7 +23,7 @@ func (o psOptions) selected(table *psTable) []*psRow {
 			rows = append(rows, row)
 		}
 	}
-	slices.SortFunc(rows, func(a, b *psRow) int { return cmp.Compare(a.process.PID, b.process.PID) })
+	sort.Slice(rows, func(a, b int) bool { return rows[a].process.PID < rows[b].process.PID })
 	return rows
 }
 
@@ -76,7 +76,7 @@ func (o psOptions) order(rows []*psRow) []*psRow {
 	compare := o.comparison()
 	if o.hierarchy == psFlat {
 		if compare != nil {
-			slices.SortStableFunc(rows, compare)
+			sort.SliceStable(rows, func(a, b int) bool { return compare(rows[a], rows[b]) < 0 })
 		}
 		return rows
 	}

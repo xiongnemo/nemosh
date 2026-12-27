@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"sort"
 	"strings"
 
 	"github.com/xiongnemo/nemosh/internal/shellquote"
@@ -222,7 +223,7 @@ func bashListedOptions() []shellOptionSpec {
 	specs := slices.DeleteFunc(slices.Clone(shellOptionSpecs), func(spec shellOptionSpec) bool {
 		return spec.name == "nocaseglob" || spec.name == "nohiddenglob" || spec.name == "nohidsysglob"
 	})
-	slices.SortFunc(specs, func(a, b shellOptionSpec) int { return strings.Compare(a.name, b.name) })
+	sort.Slice(specs, func(a, b int) bool { return specs[a].name < specs[b].name })
 	return specs
 }
 

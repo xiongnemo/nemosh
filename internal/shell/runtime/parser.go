@@ -3,7 +3,6 @@ package runtime
 import (
 	"errors"
 	"fmt"
-	"slices"
 	"strconv"
 )
 
@@ -274,11 +273,6 @@ func closeCompound(stack []compoundFrame, word string, end int) (compoundSpan, e
 	}
 	top.span.end = end
 	return top.span, nil
-}
-
-func orderSpans(spans []compoundSpan) []compoundSpan {
-	slices.SortFunc(spans, func(left, right compoundSpan) int { return left.start - right.start })
-	return spans
 }
 
 // visibleDelimiter is a delimiter as a diagnostic shows it, a control byte in it written as

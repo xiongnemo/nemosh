@@ -3,7 +3,7 @@ package runtime
 import (
 	"fmt"
 	"slices"
-	"strings"
+	"sort"
 )
 
 // `shopt` -- the option builtin bash keeps apart from `set -o`, with bash's names and bash's
@@ -155,9 +155,8 @@ func (r *Runtime) setShopt(name string, value bool) error {
 // bash's order too, by name, where `set -o` keeps busybox's.
 func (r *Runtime) shoptSetOptions(request shoptRequest, names []string) int {
 	if len(names) == 0 {
-		specs := slices.SortedFunc(slices.Values(shellOptionSpecs), func(a, b shellOptionSpec) int {
-			return strings.Compare(a.name, b.name)
-		})
+		specs := slices.Clone(shellOptionSpecs)
+		sort.Slice(specs, func(a, b int) bool { return specs[a].name < specs[b].name })
 		for _, spec := range specs {
 			value := *spec.field(r.options)
 			switch {

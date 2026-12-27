@@ -52,3 +52,16 @@ type compoundFrame struct {
 	casePattern    int
 	casePatternSet bool
 }
+
+// orderSpans puts spans in the order they start in. They are found in the order they end in, so each
+// has only those inside it to go in front of.
+func orderSpans(spans []compoundSpan) []compoundSpan {
+	for index := 1; index < len(spans); index++ {
+		span, at := spans[index], index
+		for ; at > 0 && spans[at-1].start > span.start; at-- {
+			spans[at] = spans[at-1]
+		}
+		spans[at] = span
+	}
+	return spans
+}

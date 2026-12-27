@@ -10,6 +10,7 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -191,21 +192,18 @@ func (r *treeRun) entries(host string) []os.DirEntry {
 	if r.options.unsorted {
 		return kept
 	}
-	slices.SortStableFunc(kept, func(a, b os.DirEntry) int {
+	sort.SliceStable(kept, func(i, j int) bool {
+		a, b := kept[i], kept[j]
 		if r.options.dirsFirst {
 			aDir, bDir := treeIsDir(filepath.Join(host, a.Name()), a), treeIsDir(filepath.Join(host, b.Name()), b)
 			if aDir != bDir {
-				if aDir {
-					return -1
-				}
-				return 1
+				return aDir
 			}
 		}
-		order := strings.Compare(a.Name(), b.Name())
 		if r.options.reverse {
-			order = -order
+			return a.Name() > b.Name()
 		}
-		return order
+		return a.Name() < b.Name()
 	})
 	return kept
 }
