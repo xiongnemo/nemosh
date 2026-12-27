@@ -34,6 +34,9 @@ import (
 // false, having done nothing, for any other command. A value that does not parse is a syntax
 // error, as it is in both references: the end of a script, and of the line at a prompt.
 func (r Runtime) runAlias(ctx context.Context, command simpleCommand, savedStatus int) (lineResult, bool) {
+	if len(r.aliasesInForce()) == 0 {
+		return lineResult{}, false
+	}
 	text, names, ok := r.aliasText(command)
 	if !ok {
 		return lineResult{}, false

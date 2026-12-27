@@ -26,9 +26,6 @@ type shellToken struct {
 	// raw is a word as it was written, quotes and all, for an error that names it.
 	raw   string
 	group *parsedGroup
-	// arrayLiteral marks a declaration utility's operand written as an array literal,
-	// `x=(a b)`, and not one that only expanded to text like it; see arrayOperands.
-	arrayLiteral bool
 	// offset is where the token begins in the text it was read from; see line_breaks.go.
 	offset int
 }

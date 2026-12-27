@@ -142,15 +142,8 @@ func (r Runtime) executeTypedList(ctx context.Context, item list, savedStatus in
 				return trapped
 			}
 		}
-		written := listNode{value: list{items: []listItem{{value: entry.value}}}}
-		if entry.background && r.processJobsEnabled() {
-			result = r.launchProcessJob(listNode{value: list{items: []listItem{{value: jobAndOr(entry.value)}}}}, written)
-		} else if entry.background {
-			value := jobAndOr(entry.value)
-			saved := status
-			result = r.launchBackground(written, func(worker Runtime) lineResult {
-				return worker.executeTypedAndOr(worker.jobScope.ctx, value, saved)
-			})
+		if entry.background {
+			result = r.launchListItem(entry.value, status)
 		} else {
 			result = r.executeTypedAndOr(ctx, entry.value, status)
 		}
@@ -163,6 +156,19 @@ func (r Runtime) executeTypedList(ctx context.Context, item list, savedStatus in
 		}
 	}
 	return lineResult{status: status}
+}
+
+// launchListItem starts one item of a list as a job. By itself, so that what a job is made of is
+// made for a job: every command of a loop had the list its job would have been listed as.
+func (r Runtime) launchListItem(item andOr, savedStatus int) lineResult {
+	written := listNode{value: list{items: []listItem{{value: item}}}}
+	value := jobAndOr(item)
+	if r.processJobsEnabled() {
+		return r.launchProcessJob(listNode{value: list{items: []listItem{{value: value}}}}, written)
+	}
+	return r.launchBackground(written, func(worker Runtime) lineResult {
+		return worker.executeTypedAndOr(worker.jobScope.ctx, value, savedStatus)
+	})
 }
 
 // jobBody is what a job runs. A subshell that is the whole of the job runs as the job

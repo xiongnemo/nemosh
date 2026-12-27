@@ -91,6 +91,10 @@ func parseArrayAssignmentWord(item word) (arrayAssignment, bool) {
 // is not something bash supports either, because an array cannot be passed in a
 // command's temporary environment.
 func (r Runtime) applyArrayAssignments(ctx context.Context, command []word, savedStatus int) ([]word, bool) {
+	// Most commands begin with a name, and have none of either kind.
+	if len(command) == 0 || !mayAssign(command[0]) {
+		return command, false
+	}
 	if applied := r.applyMixedAssignments(ctx, command, savedStatus); applied {
 		return nil, true
 	}

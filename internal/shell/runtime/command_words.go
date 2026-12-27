@@ -28,45 +28,52 @@ func assignmentPrefix(command []word) int {
 }
 
 // expandCommandArguments expands the command name and its arguments, the words after the
-// assignments in front of them: a declaration utility's assignment operands unsplit.
-func (r Runtime) expandCommandArguments(ctx context.Context, words []word, savedStatus int) []shellToken {
-	// A word to a token, as nearly every word is, so the list is made once.
-	rest := make([]shellToken, 0, len(words))
+// assignments in front of them: a declaration utility's assignment operands unsplit. With them is
+// which of those operands were written as array literals; see arrayOperands.
+func (r Runtime) expandCommandArguments(ctx context.Context, words []word, savedStatus int) ([]string, map[string]bool) {
+	// A word to an argument, as nearly every word is, so the list is made once.
+	arguments := make([]string, 0, len(words))
+	var literals map[string]bool
 	declaration := false
 	for index, item := range words {
-		assignment := declaration && isAssignmentWord(item)
-		// bash's tildes in an argument like an assignment; see argument_tilde_bash.go.
-		if !assignment {
-			item = r.bashArgumentTilde(item)
-		}
-		// A plain word is its own token, with no list of one field made to carry it there.
-		if text, ok := plainWord(item); ok && !assignment {
-			declaration = declaration || index == 0 && isDeclarationUtility(item)
-			rest = append(rest, shellToken{kind: tokenWord, value: text})
+		if declaration && isAssignmentWord(item) {
+			values := r.expandAssignmentWord(ctx, item, true, savedStatus)
+			if assignsArrayLiteral(item) {
+				literals = withArrayLiterals(literals, values)
+			}
+			arguments = append(arguments, values...)
 			continue
 		}
-		var values []string
-		literal := false
-		if assignment {
-			values = r.expandAssignmentWord(ctx, item, true, savedStatus)
-			literal = assignsArrayLiteral(item)
-		} else {
-			declaration = declaration || index == 0 && isDeclarationUtility(item)
-			values = r.expandCommandWord(ctx, item, savedStatus)
+		// bash's tildes in an argument like an assignment; see argument_tilde_bash.go.
+		item = r.bashArgumentTilde(item)
+		declaration = declaration || index == 0 && isDeclarationUtility(item)
+		// A plain word is its own argument, with no list of one field made to carry it there.
+		if text, ok := plainWord(item); ok {
+			arguments = append(arguments, text)
+			continue
 		}
-		start := len(rest)
-		rest = appendWordTokens(rest, values)
-		for marked := start; marked < len(rest); marked++ {
-			rest[marked].arrayLiteral = literal
-		}
+		arguments = append(arguments, r.expandCommandWord(ctx, item, savedStatus)...)
 	}
-	return rest
+	return arguments, literals
+}
+
+// withArrayLiterals adds operands written as array literals, `x=(a b)`, to those there are, by
+// their text. The builtin sees only text, and a quoted `x='(a b)'` is the same text, where bash
+// makes a string of it; see declareName.
+func withArrayLiterals(literals map[string]bool, operands []string) map[string]bool {
+	if literals == nil {
+		literals = make(map[string]bool)
+	}
+	for _, operand := range operands {
+		literals[operand] = true
+	}
+	return literals
 }
 
 // expandLeadingAssignments expands the assignments in front of a command in order, binding
 // each one while the rest expand, and undoes the bindings before it returns: the caller
 // makes the assignments for real, or hands them to the command for its environment.
-func (r Runtime) expandLeadingAssignments(ctx context.Context, assignments []word, savedStatus int) []shellToken {
+func (r Runtime) expandLeadingAssignments(ctx context.Context, assignments []word, savedStatus int) []string {
 	type binding struct {
 		name, value string
 		set         bool
@@ -81,10 +88,10 @@ func (r Runtime) expandLeadingAssignments(ctx context.Context, assignments []wor
 			}
 		}
 	}()
-	var tokens []shellToken
+	var expanded []string
 	for _, item := range assignments {
 		values := r.expandAssignmentWord(ctx, item, false, savedStatus)
-		tokens = appendWordTokens(tokens, values)
+		expanded = append(expanded, values...)
 		for _, value := range values {
 			target, text, found := cutAssignment(value)
 			name, appended := splitAssignmentTarget(target)
@@ -99,13 +106,5 @@ func (r Runtime) expandLeadingAssignments(ctx context.Context, assignments []wor
 			r.vars[name] = text
 		}
 	}
-	return tokens
-}
-
-// appendWordTokens adds expanded words to a token list.
-func appendWordTokens(tokens []shellToken, values []string) []shellToken {
-	for _, value := range values {
-		tokens = append(tokens, shellToken{kind: tokenWord, value: value})
-	}
-	return tokens
+	return expanded
 }

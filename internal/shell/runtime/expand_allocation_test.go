@@ -68,7 +68,7 @@ func TestAllocations_aWordWithNoBraceIsNotBraceExpanded(t *testing.T) {
 	}
 }
 
-// The words of a command are tokens, one each, in a list made once.
+// The words of a command are its arguments, one each, in a list made once.
 func TestAllocations_aCommandsPlainWordsAreTokensWithNothingBetween(t *testing.T) {
 	rt := expansionRuntime()
 	ctx := context.Background()
@@ -78,7 +78,7 @@ func TestAllocations_aCommandsPlainWordsAreTokensWithNothingBetween(t *testing.T
 	count := testing.AllocsPerRun(100, func() { rt.expandCommandArguments(ctx, words, 0) })
 
 	// Then
-	if got := tokenValues(rt.expandCommandArguments(ctx, words, 0)); strings.Join(got, " ") != "true a b c" {
+	if got, _ := rt.expandCommandArguments(ctx, words, 0); strings.Join(got, " ") != "true a b c" {
 		t.Fatalf("the words came to %q", got)
 	}
 	if count > 1 {

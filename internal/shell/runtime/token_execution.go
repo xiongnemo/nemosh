@@ -147,11 +147,10 @@ func (r Runtime) runParsedWords(ctx context.Context, command []word, operations 
 // made here unless the caller made them already and passes none. tracer is the shell that
 // writes the trace, to the standard error the command had before its redirections, as
 // busybox's preverrout_fd keeps it.
-func (r Runtime) runExpandedWords(ctx context.Context, tracer Runtime, command []word, expanded []shellToken, assigned int, operations []redirectOperation, mark, savedStatus int) lineResult {
+func (r Runtime) runExpandedWords(ctx context.Context, tracer Runtime, command []word, args []string, literals map[string]bool, assigned int, operations []redirectOperation, mark, savedStatus int) lineResult {
 	if r.shellErrorRaised() {
 		return r.shellErrorResult()
 	}
-	args := tokenValues(expanded)
 	if len(args) == 0 {
 		status, _ := r.expansion.substitutionStatusSince(mark)
 		return r.redirectionsOnly(operations, lineResult{status: status})
@@ -172,7 +171,7 @@ func (r Runtime) runExpandedWords(ctx context.Context, tracer Runtime, command [
 	} else {
 		tracer.traceCommand(ctx, args, savedStatus)
 	}
-	result := r.dispatchCommand(ctx, commandArgs, assignments, expanded, operations, savedStatus)
+	result := r.dispatchCommand(ctx, commandArgs, assignments, literals, operations, savedStatus)
 	// `$_` is the last argument of the command that just finished, or its name when
 	// it had none, and it is set after the command -- so a function's own `$_` is its
 	// last argument once it returns, whatever its body did. It was whatever the
@@ -203,14 +202,14 @@ func lastArgument(commandArgs []string) string {
 // args[0]: with a leading assignment those are different words, and reading the first
 // one turned `V=x break` into a lookup for a command named `break`. In a `while true`
 // loop that never ended.
-func (r Runtime) dispatchCommand(ctx context.Context, commandArgs []string, assignments []assignment, expanded []shellToken, operations []redirectOperation, savedStatus int) lineResult {
+func (r Runtime) dispatchCommand(ctx context.Context, commandArgs []string, assignments []assignment, literals map[string]bool, operations []redirectOperation, savedStatus int) lineResult {
 	if result, handled := r.functionCommand(ctx, commandArgs, assignments, operations, savedStatus); handled {
 		return result
 	}
 	if result, handled := r.controlFlowBuiltin(ctx, commandArgs, assignments, operations, savedStatus); handled {
 		return result
 	}
-	return lineResult{status: r.runTokensWithAssignments(ctx, assignments, expanded[len(expanded)-len(commandArgs):], commandArgs, operations)}
+	return lineResult{status: r.runWordsWithAssignments(ctx, assignments, commandArgs, literals, operations)}
 }
 
 // assignmentStatus is what a command consisting only of assignments exits with.
@@ -248,41 +247,37 @@ func (r Runtime) assignmentStatus(assignments []assignment, mark int) int {
 	return 0
 }
 
-func (r Runtime) runCommandWithTokenAssignments(ctx context.Context, assignments []assignment, commandTokens []shellToken, operations []redirectOperation) int {
-	return r.runTokensWithAssignments(ctx, assignments, commandTokens, tokenValues(commandTokens), operations)
-}
-
-// runTokensWithAssignments is runCommandWithTokenAssignments given the command's words as text
-// too, which runExpandedWords has made already: a list a command, three for a loop's turn.
-func (r Runtime) runTokensWithAssignments(ctx context.Context, assignments []assignment, commandTokens []shellToken, args []string, operations []redirectOperation) int {
-	if len(commandTokens) == 0 {
+// runWordsWithAssignments runs a command, its words expanded, with the assignments in front of it.
+// literals is which of its operands were written as array literals; see arrayOperands.
+func (r Runtime) runWordsWithAssignments(ctx context.Context, assignments []assignment, args []string, literals map[string]bool, operations []redirectOperation) int {
+	if len(args) == 0 {
 		return r.assignVars(assignments)
 	}
 	if len(assignments) == 0 {
-		return r.runTokensWithRedirectOperations(ctx, commandTokens, args, operations)
+		return r.runWordsWithRedirects(ctx, args, literals, operations)
 	}
-	if isSpecialBuiltin(commandTokens[0].value) && !r.bashTemporaryPrefix() {
+	if isSpecialBuiltin(args[0]) && !r.bashTemporaryPrefix() {
 		if status := r.assignSpecialPrefix(assignments); status != 0 {
 			return status
 		}
-		return r.runTokensWithRedirectOperations(ctx, commandTokens, args, operations)
+		return r.runWordsWithRedirects(ctx, args, literals, operations)
 	}
 	// unset's in a layer, so `x=t unset x` takes away its own x and leaves the one it hid, as
 	// bash's does; see tempenv_scope.go.
-	if commandTokens[0].value == "unset" && r.bashTemporaryPrefix() {
+	if args[0] == "unset" && r.bashTemporaryPrefix() {
 		layered, layer, ok := r.pushTempenv(assignments)
 		if !ok {
 			return 1
 		}
-		status := layered.runTokensWithRedirectOperations(ctx, commandTokens, args, operations)
+		status := layered.runWordsWithRedirects(ctx, args, literals, operations)
 		r.popTempenv(layer)
 		return status
 	}
-	commandRuntime := r.withProgramPATH(commandTokens[0].value, assignments).withLocalAssignments(assignments)
+	commandRuntime := r.withProgramPATH(args[0], assignments).withLocalAssignments(assignments)
 	if commandRuntime == nil {
 		return 1
 	}
-	status := commandRuntime.runTokensWithRedirectOperations(ctx, commandTokens, args, operations)
+	status := commandRuntime.runWordsWithRedirects(ctx, args, literals, operations)
 	r.mergeBuiltinMutations(*commandRuntime)
 	return status
 }

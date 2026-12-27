@@ -350,12 +350,18 @@ jobs:
       # GNU's dates and tar's options, POSIX regular expressions and the time zones'
       # 58 KB. 15 MiB leaves 12%, half the proportion of the raises before it, so the
       # next one is asked for sooner. An unstripped build is still far above it.
+      #
+      # Lowered to 14 MiB on the same day, at 14,163,968 bytes from 14,590,464 with this
+      # workflow's Go, once the help text was a deflated file rather than map literals,
+      # the editor no longer had two copies of the text widget's handlers, and five
+      # packages linked for a call each were not. It leaves 3.5%, on purpose: what the next
+      # half megabyte is for is to be said here.
       - name: binary size ceiling
         shell: bash
         run: |
           binary="dist/nemosh.exe"
           size=$(wc -c < "$binary")
-          ceiling=15728640
+          ceiling=14680064
           echo "$binary is $size bytes, ceiling $ceiling"
           if [ "$size" -gt "$ceiling" ]; then
             echo "the binary grew past the ceiling; check the release flags and go.mod before raising it"
@@ -447,6 +453,9 @@ jobs:
       # applets as a table made on first lookup (-198), and no package-level map
       # literal anywhere in cmd/ or internal/ (-170), which a test now holds.
       #
+      # Lowered from 780 to 500 on 2026-12-27, at 406 on this machine from 672, of which
+      # 255 were one map whose elements had grown past the size a map keeps in place.
+      #
       # The timing fails the build from 2026-11-16, calibrated on the seven runs before:
       # the self-check never read more than 2.4% apart in any scenario, and head against
       # base never more than 2.5% where a commit had not set out to change the time --
@@ -481,7 +490,7 @@ jobs:
             echo "Startup-Cost-Accepted: a slowdown is reported, not failed"
             enforce=()
           fi
-          go run ./tools/startbench -head "$binary" -init-ceiling 780 -commit-ceiling 32 "${compare[@]}" "${enforce[@]}"
+          go run ./tools/startbench -head "$binary" -init-ceiling 500 -commit-ceiling 32 "${compare[@]}" "${enforce[@]}"
 
       - name: production file size ceiling
         shell: bash

@@ -27,7 +27,7 @@ func (r Runtime) bashRedirectPath(ctx context.Context, item word, savedStatus in
 	for _, braced := range words {
 		build := r.newFieldBuilder()
 		build.separators = strings.ReplaceAll(build.separators, ":", "")
-		expanded, patterns := r.buildWordFields(ctx, braced, savedStatus, build)
+		expanded, patterns := r.buildWordFields(ctx, braced, savedStatus, &build)
 		fields = append(fields, r.globFields(expanded, patterns)...)
 	}
 	if r.expansion.shellError {

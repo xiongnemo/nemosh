@@ -8,7 +8,7 @@ import "strings"
 // `echo x=~:~` both. busybox, POSIX and bash's POSIX mode leave the tilde as written, which
 // nemosh and sh do; Oils calls bash's a mistake, and records it. A word that is not one,
 // `--prefix=~` or `1x=~`, and one whose `=` is quoted, `'q'=~`, are left as they are.
-func (r Runtime) bashArgumentTilde(item word) word {
+func (r *Runtime) bashArgumentTilde(item word) word {
 	if !r.BashMode() || r.options.posix || item.assignmentTilde || len(item.parts) == 0 {
 		return item
 	}

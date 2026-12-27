@@ -12,6 +12,15 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **Smaller, and quicker at running commands.** The binary is 426 KB smaller, mostly `--help`'s text,
+  which is now kept compressed. A loop runs a sixth to a fifth faster than before, and about a tenth
+  faster than v1.9.0, allocating less than a third of what it did.
+- **`httpd` says what a file is from its own table**, busybox's and a web page's types, rather than
+  from the registry, where a program that has been installed may have said that `.js` is plain text,
+  which no browser will run. A type only the registry knew is now `application/octet-stream`, or
+  what `httpd.conf`'s `.ext:type` says.
+- `awk`'s `rand()` draws other numbers from the same seed than it did, and starts 7 microseconds sooner.
+
 - **`cp -r` keeps hard links.** A file with two names in the tree is one file with two names in the
   copy, where it became two files, as GNU's and busybox's `-r` have it; `--no-preserve=links` still
   does that, and a disk that has no hard links gets two files. Symbolic links are followed as before.

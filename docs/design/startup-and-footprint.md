@@ -446,6 +446,52 @@ Wrapping each applet at lookup instead of at registration was the first idea, an
 the same 152 from init. It would have charged one allocation to every command run instead,
 which is the wrong trade for a shell, and why the list.
 
+### Package init again, 672 allocations to 406, and 424 KB off the binary, 2026-12-27
+
+`internal/capability` had gone from 8 allocations to 263 without a row being added for them. Its
+index was a map of `Command` values, built before main, and a Go map keeps an element of more
+than 128 bytes by itself: two fields added to the row took it to 160, and each of 255 rows became
+an allocation. There is no index now. The rows are in the order of their names and are found by
+halves, and a test holds the order.
+
+The binary was 14,590,464 bytes, 1.8 MB over v1.9.0. Most of that is what was added; this was not:
+
+| | bytes | what |
+| --- | --- | --- |
+| help text | −271 KB | every command's summary, options and notes were map literals, which are code: 130 KB of it, the runtime's tables about that code, and 140 KB of text. `usage.bin` is the same text deflated, 45 KB, read when help or a Tab asks; `tools/usagepack` writes it from `internal/capability/usagetext`, which no binary links |
+| the text widget's handlers | | tview's `TextArea.InputHandler` returns a closure of 12 KB, and Go's compiler wrote it whole into each method promoted from it; the editor asks for it through a variable |
+| one call's package | −153 KB with the row above | `fmt.Sscanf` for one number, `mime` for a file's type, `encoding/binary.Write` for two integers, `math/rand`'s 607-word source for awk's `rand()`, and the xz library's debug log |
+
+`nemosh ls --help` takes what it took, 7.4 ms, and the help of all 255 commands is what it was to
+the byte.
+
+### What a command allocates, 2026-12-27
+
+A loop's turn had gone from 13 allocations to 17 since v1.9.0, and its time up by a twentieth. One
+line did it: what a background job would be listed as was made for every command, `&` or none. With
+that in the profile, the rest of what a command allocates was gone through:
+
+| | what |
+| --- | --- |
+| the job's list | made when there is a job |
+| the arguments | expanded into a list of tokens, 80 bytes each, and copied out of it as text; expanded as text now |
+| the field builder | 208 bytes on the heap for every word with an expansion in it, since what it answered pointed into it; it stays on the stack, and the answer is 32 |
+| assignments and aliases | a command whose first word holds no `=` and no `[` is not asked three ways whether it is an assignment, nor one looked up where there are no aliases |
+
+`BenchmarkLoop`, a thousand turns, the median of five:
+
+| | v1.9.0 | before | after |
+| --- | --- | --- | --- |
+| function call | 7.04 ms, 1,414 KB | 7.16 ms, 1,703 KB | **5.96 ms, 518 KB** |
+| inline | 5.46 ms, 1,121 KB | 5.51 ms, 1,314 KB | **4.56 ms, 273 KB** |
+| arithmetic | 4.63 ms, 1,200 KB | 4.75 ms, 1,328 KB | **3.83 ms, 271 KB** |
+| assignment | 7.68 ms, 1,560 KB | 8.03 ms, 1,817 KB | **6.67 ms, 440 KB** |
+
+`Runtime` is 288 bytes and is passed by value down the whole of that path, which is a cost, and
+deliberate: what a command sets on its copy -- its line's aliases, that it is a condition, that its
+expansion is not split -- is gone when it returns. Only what reads it and nothing else takes a
+pointer.
+
 ### The applet dispatch, seven allocations to one or none
 
 Running an applet allocated seven times before the applet did anything: the two context

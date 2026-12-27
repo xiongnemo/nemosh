@@ -40,9 +40,6 @@ type fieldBuilder struct {
 	pieces    int
 	current   strings.Builder
 	pattern   strings.Builder
-	// fieldStore and patternStore hold a word's one field, which most words come to, so the
-	// lists cost nothing more than the builder.
-	fieldStore, patternStore [1]string
 	// open is whether the field being built has begun: it holds a character, or a quoted
 	// empty string, which begins one.
 	open bool
@@ -62,8 +59,11 @@ const (
 	hardDelimiter
 )
 
-func (r Runtime) newFieldBuilder() *fieldBuilder {
-	return &fieldBuilder{separators: r.fieldSeparators(), assignment: r.noFieldSplit}
+// newFieldBuilder is one for a word's fields. A value, for the caller's stack, where it stays: what a
+// word comes to is a list made in close, and nothing it answers points into the builder. It was made
+// afresh for every word with an expansion in it, 208 bytes, two thirds of all that a loop allocated.
+func (r *Runtime) newFieldBuilder() fieldBuilder {
+	return fieldBuilder{separators: r.fieldSeparators(), assignment: r.noFieldSplit}
 }
 
 // text adds characters that stand as they are: a literal, a quoted piece, an expansion that
@@ -194,7 +194,9 @@ func (b *fieldBuilder) close() {
 		patternText = escapeGlob(b.first)
 	}
 	if b.fields == nil {
-		b.fields, b.patterns = b.fieldStore[:0], b.patternStore[:0]
+		// Most words come to one field, whose text and pattern are made together.
+		store := new([2]string)
+		b.fields, b.patterns = store[0:0:1], store[1:1:2]
 	}
 	b.fields = append(b.fields, text)
 	pattern := ""

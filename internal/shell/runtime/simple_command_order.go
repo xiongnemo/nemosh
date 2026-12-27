@@ -20,7 +20,7 @@ func (r Runtime) runSimpleWords(ctx context.Context, command []word, operations 
 			return result
 		}
 	}
-	arguments := r.expandCommandArguments(ctx, command[prefix:], savedStatus)
+	arguments, literals := r.expandCommandArguments(ctx, command[prefix:], savedStatus)
 	if r.shellErrorRaised() {
 		return r.shellErrorResult()
 	}
@@ -37,7 +37,7 @@ func (r Runtime) runSimpleWords(ctx context.Context, command []word, operations 
 		if len(leading) > 0 {
 			expanded = append(leading, arguments...)
 		}
-		return runner.runExpandedWords(ctx, r, command, expanded, len(leading), operations, mark, savedStatus)
+		return runner.runExpandedWords(ctx, r, command, expanded, literals, len(leading), operations, mark, savedStatus)
 	}
 	// exec's redirections are its own to make: without a command they outlive it.
 	if prefix == 0 || len(operations) == 0 || isExecCommand(arguments) {
@@ -52,18 +52,18 @@ func (r Runtime) runSimpleWords(ctx context.Context, command []word, operations 
 		}
 		return r.withAppliedRedirectsFor(false, operations, func(Runtime) lineResult { return result })
 	}
-	special := len(arguments) > 0 && isSpecialBuiltin(arguments[0].value)
+	special := len(arguments) > 0 && isSpecialBuiltin(arguments[0])
 	return r.withAppliedRedirectsFor(special, operations, func(redirected Runtime) lineResult {
 		return run(redirected, nil)
 	})
 }
 
 // isExecCommand is whether the command is exec, run through command or not.
-func isExecCommand(arguments []shellToken) bool {
+func isExecCommand(arguments []string) bool {
 	if len(arguments) == 0 {
 		return false
 	}
-	return throughCommandPrefix(tokenValues(arguments))[0] == "exec"
+	return throughCommandPrefix(arguments)[0] == "exec"
 }
 
 // runLoneAssignment runs a command that is one assignment and nothing else, as most of a loop's

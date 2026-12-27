@@ -114,7 +114,8 @@ func (r Runtime) expandWord(ctx context.Context, item word, savedStatus int) []s
 // field at all disappears rather than becoming one empty field -- which is what makes
 // `set -- $empty` leave no positional parameters.
 func (r Runtime) expandWordFields(ctx context.Context, item word, savedStatus int) ([]string, []string) {
-	return r.buildWordFields(ctx, item, savedStatus, r.newFieldBuilder())
+	build := r.newFieldBuilder()
+	return r.buildWordFields(ctx, item, savedStatus, &build)
 }
 
 // buildWordFields is expandWordFields into a builder of the caller's, which may split otherwise.

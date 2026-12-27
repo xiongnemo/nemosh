@@ -28,6 +28,18 @@ import (
 // a word for tilde expansion when the *word* starts with one, and in an assignment
 // it starts after the name.
 
+// mayAssign is whether a word begins with an unquoted literal holding the `=` of an assignment or the
+// `[` of an element's, which no word is an assignment of either kind without. Every word of a
+// command is asked, and nearly every one is neither.
+func mayAssign(item word) bool {
+	if len(item.parts) == 0 {
+		return false
+	}
+	first := &item.parts[0]
+	return first.kind == wordPartLiteral && first.quote == quoteUnquoted &&
+		(strings.IndexByte(first.text, '=') >= 0 || strings.IndexByte(first.text, '[') >= 0)
+}
+
 // isAssignmentWord reports whether a word is a `name=value` assignment, judged
 // before expansion.
 //
@@ -36,13 +48,10 @@ import (
 // name too. Looking at the first part is enough because a name cannot contain an
 // expansion -- if the `=` is not in the leading literal, there is no name.
 func isAssignmentWord(item word) bool {
-	if len(item.parts) == 0 {
+	if !mayAssign(item) {
 		return false
 	}
 	first := item.parts[0]
-	if first.kind != wordPartLiteral || first.quote != quoteUnquoted {
-		return false
-	}
 	target, _, found := cutAssignment(first.text)
 	name, _ := splitAssignmentTarget(target)
 	if !found {

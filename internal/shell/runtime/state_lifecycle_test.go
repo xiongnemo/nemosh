@@ -53,7 +53,7 @@ func TestRuntime_redirectedBuiltinRecordsMutationInSharedLedger(t *testing.T) {
 	runtime := New(applets.DefaultRegistry, Streams{})
 	runtime.mutatedVars = make(map[string]struct{})
 
-	status := runtime.runCommandWithRedirectOperations(context.Background(), []shellToken{{kind: tokenWord, value: "command"}, {kind: tokenWord, value: "export"}, {kind: tokenWord, value: "Y=kept"}}, nil)
+	status := runtime.runWordsWithRedirects(context.Background(), []string{"command", "export", "Y=kept"}, nil, nil)
 
 	if status != 0 {
 		t.Fatalf("status: %d", status)
@@ -70,7 +70,7 @@ func TestRuntime_localAssignmentObservesRedirectedBuiltinMutation(t *testing.T) 
 		t.Fatal("local assignment failed")
 	}
 
-	status := commandRuntime.runCommandWithRedirectOperations(context.Background(), []shellToken{{kind: tokenWord, value: "command"}, {kind: tokenWord, value: "export"}, {kind: tokenWord, value: "Y=kept"}}, nil)
+	status := commandRuntime.runWordsWithRedirects(context.Background(), []string{"command", "export", "Y=kept"}, nil, nil)
 
 	if status != 0 {
 		t.Fatalf("status: %d", status)
@@ -88,10 +88,9 @@ func TestRuntime_tokenAssignmentMergesRedirectedBuiltinMutation(t *testing.T) {
 	runtime.vars["X"] = "parent"
 	path := t.TempDir() + "/redirect.txt"
 	assignments := []assignment{{name: "X", value: "temporary"}}
-	tokens := []shellToken{{kind: tokenWord, value: "command"}, {kind: tokenWord, value: "export"}, {kind: tokenWord, value: "Y=kept"}}
 	operations := []redirectOperation{{kind: redirectOutput, target: 1, path: path}}
 
-	status := runtime.runCommandWithTokenAssignments(context.Background(), assignments, tokens, operations)
+	status := runtime.runWordsWithAssignments(context.Background(), assignments, []string{"command", "export", "Y=kept"}, nil, operations)
 
 	if status != 0 {
 		t.Fatalf("status: %d", status)
