@@ -102,6 +102,9 @@ type diffRequest struct {
 }
 
 func (r diffRequest) run(ctx context.Context, stdin io.Reader, stdout io.Writer) error {
+	if r.sameFiles(ctx) {
+		return r.saySame(stdout)
+	}
 	var left, right []string
 	var err error
 	if !r.absent[0] {
@@ -138,12 +141,7 @@ func (r diffRequest) run(ctx context.Context, stdin io.Reader, stdout io.Writer)
 		}
 	}
 	if len(hunks) == 0 {
-		if r.same {
-			if _, err := fmt.Fprintf(stdout, "Files %s and %s are identical\n", r.left, r.right); err != nil {
-				return err
-			}
-		}
-		return nil
+		return r.saySame(stdout)
 	}
 	if r.brief {
 		if _, err := fmt.Fprintf(stdout, "Files %s and %s differ\n", r.left, r.right); err != nil {

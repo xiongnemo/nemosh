@@ -39,15 +39,39 @@ func newLineEndingApplet(name string, direction lineEndingDirection) Applet {
 			direction = toDOSEndings
 		}
 		if len(paths) == 0 {
-			data, err := io.ReadAll(stdin)
-			if err != nil {
-				return err
-			}
-			_, err = stdout.Write(direction(data))
-			return err
+			return filterLineEndings(stdin, stdout, direction)
 		}
 		return convertLineEndingsInPlace(ctx, paths, direction)
 	}}
+}
+
+// filterLineEndings converts what comes, as it comes. A CR that a read ends with waits for the
+// next, since what it is hangs on the character after it. It held all of its input, and said
+// nothing until that ended.
+func filterLineEndings(stdin io.Reader, stdout io.Writer, direction lineEndingDirection) error {
+	output := newFilterOutput(stdout)
+	input := output.input(stdin)
+	buffer := make([]byte, 64<<10)
+	for held := 0; ; {
+		count, err := input.Read(buffer[held:])
+		data := buffer[:held+count]
+		held = 0
+		if last := len(data) - 1; err == nil && last >= 0 && data[last] == '\r' {
+			data, held = data[:last], 1
+		}
+		if _, writeErr := output.Write(direction(data)); writeErr != nil {
+			return writeErr
+		}
+		if held > 0 {
+			buffer[0] = '\r'
+		}
+		if err != nil {
+			if flushErr := output.Flush(); err == io.EOF {
+				return flushErr
+			}
+			return err
+		}
+	}
 }
 
 // convertLineEndingsInPlace rewrites each operand.
@@ -68,8 +92,10 @@ func convertLineEndingsInPlace(ctx context.Context, paths []string, direction li
 		if err != nil {
 			return cannotOpen(path, err)
 		}
+		size := len(original)
 		converted := direction(original)
-		if bytes.Equal(converted, original) {
+		// Either direction adds or takes away a character for each ending it changes.
+		if len(converted) == size {
 			// Nothing to do, and not rewritten: an unchanged file keeps its
 			// modification time, so a build system is not told it changed.
 			continue
@@ -91,15 +117,46 @@ func convertLineEndingsInPlace(ctx context.Context, paths []string, direction li
 // it is the line ending itself and dropping it would join every line into one.
 // A CR in binary data is left alone for the same reason -- this converts line
 // endings, not carriage returns.
+//
+// data is written over, and what is left of it answered.
 func toUnixEndings(data []byte) []byte {
-	return bytes.ReplaceAll(data, []byte("\r\n"), []byte("\n"))
+	kept := 0
+	for from := 0; from < len(data); {
+		at := bytes.Index(data[from:], []byte("\r\n"))
+		if at < 0 {
+			at = len(data) - from
+		}
+		if kept != from {
+			copy(data[kept:], data[from:from+at])
+		}
+		kept += at
+		// The newline is left for the next piece to begin with.
+		from += at + 1
+	}
+	return data[:kept]
 }
 
 // toDOSEndings gives every newline a CR, without doubling the ones that have one.
 //
-// Normalising to LF first is what makes this idempotent: `unix2dos` twice must
-// not produce CRCRLF, which is what a bare LF-to-CRLF replacement does on its
-// second run.
+// `unix2dos` twice must not produce CRCRLF, which is what a bare LF-to-CRLF
+// replacement does on its second run.
 func toDOSEndings(data []byte) []byte {
-	return bytes.ReplaceAll(toUnixEndings(data), []byte("\n"), []byte("\r\n"))
+	bare := bytes.Count(data, []byte("\n")) - bytes.Count(data, []byte("\r\n"))
+	if bare == 0 {
+		return data
+	}
+	converted := make([]byte, 0, len(data)+bare)
+	for from := 0; from < len(data); {
+		at := bytes.IndexByte(data[from:], '\n')
+		if at < 0 {
+			return append(converted, data[from:]...)
+		}
+		at += from
+		converted = append(converted, data[from:at]...)
+		if at == 0 || data[at-1] != '\r' {
+			converted = append(converted, '\r')
+		}
+		converted, from = append(converted, '\n'), at+1
+	}
+	return converted
 }

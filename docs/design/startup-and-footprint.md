@@ -632,8 +632,13 @@ hand rather than looking each up by name.
 `ls -l` opened each file twice, to judge it a program by its first bytes and to ask its owner and its
 links. One handle does both, and up to eight files are asked at once: what is waited for is the driver
 and a virus scanner, which take several at a time.
-## What a background job that is a process costs, measured 2026-09-24
+`diff` read both files into lines before it found they were the same, 128 MB for two of 20: files on
+disk of one length are compared as bytes first, which is most files under `-r`. 289 ms is 30, and
+`diff -r` of two copies of Go's runtime 331 where it was 445 and GNU's is 630. `dos2unix` and
+`unix2dos` as filters held all they were given, four times over, and convert it as it comes: 47 ms and
+69 MB are 14 and 13.
 
+## What a background job that is a process costs, measured 2026-09-24
 Under `NEMOSH_JOBS=process` (background-processes.md) every `&` starts this binary again.
 These are wall-clock times for the whole script, the best of three, on the machine the
 rest of this file was measured on:

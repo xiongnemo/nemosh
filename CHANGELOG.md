@@ -12,6 +12,9 @@ patch number is the commits since that tag.
 
 ### Added
 
+- `diff` of two files that are the same is 10 times faster and takes no memory to speak of, and
+  `dos2unix` and `unix2dos` in a pipe hand each line on as it comes, where they waited for the last.
+
 - **Long arrays are quick.** `a+=(x)`, `a[i]=x` and `unset 'a[i]'` took longer the longer the array was:
   20,000 elements were 13 seconds, and are 0.07. `$(...)` no longer copies the shell's arrays, and
   `s=$s$i` over a long value is 6 times faster.
