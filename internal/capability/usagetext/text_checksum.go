@@ -1,4 +1,4 @@
-package capability
+package usagetext
 
 // checksumOptions is the help for the checksum family's options, busybox's letters and GNU's long
 // names, one table for md5sum, sha1sum, sha256sum, sha384sum, sha512sum and sha3sum, which

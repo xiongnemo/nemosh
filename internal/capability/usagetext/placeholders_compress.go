@@ -1,4 +1,4 @@
-package capability
+package usagetext
 
 // compressPlaceholders name the arguments of the compressors' options, the same for each of a family's names,
 // and of tar's that are GNU's.

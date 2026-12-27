@@ -1,6 +1,4 @@
-package capability
-
-import "sync"
+package usagetext
 
 // Usage text for the builtins, which `help NAME` and `NAME --help` print, as bash's do.
 //
@@ -8,12 +6,6 @@ import "sync"
 // builtin takes is said in its notes rather than drawn from the row; where a row does carry
 // letters, each has a gloss here, so the rendered help has no blank lines. The completion
 // builtins, whose options are bash's long list, are left to docs/support-matrix.md.
-//
-// Built on first use rather than at start: a map literal this size is built before main runs,
-// and it took package init past the ceiling product.yml holds it to -- 2825 allocations
-// against 2750 -- for text that only `help NAME` reads.
-var builtinUsage = sync.OnceValue(func() map[string]Usage { return usageTextBuiltins() })
-
 func usageTextBuiltins() map[string]Usage {
 	return map[string]Usage{
 		":":         {Summary: "Do nothing, successfully: the null command.", Operands: "[ARG]...", Notes: []string{"Its arguments are expanded, so `: ${x:=default}` assigns."}},

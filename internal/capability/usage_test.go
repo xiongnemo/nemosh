@@ -22,7 +22,7 @@ func TestUsage_coversEveryApplet(t *testing.T) {
 			continue
 		}
 		t.Run(command.Name, func(t *testing.T) {
-			usage, ok := usageText()[command.Name]
+			usage, ok := usageOf(command.Name)
 			if !ok {
 				t.Fatalf("%s has no usage entry, so `%s --help` would say nothing",
 					command.Name, command.Name)
@@ -48,7 +48,7 @@ func TestUsage_glossesEveryOptionAndNoOthers(t *testing.T) {
 		if command.Builtin {
 			continue
 		}
-		usage := usageText()[command.Name]
+		usage, _ := usageOf(command.Name)
 		t.Run(command.Name, func(t *testing.T) {
 			for _, letter := range command.Short {
 				gloss, ok := usage.Options[string(letter)]
@@ -101,8 +101,8 @@ func TestUsage_namesTheArgumentOfEveryOptionThatTakesOne(t *testing.T) {
 // A placeholder for something that is not an option that takes a value is dead
 // weight, and dead weight is how a table stops being trustworthy.
 func TestUsage_hasNoUnusedPlaceholders(t *testing.T) {
-	for _, row := range valuePlaceholderRows() {
-		key := row.key
+	for line := range strings.Lines(strings.TrimPrefix(usageTables().placeholders, "\n")) {
+		key, _, _ := strings.Cut(line, "\t")
 		found := false
 		for _, command := range allCommands() {
 			if !strings.HasPrefix(key, command.Name) {
@@ -176,4 +176,26 @@ func containsName(names []string, want string) bool {
 		}
 	}
 	return false
+}
+
+// A command is found by halves in tables that are in the order of their names; one put anywhere else
+// would be a command the shell does not know.
+func TestTables_areInTheOrderOfTheirNames(t *testing.T) {
+	for _, table := range [][]Command{commands, builtinCommands} {
+		for at := 1; at < len(table); at++ {
+			if table[at-1].Name >= table[at].Name {
+				t.Errorf("%s's row is after %s's, and is to be before it", table[at].Name, table[at-1].Name)
+			}
+		}
+		for _, command := range table {
+			if row, ok := Lookup(command.Name); !ok || row.Name != command.Name {
+				t.Errorf("Lookup(%q) = %q, %v", command.Name, row.Name, ok)
+			}
+		}
+	}
+	for _, name := range []string{"", "a", "zzz", "Ls", "l"} {
+		if _, ok := Lookup(name); ok {
+			t.Errorf("Lookup(%q) found a command", name)
+		}
+	}
 }

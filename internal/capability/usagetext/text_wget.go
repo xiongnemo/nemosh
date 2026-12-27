@@ -1,4 +1,4 @@
-package capability
+package usagetext
 
 // wgetUsage is the help of wget, whose options are busybox's letters and its long names for them.
 func wgetUsage() Usage {

@@ -145,8 +145,11 @@ func (c Command) LongValued() []string {
 
 // Lookup finds a command by name.
 func Lookup(name string) (Command, bool) {
-	command, ok := byName[name]
-	return command, ok
+	row, ok := rowOf(name)
+	if !ok {
+		return Command{}, false
+	}
+	return *row, true
 }
 
 // Known reports whether this shell has a command of that name at all, which is
@@ -157,14 +160,14 @@ func Lookup(name string) (Command, bool) {
 // defined. Callers that can see those must consult them first; this answers only
 // for what the shell itself carries.
 func Known(name string) bool {
-	_, ok := byName[name]
+	_, ok := rowOf(name)
 	return ok
 }
 
 // OperandKindOf answers for a name that may not be a known command, because the
 // half-typed line completion runs against usually contains one.
 func OperandKindOf(name string) OperandKind {
-	if command, ok := byName[name]; ok {
+	if command, ok := rowOf(name); ok {
 		return command.Operand
 	}
 	return AnyPath
@@ -173,7 +176,7 @@ func OperandKindOf(name string) OperandKind {
 // Options lists what could follow a `-` for a command, long forms first written
 // with their dashes, sorted so the offer is stable.
 func Options(name string) []string {
-	command, ok := byName[name]
+	command, ok := rowOf(name)
 	if !ok {
 		return nil
 	}
@@ -188,15 +191,19 @@ func Options(name string) []string {
 	return offers
 }
 
-var byName = func() map[string]Command {
-	index := make(map[string]Command, len(commands)+len(builtinCommands))
-	for _, table := range [...][]Command{commands, builtinCommands} {
-		for _, command := range table {
-			index[command.Name] = command
+// rowOf is the row of a command: the builtin's, where the shell has both, and otherwise the
+// applet's. The tables are in the order of their names, so it is found by halves and there is no
+// index to build: a map of them was built before main on every start, and once a row passed 128
+// bytes, which is where a map keeps an element by itself, at an allocation for each of 255 rows.
+func rowOf(name string) (*Command, bool) {
+	for _, table := range [...][]Command{builtinCommands, commands} {
+		at, found := sort.Find(len(table), func(at int) int { return strings.Compare(name, table[at].Name) })
+		if found {
+			return &table[at], true
 		}
 	}
-	return index
-}()
+	return nil, false
+}
 
 // allCommands is every row, the applets' and then the builtins'.
 func allCommands() []Command { return slices.Concat(commands, builtinCommands) }

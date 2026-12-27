@@ -1,6 +1,4 @@
-package capability
-
-import "sync"
+package usagetext
 
 // The hand-written half of the applet help: what the matrix cannot know.
 //
@@ -12,26 +10,6 @@ import "sync"
 //
 // The glosses describe *this build*, not GNU's. Where the two differ the Notes say
 // so, because a reader who knows GNU's version will assume the rest.
-//
-// Built on first use, as builtinUsage is, and merged there with usageTextMore: as map
-// literals these were built before main on every start -- 417 allocations, each entry's
-// option map one of them -- for text only `--help` and `help NAME` read.
-var usageText = sync.OnceValue(func() map[string]Usage {
-	usage := appletUsageText()
-	for name, more := range appletUsageTextMore() {
-		usage[name] = more
-	}
-	for name, more := range appletUsageTextCompress() {
-		usage[name] = more
-	}
-	for name, more := range appletUsageTextSystem() {
-		usage[name] = more
-	}
-	for name, more := range appletUsageTextDebian() {
-		usage[name] = more
-	}
-	return usage
-})
 
 // backupNotes is what cp, mv, ln and install say of --backup.
 const backupNotes = "A backup's CONTROL is simple, NAME~; numbered, NAME.~1~; existing, numbered where there are some already, which is what it is without one; or none. $VERSION_CONTROL and $SIMPLE_BACKUP_SUFFIX say so too."

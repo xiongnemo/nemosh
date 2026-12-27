@@ -1,19 +1,4 @@
-package capability
-
-// tar's long options, those that take a value first.
-
-const tarLongValued = 13
-
-var tarLongOptions = []string{
-	"directory", "file", "files-from", "exclude-from", "exclude", "strip-components",
-	"sort", "format", "owner", "group", "mtime", "transform", "xform",
-	"list", "extract", "get", "create", "append", "update", "to-stdout", "no-same-owner", "verbose",
-	"keep-old", "keep-old-files", "skip-old-files", "keep-newer-files", "dereference",
-	"gzip", "gunzip", "ungzip", "bzip2", "xz", "lzma", "compress", "uncompress", "auto-compress",
-	"touch", "no-recursion", "overwrite", "remove-files", "null", "wildcards", "no-anchored", "exclude-vcs",
-	"numeric-owner", "clamp-mtime", "preserve-permissions", "same-permissions", "no-same-permissions",
-	"no-acls", "no-selinux", "no-xattrs",
-}
+package usagetext
 
 func tarUsage() Usage {
 	return Usage{Summary: "Create, list, extract or add to a tar archive.", Operands: "[FILE]...", Options: map[string]string{

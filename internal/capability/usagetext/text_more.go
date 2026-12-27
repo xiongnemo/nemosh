@@ -1,4 +1,4 @@
-package capability
+package usagetext
 
 // The second half of the applet help, split from usage_text.go for the 250-line ceiling
 // AGENTS.md sets -- the same reason usage_placeholders.go is its own file.

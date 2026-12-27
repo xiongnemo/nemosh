@@ -1,18 +1,9 @@
-package capability
+package usagetext
 
-import "strings"
+import (
+	"strings"
 
-// grepLong is GNU's long names for grep, in this order: those about a search with -r, which zgrep
-// has not, then the others that take a value, then the rest.
-var grepLong = []string{"include", "exclude", "exclude-dir",
-	"regexp", "file", "max-count", "after-context", "before-context", "context", "binary-files",
-	"color", "text", "line-buffered", "null-data", "byte-offset", "ignore-case", "invert-match", "word-regexp", "line-regexp",
-	"extended-regexp", "fixed-strings", "basic-regexp", "perl-regexp", "count", "line-number", "only-matching",
-	"files-with-matches", "files-without-match", "with-filename", "no-filename", "no-messages", "quiet", "silent", "recursive", "dereference-recursive"}
-
-const (
-	grepLongSearch = 3
-	grepLongValued = 10
+	"github.com/xiongnemo/nemosh/internal/capability"
 )
 
 // grepUsage is the help of grep under one of its names, and of zgrep under one of its own: one
@@ -66,7 +57,7 @@ func grepUsage(name, summary string) Usage {
 	}
 	all["binary-files"] = "text is -a, without-match is -I, and binary what is done anyway"
 	usage := Usage{Summary: summary, Operands: "[PATTERN] [FILE]...", Options: map[string]string{}}
-	row, _ := Lookup(name)
+	row, _ := capability.Lookup(name)
 	for option, gloss := range all {
 		if len(option) == 1 && strings.Contains(row.Short, option) || row.AcceptsLong(option) {
 			usage.Options[option] = gloss

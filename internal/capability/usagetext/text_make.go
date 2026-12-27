@@ -1,4 +1,4 @@
-package capability
+package usagetext
 
 // makeUsage is the help of make, which busybox-w32 has under two names; about says which this is.
 func makeUsage(about string) Usage {

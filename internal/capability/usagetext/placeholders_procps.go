@@ -1,8 +1,8 @@
-package capability
+package usagetext
 
 // The argument names of the options taken from Debian's tools -- procps-ng's ps, pgrep and pkill,
-// GNU du's, coreutils' and findutils' -- split from usage_placeholders.go at the 250-line ceiling
-// AGENTS.md sets. The same two tests hold both tables: valuePlaceholderRows is what they read.
+// GNU du's, coreutils' and findutils' -- split from placeholders.go at the 250-line ceiling
+// AGENTS.md sets. The same two tests hold both tables.
 
 type placeholderRow struct{ key, name string }
 

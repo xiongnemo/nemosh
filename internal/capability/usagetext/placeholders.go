@@ -1,8 +1,6 @@
-package capability
+package usagetext
 
-import "slices"
-
-// The argument names, split out of usage_text.go when that file reached the
+// The argument names, split out of text.go when that file reached the
 // 250-line ceiling AGENTS.md sets. This is the natural seam: a separate table
 // answering a separate question, held by its own two tests in usage_test.go --
 // every option that takes a value names it, and a name with no such option
@@ -241,19 +239,4 @@ var valuePlaceholderTable = [...]placeholderRow{
 	{"suc", "COMMAND"},
 	{"xargsI", "REPLACE"},
 	{"xargsE", "WORD"},
-}
-
-// valuePlaceholders is the name of key's argument, if the table has one.
-func valuePlaceholders(key string) (string, bool) {
-	for _, row := range valuePlaceholderRows() {
-		if row.key == key {
-			return row.name, true
-		}
-	}
-	return "", false
-}
-
-// valuePlaceholderRows is the tables in turn: this file's, usage_placeholders_procps.go's and the compressors'.
-func valuePlaceholderRows() []placeholderRow {
-	return slices.Concat(valuePlaceholderTable[:], valuePlaceholderTableProcps[:], compressPlaceholders[:])
 }

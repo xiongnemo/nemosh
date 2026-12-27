@@ -1,4 +1,4 @@
-package capability
+package usagetext
 
 // The help of the commands taken from Debian's tools -- iproute2's ip and ss, iputils' ping,
 // util-linux's column, psmisc's pstree, tree(1), Debian's hostname -- which busybox-w32 has not

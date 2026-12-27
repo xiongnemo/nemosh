@@ -12,17 +12,13 @@ type Summary struct{ Name, Line string }
 // as man-db's descriptions read: lower case to begin and no full stop.
 func Summaries() []Summary {
 	var summaries []Summary
-	add := func(usage map[string]Usage) {
-		for name, entry := range usage {
-			line := strings.TrimSuffix(entry.Summary, ".")
-			if line != "" {
-				line = strings.ToLower(line[:1]) + line[1:]
-			}
-			summaries = append(summaries, Summary{Name: name, Line: line})
+	for name := range usageTables().entries {
+		line := About(name)
+		if line != "" {
+			line = strings.ToLower(line[:1]) + line[1:]
 		}
+		summaries = append(summaries, Summary{Name: name, Line: line})
 	}
-	add(usageText())
-	add(builtinUsage())
 	sort.Slice(summaries, func(a, b int) bool { return summaries[a].Name < summaries[b].Name })
 	return summaries
 }

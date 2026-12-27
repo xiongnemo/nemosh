@@ -1,4 +1,4 @@
-package capability
+package usagetext
 
 // appletUsageTextSystem is the help of the commands about processes and the system that came after the
 // others.

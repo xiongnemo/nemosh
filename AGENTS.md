@@ -74,6 +74,10 @@ tags and a shallow clone silently yields the fallback.
 - `internal/timezone/zones.bin` is the IANA time zone database for `TZ=Asia/Tokyo`, 57 KB where
   Go's `time/tzdata` is 400 in the binary. `go run ./tools/zonepack` writes it from the Go tree's
   own copy, so a newer Go gives a newer database; `go test ./internal/timezone` loads every zone.
+- `internal/capability/usage.bin` is the words of every command's `--help`, 45 KB where the same
+  text as Go map literals was 320. Edit the tables in `internal/capability/usagetext` and run
+  `go run ./tools/usagepack`; a test there fails until it has been run. A command's row in
+  `commands.go` goes in the order of its name, which another test holds.
 - `third_party/gdamore-encoding` is a fork of the module tcell imports, which go.mod's
   `replace` links in place of upstream: its character sets are generated data rather
   than 1,103 allocations in `init` on every start. Its README says what changed and how

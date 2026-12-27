@@ -1,17 +1,9 @@
-package capability
+package usagetext
 
 import (
 	"maps"
 	"strconv"
 )
-
-// The compressors' options, which each family's names share.
-
-var gzipLongOptions = []string{"stdout", "to-stdout", "decompress", "uncompress", "keep", "force", "test", "list", "no-name", "name", "quiet", "verbose", "recursive", "fast", "best", "suffix"}
-
-var bzip2LongOptions = []string{"stdout", "decompress", "compress", "keep", "force", "test", "small", "quiet", "verbose", "fast", "best"}
-
-var xzLongOptions = []string{"stdout", "to-stdout", "decompress", "uncompress", "compress", "keep", "force", "test", "list", "extreme", "quiet", "verbose", "threads", "suffix", "format", "check"}
 
 // compressOptions is what every family has, with levels from least to 9, and its own besides.
 func compressOptions(least int, own map[string]string) map[string]string {
