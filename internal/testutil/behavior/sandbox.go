@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"time"
 )
 
 func (r Runner) runScript(ctx context.Context, c Case) Result {
@@ -16,7 +17,7 @@ func (r Runner) runScript(ctx context.Context, c Case) Result {
 	if err != nil {
 		return Result{HarnessError: fmt.Errorf("create sandbox: %w", err)}
 	}
-	defer os.RemoveAll(root)
+	defer removeSandbox(root)
 	for path, content := range c.Files {
 		if !safeRelativePath(path) {
 			return Result{HarnessError: fmt.Errorf("unsafe file path %q", path)}
@@ -49,4 +50,16 @@ func (r Runner) runScript(ctx context.Context, c Case) Result {
 		return Result{HarnessError: fmt.Errorf("execute script: %w", err)}
 	}
 	return Result{Status: process.Status, Stdout: process.Stdout, Stderr: process.Stderr}
+}
+
+// removeSandbox removes a case's directory, trying again while something still holds it: a process
+// the case left running is in it until it has gone, and one try left the directory behind, over a
+// thousand of them in the temporary directory in a year.
+func removeSandbox(root string) {
+	for range 40 {
+		if os.RemoveAll(root) == nil {
+			return
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
 }
