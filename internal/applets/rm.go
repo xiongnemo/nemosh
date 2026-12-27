@@ -110,6 +110,7 @@ func (r *rmRun) confirmOnce(count int) bool {
 func (r *rmRun) remove(native, display string) bool {
 	// Lstat, so a symbolic link is removed and never followed: `rm -rf link-to-home` removes the
 	// link.
+	native = heldPath(native)
 	info, err := rmLstat(native)
 	if err != nil {
 		if !isNotThere(err) {
@@ -160,7 +161,7 @@ func (r *rmRun) removeEntry(native, display string, info os.FileInfo) bool {
 	}
 	removed := true
 	for _, entry := range entries {
-		path, shown := filepath.Join(native, entry.Name()), joinOperand(display, entry.Name())
+		path, shown := literalPath(filepath.Join(native, entry.Name())), joinOperand(display, entry.Name())
 		// An entry gone or changed since it was listed is asked about as an operand is.
 		if listed, err := entry.Info(); err == nil {
 			removed = r.removeEntry(path, shown, listed) && removed

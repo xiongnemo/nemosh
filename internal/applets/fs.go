@@ -223,6 +223,7 @@ func newRmdirApplet() Applet {
 // sure of: it is a race Go's portable API leaves no way to close, but the ordinary case of
 // naming a file by mistake cannot destroy it.
 func removeEmptyDirectory(native string) error {
+	native = heldPath(native)
 	info, err := os.Lstat(native)
 	if err != nil {
 		return err

@@ -174,13 +174,14 @@ func (findDelete) eval(c findCandidate, run *findRun) bool {
 		return true
 	}
 	var err error
+	host := heldPath(c.host)
 	if c.entry != nil && c.entry.IsDir() {
 		if c.display == "." {
 			return true
 		}
-		err = removeDirectory(c.host)
+		err = removeDirectory(host)
 	} else {
-		err = removeForOverwrite(c.host)
+		err = removeForOverwrite(host)
 	}
 	if err != nil {
 		fmt.Fprintf(run.stderr, "find: %s: %s\n", c.display, causeText(err))

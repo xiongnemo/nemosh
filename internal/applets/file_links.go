@@ -228,6 +228,7 @@ func newUnlinkApplet() Applet {
 		if err != nil {
 			return err
 		}
+		native = heldPath(native)
 		if info, err := os.Lstat(native); err == nil && info.IsDir() {
 			return fmt.Errorf("cannot unlink '%s': Is a directory", operands[0])
 		}

@@ -120,6 +120,7 @@ var moveRename = renameForMove
 // move renames source to dest, and across volumes copies and removes it, as busybox's mv_main
 // does. -v's line is printed whatever became of it, as there.
 func (r *mvRun) move(source, dest pathOperand, destExists bool) {
+	source.host = heldPath(source.host)
 	if destExists && r.update && !newerThan(source.host, dest.host) {
 		return
 	}

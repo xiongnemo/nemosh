@@ -82,8 +82,5 @@ func longPathFor(native string) string {
 	if err != nil {
 		return native
 	}
-	if strings.HasPrefix(whole, `\\`) {
-		return `\\?\UNC\` + whole[2:]
-	}
-	return `\\?\` + whole
+	return extendedPath(whole)
 }

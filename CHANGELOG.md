@@ -12,6 +12,9 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`rm` removes a file named `nul.sh`**, or `aux.txt`, `com1`, `dot.` or `name ` with a space after it, which
+  Git's bash and WSL make and Windows then reads as something else: it said `Permission denied`, and
+  `rm dot.` removed the `dot` beside it. So do `rm -r`, `find -delete`, `unlink`, `rmdir` and `mv`.
 - `diff` of two files that are the same is 10 times faster and takes no memory to speak of, and
   `dos2unix` and `unix2dos` in a pipe hand each line on as it comes, where they waited for the last.
 
