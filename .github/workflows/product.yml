@@ -240,7 +240,7 @@ jobs:
           # -tags tcell_minimal, as every release build: see releaseTags in
           # cmd/nemosh/release_deps_test.go, which holds every build to it.
           CGO_ENABLED=0 go build -trimpath -tags tcell_minimal \
-            -ldflags "-s -w $(bash scripts/version.sh --ldflags)" \
+            -ldflags "-s -w -funcalign=16 $(bash scripts/version.sh --ldflags)" \
             -o "$binary" ./cmd/nemosh
           bash scripts/winres.sh --check "$binary"
           version=$("$binary" --version)
@@ -481,7 +481,7 @@ jobs:
           base="$RUNNER_TEMP/nemosh-base.exe"
           git worktree add --detach "$base_tree" HEAD^
           (cd "$base_tree" && CGO_ENABLED=0 go build -trimpath -tags tcell_minimal \
-            -ldflags "-s -w $(bash scripts/version.sh --ldflags)" -o "$base" ./cmd/nemosh)
+            -ldflags "-s -w -funcalign=16 $(bash scripts/version.sh --ldflags)" -o "$base" ./cmd/nemosh)
           compare=(-base "$base" -self-check)
           # A pull request's HEAD is the merge commit; the trailer is on the branch's own.
           enforce=(-enforce)
@@ -552,7 +552,7 @@ jobs:
           mkdir -p dist
           binary="dist/nemosh.exe"
           CGO_ENABLED=0 go build -trimpath -tags tcell_minimal \
-            -ldflags "-s -w $(bash scripts/version.sh --ldflags)" \
+            -ldflags "-s -w -funcalign=16 $(bash scripts/version.sh --ldflags)" \
             -o "$binary" ./cmd/nemosh
           "$binary" --version
           applets=$("$binary" --list | wc -l)

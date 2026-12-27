@@ -58,7 +58,7 @@ mkdir -p "$(dirname "$output")"
 
 ldflags="$(bash scripts/version.sh --ldflags)"
 if [ "$strip" = true ]; then
-  ldflags="-s -w $ldflags"
+  ldflags="-s -w -funcalign=16 $ldflags"
 fi
 
 # The version resource Explorer shows, from the same version (scripts/winres.sh), and gone

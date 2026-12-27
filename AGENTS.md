@@ -61,7 +61,9 @@ tags and a shallow clone silently yields the fallback.
 ## Builds And Packaging
 
 - The release target is one executable, `CGO_ENABLED=0`, no runtime sidecars.
-- Release builds use `-trimpath` and `-ldflags="-s -w ${VERSION_LDFLAGS}"`.
+- Release builds use `-trimpath` and `-ldflags="-s -w -funcalign=16 ${VERSION_LDFLAGS}"`. The last
+  starts each function on 16 bytes, as Go does for 386 and arm64, rather than amd64's 32: 105 KB,
+  and no slower. On 1 it is 197 KB, and loops 3% slower.
 - **nemosh.exe carries a Windows version resource**, what Explorer's Properties, Details
   shows, as the user's other tools do. `scripts/winres.sh ARCH` writes
   `cmd/nemosh/rsrc_windows_ARCH.syso` from `scripts/version.sh`'s version just before a
@@ -206,7 +208,7 @@ time and fails on every runner. After a stage that adds an import nothing in thi
 tree had before, measure it:
 
 ```bash
-CGO_ENABLED=0 go build -trimpath -tags tcell_minimal -ldflags "-s -w $(bash scripts/version.sh --ldflags)"   -o dist/nemosh.exe ./cmd/nemosh
+CGO_ENABLED=0 go build -trimpath -tags tcell_minimal -ldflags "-s -w -funcalign=16 $(bash scripts/version.sh --ldflags)"   -o dist/nemosh.exe ./cmd/nemosh
 wc -c < dist/nemosh.exe                                  # against product.yml's ceiling, built with GOTOOLCHAIN= CI's Go: 1.26 makes it 2% larger than 1.27
 go run ./tools/startbench -head dist/nemosh.exe -base dist/nemosh-base.exe -self-check
 ```
