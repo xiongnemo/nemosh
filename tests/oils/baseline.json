@@ -5,9 +5,6 @@
       "alias with word of multiple lines": "fail",
       "here doc inside alias": "ash-only"
     },
-    "arith-context.test.sh": {
-      "Ambiguous colon in slice": "fail"
-    },
     "arith.test.sh": {
       "Integer constant validation": "fail"
     },
@@ -45,8 +42,7 @@
       "wait for N parallel jobs and check failure": "flaky"
     },
     "ble-idioms.test.sh": {
-      "Issue #1069 [56] BUG: declare -p unset does not print any error message": "fail",
-      "recursive arith: recursion": "fail"
+      "Issue #1069 [56] BUG: declare -p unset does not print any error message": "fail"
     },
     "brace-expansion.test.sh": {
       "Mixed case char expansion is invalid": "fail",
@@ -56,9 +52,6 @@
     },
     "bugs.test.sh": {
       "file with NUL byte": "fail"
-    },
-    "builtin-bash.test.sh": {
-      "help": "fail"
     },
     "builtin-bracket.test.sh": {
       "-k for sticky bit": "fail",
@@ -75,10 +68,6 @@
       "cd with 2 or more args is allowed (strict_arg_parse disabled)": "fail",
       "lie about PWD; pwd before any cd": "fail",
       "pwd": "fail"
-    },
-    "builtin-completion.test.sh": {
-      "compgen -k shows the same keywords as bash": "fail",
-      "compgen with action and suffix: helptopic": "fail"
     },
     "builtin-dirs.test.sh": {
       "cd replaces the lowest entry on the directory stack!": "fail",
@@ -105,10 +94,6 @@
       "history usage": "ash-only",
       "recording history can be toggled with set -o/+o history": "fail",
       "shopt histappend - osh ignores shopt and appends, bash sometimes overwrites": "fail"
-    },
-    "builtin-kill.test.sh": {
-      "kill -L checks for invalid input": "fail",
-      "kill -l with 128 is invalid": "fail"
     },
     "builtin-meta.test.sh": {
       "builtin": "fail",
@@ -191,7 +176,6 @@
       "hash without args prints the cache": "fail"
     },
     "dparen.test.sh": {
-      "(( )) with redirect": "fail",
       "literal strings inside (( ))": "fail"
     },
     "errexit.test.sh": {
@@ -273,7 +257,6 @@
       "ysh behavior when glob doesn't match": "fail"
     },
     "redirect.test.sh": {
-      "2\u0026\u003e1 (is it a redirect or is it like a\u0026\u003e1)": "fail",
       "\u003c\u003e for read/write named pipes": "fail",
       "Descriptor redirect with filename": "ash-only"
     },
@@ -303,8 +286,7 @@
     },
     "type-compat.test.sh": {
       "append in arith context": "fail",
-      "declare array vs. associative array": "fail",
-      "declare array vs. string: mixing -a +a and () ''": "fail"
+      "declare array vs. associative array": "fail"
     },
     "unicode.test.sh": {
       "$'' does NOT check that 0x110000 is too big at parse time": "fail",

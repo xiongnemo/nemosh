@@ -3,7 +3,6 @@ package runtime
 import (
 	"maps"
 	"os"
-	"path/filepath"
 	"slices"
 	"sync"
 )
@@ -48,6 +47,8 @@ type hashedCommand struct {
 	index  int
 	order  int
 	rehash bool
+	// pinned is `hash -p`'s, which PATH has nothing to do with and a `cd` does not put in doubt.
+	pinned bool
 }
 
 func (t *commandTable) statter() statFunc {
@@ -90,8 +91,21 @@ func (t *commandTable) remember(path, name, native string, index int) {
 		state.added++
 		entry.order = state.added
 	}
-	entry.native, entry.index, entry.rehash = native, index, false
+	entry.native, entry.index, entry.rehash, entry.pinned = native, index, false, false
 	state.entries[name] = entry
+}
+
+// pin is name at native because `hash -p` says so.
+func (t *commandTable) pin(path, name, native string) {
+	if t == nil {
+		return
+	}
+	t.remember(path, name, native, -1)
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	entry := t.state.entries[name]
+	entry.pinned = true
+	t.state.entries[name] = entry
 }
 
 // forget is busybox's delete_cmd_entry: a name that was not found where it was.
@@ -131,7 +145,7 @@ func (t *commandTable) rehash() {
 	}
 	state := t.mutable(t.state.path)
 	for name, entry := range state.entries {
-		entry.rehash = true
+		entry.rehash = !entry.pinned
 		state.entries[name] = entry
 	}
 }
@@ -148,11 +162,10 @@ func (t *commandTable) mutable(path string) *commandEntries {
 	return t.state
 }
 
-// listing is busybox's `hash` with no operand: a line for each entry, the path as `command -v`
-// prints it, starred when a `cd` has asked for it to be checked again, in the order busybox's
-// table holds them -- by the bucket its hash puts a name in (cmdlookup_pp), and within one in
+// listing is the entries for `hash` with no operand, which prints a path a line as `command -v`
+// does, in the order busybox's table holds them -- by the bucket its hash puts a name in (cmdlookup_pp), and within one in
 // the order they were added.
-func (t *commandTable) listing(path string) []string {
+func (t *commandTable) listing(path string) []listedCommand {
 	if t == nil {
 		return nil
 	}
@@ -168,16 +181,11 @@ func (t *commandTable) listing(path string) []string {
 		}
 		return t.state.entries[a].order - t.state.entries[b].order
 	})
-	lines := make([]string, 0, len(names))
+	listed := make([]listedCommand, 0, len(names))
 	for _, name := range names {
-		entry := t.state.entries[name]
-		line := filepath.ToSlash(entry.native)
-		if entry.rehash {
-			line += "*"
-		}
-		lines = append(lines, line)
+		listed = append(listed, listedCommand{name: name, hashedCommand: t.state.entries[name]})
 	}
-	return lines
+	return listed
 }
 
 // withProgramPATH is the shell a command with assignments of its own runs in: one whose table

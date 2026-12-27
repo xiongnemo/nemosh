@@ -32,6 +32,10 @@ func splitCompoundCloser(line string) (string, string, bool) {
 		if digits > 0 && digits < len(suffix) && strings.ContainsAny(suffix[digits:digits+1], "<>") {
 			return closer, suffix, true
 		}
+		// Or a variable to put one in, `done {fd}>log`, bash's.
+		if name, after, ok := strings.Cut(suffix, "}"); ok && isDescriptorName(name+"}") && after != "" && strings.ContainsAny(after[:1], "<>") {
+			return closer, suffix, true
+		}
 		// A redirection, a pipe, an and-or operator, or an `&` with a command after it, as in
 		// `done & echo x` and `done &> log`, which both references run. They were "missing
 		// done". A bare `&` is not here: that is a background compound, which

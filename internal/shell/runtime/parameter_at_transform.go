@@ -79,20 +79,8 @@ func (r Runtime) attributeLetters(name string) string {
 	if reference, ok := parseArrayReference(name); ok {
 		name = reference.name
 	}
-	var letters strings.Builder
-	switch {
-	case r.arrays.isAssociative(name):
-		letters.WriteByte('A')
-	case r.hasIndexedArray(name):
-		letters.WriteByte('a')
-	}
-	if r.isReadonly(name) {
-		letters.WriteByte('r')
-	}
-	if r.isExported(name) {
-		letters.WriteByte('x')
-	}
-	return letters.String()
+	// As declare -p writes them: -i, -l and -u were left out.
+	return strings.TrimPrefix(r.declareFlags(name), "-")
 }
 
 func (r Runtime) hasIndexedArray(name string) bool {

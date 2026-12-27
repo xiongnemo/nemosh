@@ -9,12 +9,12 @@ Measured on Windows, with the cases of Oils `15de8fd` (2026-05-30), against
 - bash: GNU bash, version 5.3.15(2)-release (x86_64-pc-cygwin)
 - busybox: BusyBox v1.38.0-FRP-6075-g169694ebd (2026-05-06 12:57:04 UTC)
 
-**nemosh passes 2432 of the 2548 cases bash passes: 95.4%.**
+**nemosh passes 2441 of the 2548 cases bash passes: 95.8%.**
 
-Of the other 116, it does 13 the way the files record of ash, which may be busybox's
-way, and 103 neither way.
+Of the other 107, it does 13 the way the files record of ash, which may be busybox's
+way, and 94 neither way.
 
-Run as sh, busybox's name for its ash, it passes 2132 of them and does 118 the way the
+Run as sh, busybox's name for its ash, it passes 2140 of them and does 117 the way the
 files record of ash: `tests/oils/baseline-sh.json`, which `NEMOSH_OILS_AS=sh` compares
 with, holds that name to what it does while the bash name follows bash where the two
 references part.
@@ -26,7 +26,7 @@ references part.
 | left out on Windows | 70 |
 | measured | 2665 |
 | that bash passes | 2548 |
-| that nemosh passes of those | 2432 |
+| that nemosh passes of those | 2441 |
 
 Left out on Windows, as cases no shell can be measured on there, for the reasons
 `tests/oils/exclusions.json` gives:
@@ -51,7 +51,7 @@ busybox does the way the file records of ash.
 | alias.test.sh | 48 | 47 | 46 | 97.9% | 0 | 39 | 42 |
 | append.test.sh | 20 | 20 | 20 | 100.0% | 0 | 20 | 1 |
 | arg-parse.test.sh | 3 | 3 | 3 | 100.0% | 0 | 1 | 3 |
-| arith-context.test.sh | 16 | 16 | 15 | 93.8% | 0 | 11 | 4 |
+| arith-context.test.sh | 16 | 16 | 16 | 100.0% | 0 | 12 | 4 |
 | arith-dynamic.test.sh | 4 | 4 | 4 | 100.0% | 0 | 1 | 1 |
 | arith.test.sh | 74 | 74 | 73 | 98.6% | 0 | 62 | 44 |
 | array-assign.test.sh | 9 | 9 | 7 | 77.8% | 0 | 7 | 9 |
@@ -67,25 +67,25 @@ busybox does the way the file records of ash.
 | assign.test.sh | 48 | 45 | 44 | 97.8% | 0 | 36 | 28 |
 | background.test.sh | 27 | 25 | 25 | 100.0% | 0 | 22 | 18 |
 | ble-features.test.sh | 9 | 9 | 9 | 100.0% | 0 | 4 | 9 |
-| ble-idioms.test.sh | 26 | 26 | 24 | 92.3% | 0 | 21 | 23 |
+| ble-idioms.test.sh | 26 | 26 | 25 | 96.2% | 0 | 22 | 23 |
 | ble-unset.test.sh | 5 | 5 | 5 | 100.0% | 0 | 0 | 5 |
 | blog1.test.sh | 9 | 9 | 9 | 100.0% | 0 | 8 | 8 |
 | blog2.test.sh | 8 | 8 | 8 | 100.0% | 0 | 3 | 2 |
 | bool-parse.test.sh | 8 | 8 | 8 | 100.0% | 0 | 8 | 8 |
 | brace-expansion.test.sh | 55 | 54 | 51 | 94.4% | 2 | 50 | 8 |
 | bugs.test.sh | 28 | 28 | 27 | 96.4% | 0 | 19 | 28 |
-| builtin-bash.test.sh | 13 | 13 | 12 | 92.3% | 0 | 12 | 10 |
+| builtin-bash.test.sh | 13 | 13 | 13 | 100.0% | 0 | 13 | 10 |
 | builtin-bind.test.sh | 9 | 8 | 8 | 100.0% | 0 | 8 | 0 |
 | builtin-bracket.test.sh | 47 | 45 | 44 | 97.8% | 0 | 40 | 36 |
 | builtin-cd.test.sh | 25 | 22 | 16 | 72.7% | 0 | 12 | 11 |
-| builtin-completion.test.sh | 51 | 50 | 48 | 96.0% | 0 | 43 | 0 |
+| builtin-completion.test.sh | 51 | 50 | 50 | 100.0% | 0 | 45 | 0 |
 | builtin-dirs.test.sh | 18 | 18 | 7 | 38.9% | 0 | 7 | 2 |
 | builtin-echo.test.sh | 27 | 27 | 27 | 100.0% | 0 | 26 | 27 |
 | builtin-eval-source.test.sh | 23 | 21 | 19 | 90.5% | 0 | 14 | 13 |
 | builtin-fc.test.sh | 14 | 14 | 14 | 100.0% | 0 | 3 | 2 |
 | builtin-getopts.test.sh | 31 | 31 | 31 | 100.0% | 0 | 24 | 31 |
 | builtin-history.test.sh | 17 | 15 | 12 | 80.0% | 0 | 5 | 1 |
-| builtin-kill.test.sh | 20 | 17 | 16 | 94.1% | 0 | 16 | 11 |
+| builtin-kill.test.sh | 20 | 17 | 17 | 100.0% | 0 | 16 | 11 |
 | builtin-meta-assign.test.sh | 11 | 11 | 11 | 100.0% | 0 | 11 | 11 |
 | builtin-meta.test.sh | 15 | 15 | 11 | 73.3% | 0 | 7 | 13 |
 | builtin-misc.test.sh | 7 | 5 | 5 | 100.0% | 0 | 3 | 4 |
@@ -109,7 +109,7 @@ busybox does the way the file records of ash.
 | comments.test.sh | 2 | 2 | 2 | 100.0% | 0 | 2 | 2 |
 | dbracket.test.sh | 49 | 49 | 49 | 100.0% | 0 | 43 | 19 |
 | divergence.test.sh | 3 | 3 | 3 | 100.0% | 0 | 3 | 3 |
-| dparen.test.sh | 15 | 14 | 13 | 92.9% | 0 | 13 | 0 |
+| dparen.test.sh | 15 | 14 | 14 | 100.0% | 0 | 14 | 0 |
 | empty-bodies.test.sh | 3 | 3 | 3 | 100.0% | 0 | 3 | 1 |
 | errexit-osh.test.sh | 35 | 35 | 35 | 100.0% | 0 | 31 | 35 |
 | errexit.test.sh | 35 | 34 | 34 | 100.0% | 0 | 31 | 35 |
@@ -145,7 +145,7 @@ busybox does the way the file records of ash.
 | quote.test.sh | 35 | 35 | 35 | 100.0% | 0 | 35 | 35 |
 | redirect-command.test.sh | 23 | 23 | 22 | 95.7% | 0 | 21 | 22 |
 | redirect-multi.test.sh | 13 | 13 | 8 | 61.5% | 1 | 4 | 7 |
-| redirect.test.sh | 39 | 37 | 34 | 91.9% | 1 | 33 | 28 |
+| redirect.test.sh | 39 | 37 | 35 | 94.6% | 1 | 34 | 28 |
 | regex.test.sh | 37 | 36 | 36 | 100.0% | 0 | 36 | 10 |
 | serialize.test.sh | 10 | 9 | 9 | 100.0% | 0 | 8 | 10 |
 | sh-func.test.sh | 12 | 12 | 12 | 100.0% | 0 | 10 | 10 |
@@ -159,7 +159,7 @@ busybox does the way the file records of ash.
 | tilde.test.sh | 14 | 12 | 12 | 100.0% | 0 | 11 | 10 |
 | toysh-posix.test.sh | 22 | 22 | 22 | 100.0% | 0 | 14 | 22 |
 | toysh.test.sh | 8 | 7 | 7 | 100.0% | 0 | 7 | 1 |
-| type-compat.test.sh | 7 | 5 | 4 | 80.0% | 0 | 4 | 0 |
+| type-compat.test.sh | 7 | 5 | 5 | 100.0% | 0 | 5 | 0 |
 | unicode.test.sh | 7 | 2 | 1 | 50.0% | 0 | 1 | 2 |
 | var-num.test.sh | 5 | 5 | 5 | 100.0% | 0 | 5 | 5 |
 | var-op-bash.test.sh | 27 | 26 | 26 | 100.0% | 0 | 25 | 2 |
@@ -178,4 +178,4 @@ busybox does the way the file records of ash.
 | word-split.test.sh | 55 | 53 | 51 | 96.2% | 1 | 47 | 53 |
 | xtrace.test.sh | 19 | 17 | 14 | 82.4% | 0 | 12 | 9 |
 | zsh-idioms.test.sh | 3 | 3 | 3 | 100.0% | 0 | 2 | 2 |
-| all | 2665 | 2548 | 2432 | 95.4% | 13 | 2132 | 1447 |
+| all | 2665 | 2548 | 2441 | 95.8% | 13 | 2140 | 1447 |

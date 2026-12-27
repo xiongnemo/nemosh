@@ -107,8 +107,10 @@ func parseDeclareOptions(args []string) (declareOptions, []string, error) {
 		}
 		if len(argument) >= 2 && argument[0] == '+' {
 			for _, letter := range argument[1:] {
-				if !strings.ContainsRune("iluntx", letter) {
-					return options, nil, fmt.Errorf("+%c: not an attribute this build can take away; it takes +i +l +u +n +t +x", letter)
+				// The kind and readonly too, which cannot be taken from a name that has them;
+				// see keepsAttribute.
+				if !strings.ContainsRune("aAfFgilnrtux", letter) {
+					return options, nil, fmt.Errorf("+%c: invalid option", letter)
 				}
 			}
 			options.removed += argument[1:]
@@ -177,7 +179,7 @@ func (r Runtime) declareName(ctx context.Context, options declareOptions, argume
 	if !isValidVariableName(name) {
 		return r.notIdentifier("declare", argument)
 	}
-	if !r.declareArrayKind(name, options) {
+	if r.keepsAttribute(name, options.removed) || !r.declareArrayKind(name, options) {
 		return 1
 	}
 	// Before the value, so `declare -i n=2+3` stores 5.
@@ -225,6 +227,20 @@ func (r Runtime) declareName(ctx context.Context, options declareOptions, argume
 		r.readonly[name] = struct{}{}
 	}
 	return 0
+}
+
+// keepsAttribute says, in bash's words, that a `+a`, `+A` or `+r` cannot be made: an array stays
+// one and a readonly name stays readonly. On a name that is neither they mean nothing.
+func (r Runtime) keepsAttribute(name, removed string) bool {
+	switch {
+	case strings.ContainsRune(removed, 'a') && r.hasIndexedArray(name), strings.ContainsRune(removed, 'A') && r.arrays.isAssociative(name):
+		fmt.Fprintf(r.streams.Stderr, "%sdeclare: %s: cannot destroy array variables in this way\n", r.diagnosticPrefix(), name)
+	case strings.ContainsRune(removed, 'r') && r.isReadonly(name):
+		r.refuseReadonly("declare: ", name)
+	default:
+		return false
+	}
+	return true
 }
 
 // assignElementByKind writes `m[k]=v`, choosing between a key and an index by what

@@ -246,7 +246,9 @@ func scanShellTokensWithPositions(line string, budget *parseBudget, depth int) (
 			// is a lexical comparison, would create a file called `b`. Measured
 			// before this: it did. They are words of their own; see lexedOperator.
 			if kind, width := lexedOperator(line[index:], inCondition && line[wordStart:index] != "]]"); width > 0 {
-				if kind == tokenRedirect && (isDigits(line[wordStart:index]) || isDescriptorName(line[wordStart:index])) {
+				// `&>` takes no descriptor: the 2 of `echo hi 2&>log` is a word, bash's reading, and
+				// was dropped.
+				if kind == tokenRedirect && line[index] != '&' && (isDigits(line[wordStart:index]) || isDescriptorName(line[wordStart:index])) {
 					buffer.WriteString(line[index : index+width])
 					if err := appendToken(shellToken{kind: tokenRedirect, value: buffer.String()}); err != nil {
 						return nil, nil, err

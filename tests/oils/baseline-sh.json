@@ -20,7 +20,6 @@
       "$[ is a synonym for $((": "fail",
       "$[$undefined] is a synonym for $(($undefined (#2566)": "fail",
       "$[$var is a synonym for $(($var (#2426)": "fail",
-      "Ambiguous colon in slice": "fail",
       "Empty expression a[]": "fail"
     },
     "arith-dynamic.test.sh": {
@@ -139,7 +138,6 @@
     "ble-idioms.test.sh": {
       "Issue #1069 [56] BUG: declare -p unset does not print any error message": "fail",
       "is-array with ${var@a}": "fail",
-      "recursive arith: recursion": "ash-only",
       "shift unshift reverse": "fail",
       "shopt -u expand_aliases and eval": "ash-only"
     },
@@ -178,9 +176,6 @@
       "unset readonly -- multiple lines": "ash-only",
       "unset readonly -- one line": "ash-only"
     },
-    "builtin-bash.test.sh": {
-      "help": "fail"
-    },
     "builtin-bracket.test.sh": {
       "-a as unary operator (alias of -e)": "fail",
       "-k for sticky bit": "fail",
@@ -210,9 +205,7 @@
       "compadjust with sparse COMP_ARGV": "fail",
       "compgen -W words -X filter": "fail",
       "compgen -f -X filter -- $cur": "fail",
-      "compgen -k shows the same keywords as bash": "fail",
-      "compgen doesn't respect -X for user-defined functions": "fail",
-      "compgen with action and suffix: helptopic": "fail"
+      "compgen doesn't respect -X for user-defined functions": "fail"
     },
     "builtin-dirs.test.sh": {
       "cd replaces the lowest entry on the directory stack!": "fail",
@@ -425,7 +418,6 @@
       "negative numbers - zero, decimal, octal, hex, base N": "fail"
     },
     "dparen.test.sh": {
-      "(( )) with redirect": "fail",
       "literal strings inside (( ))": "fail"
     },
     "errexit-osh.test.sh": {
@@ -579,7 +571,6 @@
       "ysh behavior when glob doesn't match": "fail"
     },
     "redirect.test.sh": {
-      "2\u0026\u003e1 (is it a redirect or is it like a\u0026\u003e1)": "fail",
       ": \u003e/dev/null 2\u003e / (OSH regression: fail to pop fd frame)": "fail",
       "\u003c\u003e for read/write named pipes": "fail",
       "Descriptor redirect with filename": "ash-only"
@@ -645,8 +636,7 @@
     },
     "type-compat.test.sh": {
       "append in arith context": "fail",
-      "declare array vs. associative array": "fail",
-      "declare array vs. string: mixing -a +a and () ''": "fail"
+      "declare array vs. associative array": "fail"
     },
     "unicode.test.sh": {
       "$'' does NOT check that 0x110000 is too big at parse time": "fail",

@@ -651,6 +651,7 @@ Where bash mode follows bash, one place at a time as each is measured:
 | `&` in `${x/pattern/[&]}` | itself; `shopt -s patsub_replacement` makes it the match | the text that matched, bash 5.2's; quoted or after a backslash it is itself |
 | `$'...'` in a default in double quotes, `"${x:-$'a\tb'}"` | left as written; `shopt -s extquote` reads it | read, bash's extquote, on as there |
 | `read 'a[1]'`, `read 'h[key]'` | `a[1]: not a valid variable name` | the element is assigned |
+| `kill -l 128`, `kill -l 70` | EXIT, and the number back | `128: invalid signal specification`, status 1: only a signal, or the status one leaves |
 | `trap` listing a signal | `trap -- 'cmd' INT` | `trap -- 'cmd' SIGINT`, as `trap -p` lists it under both |
 | `unset f` with no variable f | the function f stays | the function f is unset |
 | `x=1 >/no/such/dir/f`, assignments and a redirection that fails | nothing is assigned | x is assigned, status 1 |
@@ -1113,8 +1114,14 @@ loops record the whole command now, as the edited one always did.
   An entry is believed once stat says the program is still there, where busybox finds out
   at exec and goes on along PATH; and a pipeline's stage remembers what it ran for itself,
   so `git | cat; hash` lists nothing here and git in busybox. As in both references, a
-  program put in an earlier directory of PATH is not what runs until `hash -r`.
-- An alias is substituted as its command runs, not as its line is read: its value is
+  program put in an earlier directory of PATH is not what runs until `hash -r`. bash's
+  options are taken under every name: `hash -t NAME` prints where one was found, `-d` forgets
+  it, `-p PATH NAME` says where it is, and `-l` writes each as the command that puts it back.
+- `help NAME` describes a builtin, an applet or a word of the grammar, `help if`, and bash's
+  `-s` and `-d` print a line of each; NAME may be a pattern.
+- `name() command`, a function whose body is a simple command, is taken in bash mode too, as
+  busybox takes it; bash has it a syntax error. A NUL in `$'...'`, `$'a\0b'`, is dropped there
+  as in busybox, where bash ends the string at it.- An alias is substituted as its command runs, not as its line is read: its value is
   read as shell text there, with the rest of the command after it, as both references
   read it. So one defined earlier on the same line, or after a function that uses it
   was defined, is in force here and not yet in theirs, and a value holding `;` keeps

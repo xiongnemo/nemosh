@@ -16,11 +16,10 @@ var compgenActionOrder = []string{
 	"command", "directory", "file", "group", "hostname", "service", "user",
 }
 
-// compgenKeywords are the words this shell reserves, in bash's order for them. time is bash's
-// and not here, where time is busybox's applet.
+// compgenKeywords are the words this shell reserves, in bash's order for them.
 var compgenKeywords = []string{
 	"if", "then", "else", "elif", "fi", "case", "esac", "for", "select", "while", "until",
-	"do", "done", "in", "function", "{", "}", "!", "[[", "]]", "coproc",
+	"do", "done", "in", "function", "time", "{", "}", "!", "[[", "]]", "coproc",
 }
 
 // compgenSignals are the signals trap and kill know, in their Linux numbers' order, then the
@@ -52,7 +51,10 @@ func (r Runtime) compgenAction(action, word string) []string {
 		return withPrefix(slices.Sorted(maps.Keys(r.aliases)), word)
 	case "arrayvar":
 		return withPrefix(r.arrayNames(), word)
-	case "builtin", "enabled", "helptopic":
+	case "helptopic":
+		// The functions bash-completion defines, builtins here, are for completions alone.
+		return withPrefix(slices.DeleteFunc(r.helpNames("*"), func(name string) bool { return name[0] == '_' }), word)
+	case "builtin", "enabled":
 		// The shell's builtins, which `help` lists; an applet is a command, and -c has it.
 		return withPrefix(slices.Sorted(slices.Values(builtinNames)), word)
 	case "export":

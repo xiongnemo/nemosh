@@ -12,6 +12,7 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`hash -t`, `-d`, `-l` and `-p`**, `help -s`, `-d`, `help if` and `help 'ha*'`, and `declare +a` are bash's.
 - **`while read l; do ...; done < <(cmd)` reads cmd while it runs**, as bash does. The loop waited for cmd to
   end, so one over `tail -f` never began, and `read -t 1 l < <(cmd)` waited as long as cmd did.
 - **`grep -P` looks round**: `(?<=id=)`, `(?!...)`, `\K`, back-references, atomic groups and possessive counts
@@ -175,6 +176,9 @@ patch number is the commits since that tag.
 
 ### Fixed
 
+- **`done {fd}>log` was an incomplete script**, `(( $(cmd) )) 2>/dev/null` let cmd's errors through,
+  `echo hi 2&>log` lost its 2, a chain of 60 names in arithmetic was a recursion, and
+  `${s: c ? 2 : 0 : 1}` an error. `${n@a}` leaves out no attribute.
 - **awk reads `RS` of more than one character as a regular expression**, `RS="\r\n"`, `RS="[0-9]+"`, as
   busybox and gawk do. Its first character was the separator, with nothing said.
 - **`dw` on a file's last word takes all of it.** `vi` left its last letter.

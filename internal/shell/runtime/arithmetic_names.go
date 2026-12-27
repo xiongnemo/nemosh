@@ -16,8 +16,9 @@ import (
 // `unexpected "["`, which ruled out the counting idiom `(( count[$k]++ ))`.
 
 // maxArithmeticNesting bounds a value that refers to itself, `x=x`, which bash reports as
-// recursion rather than following forever.
-const maxArithmeticNesting = 32
+// recursion rather than following forever, at the depth bash does. It was 32, and a chain of names
+// each standing for the next, `a=b; b=c`, ended there where both references follow it.
+const maxArithmeticNesting = 1024
 
 // isArithmeticName is a token that names a value: a variable, or an element of one.
 func isArithmeticName(token string) bool {

@@ -93,19 +93,29 @@ func (r Runtime) substringNumber(ctx context.Context, text, what string, savedSt
 }
 
 // splitSubstringSpec cuts `offset:length` at the top level, so a parenthesised
-// expression keeps its own colons.
+// expression keeps its own colons, and a conditional the one that is its own: `${s: c ? 2 : 0 : 1}`
+// is one character from 2 or from 0, as bash cuts it. The `?` of `$?` is no conditional's, though
+// bash takes it for one.
 func splitSubstringSpec(spec string) (string, string, bool) {
-	depth := 0
+	depth, conditionals := 0, 0
 	for index := 0; index < len(spec); index++ {
 		switch spec[index] {
 		case '(':
 			depth++
 		case ')':
 			depth--
+		case '?':
+			if depth == 0 && (index == 0 || spec[index-1] != '$') {
+				conditionals++
+			}
 		case ':':
-			if depth == 0 {
+			if depth != 0 {
+				continue
+			}
+			if conditionals == 0 {
 				return spec[:index], spec[index+1:], true
 			}
+			conditionals--
 		}
 	}
 	return spec, "", false

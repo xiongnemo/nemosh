@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/xiongnemo/nemosh/internal/applets"
-	"github.com/xiongnemo/nemosh/internal/capability"
 )
 
 // help lists what this shell can run without going to PATH.
@@ -22,8 +21,12 @@ import (
 // refused them, so `help cd`, the first thing anyone types, was an error. A name there is no
 // help for is still an error, so a typo is not hidden.
 func (r Runtime) help(args []string) int {
+	form, args, ok := r.parseHelpOptions(args)
+	if !ok {
+		return 2
+	}
 	if len(args) > 0 {
-		return r.helpTopics(args)
+		return r.helpTopics(form, args)
 	}
 
 	fmt.Fprintln(r.streams.Stdout, "Built-in commands:")
@@ -70,25 +73,6 @@ func runtimeBuiltinNames() []string {
 	return names
 }
 
-// helpTopics prints the usage of each name, a builtin's or an applet's, from the text the
-// capability table keeps for both; and says of a builtin with none where it is described.
-func (r Runtime) helpTopics(names []string) int {
-	status := 0
-	for _, name := range names {
-		if text, ok := capability.UsageFor(name); ok {
-			fmt.Fprintln(r.streams.Stdout, strings.TrimRight(text, "\n"))
-			continue
-		}
-		if isRuntimeBuiltin(name) {
-			fmt.Fprintf(r.streams.Stdout, "%s is a shell builtin; docs/support-matrix.md records what it takes\n", name)
-			continue
-		}
-		fmt.Fprintf(r.streams.Stderr, "%shelp: no help topics match `%s'\n", r.diagnosticPrefix(), name)
-		status = 1
-	}
-	return status
-}
-
 // builtinHelp answers `NAME --help` for a builtin, as bash's builtins answer it: as the one
 // argument, so `NAME -- --help` and an operand that happens to be --help are left alone. `:`
 // takes its arguments as data. `NAME --version` is answered for the builtins that are programs
@@ -101,5 +85,5 @@ func (r Runtime) builtinHelp(args []string) (int, bool) {
 	if len(args) != 2 || args[1] != "--help" || args[0] == ":" || !isRuntimeBuiltin(args[0]) {
 		return 0, false
 	}
-	return r.helpTopics(args[:1]), true
+	return r.helpTopics(helpWhole, args[:1]), true
 }

@@ -26,6 +26,11 @@ func (r Runtime) listKillSignals(operands []string) int {
 	status := 0
 	for _, operand := range operands {
 		if number, err := strconv.Atoi(operand); err == nil {
+			if r.BashMode() && !bashSignalNumber(number) {
+				fmt.Fprintf(r.streams.Stderr, "%skill: %s: invalid signal specification\n", r.diagnosticPrefix(), operand)
+				status = 1
+				continue
+			}
 			fmt.Fprintln(r.streams.Stdout, signalNameOf(number&0x7f))
 			continue
 		}
@@ -38,6 +43,15 @@ func (r Runtime) listKillSignals(operands []string) int {
 		fmt.Fprintln(r.streams.Stdout, number)
 	}
 	return status
+}
+
+// bashSignalNumber reports a number `kill -l` names in bash: a signal's, up to Linux's 64, or the
+// status a signal leaves, 128 more. 128 itself is neither, where busybox answers EXIT.
+func bashSignalNumber(number int) bool {
+	if number > 128 {
+		number -= 128
+	}
+	return number >= 0 && number <= 64
 }
 
 // signalNameOf is a signal's name, EXIT for 0, and the number itself for one with no name.
