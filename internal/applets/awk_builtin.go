@@ -240,7 +240,7 @@ func (in *awkInterp) argText(node awkBuiltinExpr, index int) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return value.str(in.convfmt()), nil
+	return in.str(value), nil
 }
 
 func (in *awkInterp) argNumber(node awkBuiltinExpr, index int) (float64, error) {

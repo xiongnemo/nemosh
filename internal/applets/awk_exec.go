@@ -1,10 +1,5 @@
 package applets
 
-import (
-	"fmt"
-	"strings"
-)
-
 // Executing statements.
 //
 // Control flow leaves a statement by a **signal** rather than by an error, because `break`,
@@ -86,25 +81,28 @@ func (in *awkInterp) execPrint(node awkPrintStmt) error {
 	// `print (expr)`, which must stay a group, so the list is unwrapped only here.
 	args := awkUnwrapPrintList(node.args)
 	if len(args) == 0 {
-		return in.writeTo(node.redirect, in.getRecord()+in.vars["ORS"].str(in.convfmt()))
+		return in.writeTo(node.redirect, in.getRecord(), in.str(*in.own.ors))
 	}
-	parts := make([]string, 0, len(args))
-	for _, arg := range args {
+	// Every argument is evaluated before any is written: one may print, too.
+	var few [16]string
+	pieces := few[:0]
+	for index, arg := range args {
+		if index > 0 {
+			// OFS, which an argument after it may yet set.
+			pieces = append(pieces, "")
+		}
 		value, err := in.eval(arg)
 		if err != nil {
 			return err
 		}
 		// Output goes through OFMT rather than CONVFMT, which is the one place the two
 		// differ.
-		parts = append(parts, in.text(value))
+		pieces = append(pieces, in.text(value))
 	}
-	separator := in.vars["OFS"].str(in.convfmt())
-	return in.writeTo(node.redirect, strings.Join(parts, separator)+in.vars["ORS"].str(in.convfmt()))
-}
-
-func (in *awkInterp) write(text string) error {
-	_, err := fmt.Fprint(in.output, text)
-	return err
+	for index := 1; index < len(pieces); index += 2 {
+		pieces[index] = in.str(*in.own.ofs)
+	}
+	return in.writeTo(node.redirect, append(pieces, in.str(*in.own.ors))...)
 }
 
 func (in *awkInterp) execIf(node awkIfStmt) (awkFlow, error) {

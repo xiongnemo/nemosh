@@ -90,7 +90,7 @@ func (in *awkInterp) storeLvalue(target awkExpr, value awkValue) error {
 		if err != nil {
 			return err
 		}
-		in.setField(index, value.str(in.convfmt()))
+		in.setField(index, in.str(value))
 		return nil
 	case awkIndexExpr:
 		key, err := in.subscript(node.index)

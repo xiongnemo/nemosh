@@ -56,7 +56,7 @@ func (in *awkInterp) execPrintf(node awkPrintfStmt) error {
 	if err != nil {
 		return err
 	}
-	text, err := in.sprintf(format.str(in.convfmt()), values)
+	text, err := in.sprintf(in.str(format), values)
 	if err != nil {
 		return err
 	}
@@ -183,7 +183,7 @@ func (in *awkInterp) renderAwkConversion(spec string, verb byte, next func() awk
 	case 'c':
 		return fmt.Sprintf(spec+"s", in.printfChar(next())), nil
 	case 's':
-		return fmt.Sprintf(spec+"s", next().str(in.convfmt())), nil
+		return fmt.Sprintf(spec+"s", in.str(next())), nil
 	}
 	return "", in.errorf("%%%c is not a conversion awk knows", verb)
 }
@@ -201,7 +201,7 @@ func (in *awkInterp) printfChar(value awkValue) string {
 	if value.comparesAsNumber() {
 		return string(rune(awkToInt64(value.num())))
 	}
-	text := value.str(in.convfmt())
+	text := in.str(value)
 	if text == "" {
 		// The first character of nothing is the NUL, which is what both references write.
 		return "\x00"

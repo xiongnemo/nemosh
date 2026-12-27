@@ -25,7 +25,7 @@ import (
 func runAwkProgram(ctx context.Context, program *awkProgram, invocation *awkInvocation,
 	input io.Reader, output, errors io.Writer) (int, error) {
 	interp := newAwkInterp(ctx, program, input, output, errors)
-	defer interp.buffered.Flush()
+	defer interp.abandon()
 
 	if err := interp.applyInvocation(invocation); err != nil {
 		return 2, err
@@ -113,7 +113,7 @@ func (in *awkInterp) applyInvocation(invocation *awkInvocation) error {
 		invocation = &awkInvocation{}
 	}
 	if invocation.hasSeparator {
-		in.vars["FS"] = awkStr(invocation.fieldSeparator)
+		*in.variable("FS") = awkStr(invocation.fieldSeparator)
 	}
 	for _, assignment := range invocation.assignments {
 		name, value, ok := awkOperandAssignment(assignment)
@@ -131,7 +131,7 @@ func (in *awkInterp) applyInvocation(invocation *awkInvocation) error {
 // expression. An **empty RS** is paragraph mode: records are separated by blank lines and a
 // newline always separates fields.
 func (in *awkInterp) readRecord(reader *awkRecords) (string, bool, error) {
-	separator := in.vars["RS"].str(in.convfmt())
+	separator := in.str(*in.own.rs)
 	if separator == "" {
 		return in.readParagraph(reader)
 	}
@@ -228,7 +228,7 @@ func (in *awkInterp) runRules() (awkFlow, error) {
 // runAction runs a rule's body, or prints the record when it had none.
 func (in *awkInterp) runAction(item *awkItem) (awkFlow, error) {
 	if item.action == nil {
-		return awkFlowNone, in.write(in.getRecord() + in.vars["ORS"].str(in.convfmt()))
+		return awkFlowNone, in.writeTo(nil, in.getRecord(), in.str(*in.own.ors))
 	}
 	return in.execBlock(item.action)
 }

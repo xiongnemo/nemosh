@@ -98,7 +98,7 @@ func (in *awkInterp) builtinSub(node awkBuiltinExpr, global bool) (awkValue, err
 	if err != nil {
 		return awkValue{}, err
 	}
-	updated, count := awkSubstitute(compiled, current.str(in.convfmt()), replacement, global)
+	updated, count := awkSubstitute(compiled, in.str(current), replacement, global)
 	if count > 0 {
 		if err := in.storeLvalue(target, awkStr(updated)); err != nil {
 			return awkValue{}, err
@@ -119,10 +119,15 @@ func awkSubstitute(compiled *posixRegex, text, replacement string, global bool) 
 		return text, 0
 	}
 	var out strings.Builder
-	last := 0
+	out.Grow(len(text) + len(replacement))
+	last, plain := 0, strings.IndexAny(replacement, `\&`) < 0
 	for _, span := range spans {
 		out.WriteString(text[last:span[0]])
-		out.WriteString(awkExpandReplacement(replacement, text[span[0]:span[1]]))
+		if plain {
+			out.WriteString(replacement)
+		} else {
+			out.WriteString(awkExpandReplacement(replacement, text[span[0]:span[1]]))
+		}
 		last = span[1]
 	}
 	out.WriteString(text[last:])
@@ -190,12 +195,12 @@ func (in *awkInterp) builtinMatch(node awkBuiltinExpr) (awkValue, error) {
 	}
 	span := compiled.FindStringIndex(text)
 	if span == nil {
-		in.vars["RSTART"] = awkNum(0)
-		in.vars["RLENGTH"] = awkNum(-1)
+		*in.variable("RSTART") = awkNum(0)
+		*in.variable("RLENGTH") = awkNum(-1)
 		return awkNum(0), nil
 	}
 	start := utf8.RuneCountInString(text[:span[0]]) + 1
-	in.vars["RSTART"] = awkNum(float64(start))
-	in.vars["RLENGTH"] = awkNum(float64(utf8.RuneCountInString(text[span[0]:span[1]])))
+	*in.variable("RSTART") = awkNum(float64(start))
+	*in.variable("RLENGTH") = awkNum(float64(utf8.RuneCountInString(text[span[0]:span[1]])))
 	return awkNum(float64(start)), nil
 }

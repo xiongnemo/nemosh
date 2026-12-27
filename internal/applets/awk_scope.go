@@ -46,7 +46,10 @@ func (in *awkInterp) getVar(name string) awkValue {
 	if in.isLocal(name) {
 		return in.frame().values[name]
 	}
-	return in.vars[name]
+	if kept := in.vars[name]; kept != nil {
+		return *kept
+	}
+	return awkValue{}
 }
 
 // setVar writes a variable, giving the ones that mean something to the record loop their
@@ -60,7 +63,7 @@ func (in *awkInterp) setVar(name string, value awkValue) {
 		in.frame().values[name] = value
 		return
 	}
-	in.vars[name] = value
+	*in.variable(name) = value
 }
 
 // getArray answers a name's array, making it if this is the first mention.

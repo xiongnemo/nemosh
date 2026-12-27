@@ -46,8 +46,8 @@ func (in *awkInterp) runInputs() error {
 		// input. That is what makes `awk '{print v, $0}' v=1` work on a pipe. FILENAME is
 		// `-` then, from the first record to END, as busybox's next_input_file names it;
 		// it was empty.
-		in.vars["FILENAME"] = awkStr("-")
-		return in.runRecordsFrom(newAwkRecords(in.input))
+		*in.variable("FILENAME") = awkStr("-")
+		return in.runRecordsFrom(in.from(in.input))
 	}
 	return nil
 }
@@ -66,7 +66,7 @@ func (in *awkInterp) argvAt(index int) string {
 		return ""
 	}
 	value, _ := array.get(formatAwkNumber(float64(index), in.convfmt()))
-	return value.str(in.convfmt())
+	return in.str(value)
 }
 
 // setArguments fills ARGV and ARGC before BEGIN runs.
@@ -80,7 +80,7 @@ func (in *awkInterp) setArguments(operands []string) {
 	for index, operand := range operands {
 		array.set(formatAwkNumber(float64(index+1), "%.6g"), awkStrnumOf(operand))
 	}
-	in.vars["ARGC"] = awkNum(float64(len(operands) + 1))
+	*in.variable("ARGC") = awkNum(float64(len(operands) + 1))
 }
 
 // runOneFile reads one named input to its end, or until `nextfile` or `exit`.
@@ -92,9 +92,9 @@ func (in *awkInterp) runOneFile(name string) error {
 	if file != nil {
 		defer file.Close()
 	}
-	in.vars["FILENAME"] = awkStr(name)
+	*in.variable("FILENAME") = awkStr(name)
 	// FNR counts within the file and starts again at each one; NR does not.
-	in.vars["FNR"] = awkNum(0)
+	*in.variable("FNR") = awkNum(0)
 	return in.runRecordsFrom(reader)
 }
 
@@ -112,7 +112,7 @@ func isAwkInputFailure(err error) bool {
 // openRecordSource opens a named input, with `-` meaning standard input.
 func (in *awkInterp) openRecordSource(name string) (*awkRecords, io.Closer, error) {
 	if name == "-" || name == "/dev/stdin" {
-		return newAwkRecords(in.input), nil, nil
+		return in.from(in.input), nil, nil
 	}
 	file, err := openProcessInput(ProcessViewFromContext(in.ctx), name)
 	if err != nil {
@@ -120,7 +120,7 @@ func (in *awkInterp) openRecordSource(name string) (*awkRecords, io.Closer, erro
 		return nil, nil, awkInputFailure{operandFailure(name, err)}
 	}
 	// Through the same UTF-16 decoding every text applet uses.
-	return newAwkRecords(decodeTextInput(file)), file, nil
+	return in.from(decodeTextInput(file)), file, nil
 }
 
 // runRecordsFrom is the record loop over one input.
@@ -139,19 +139,20 @@ func (in *awkInterp) runRecordsFrom(reader *awkRecords) error {
 			return nil
 		}
 		in.setRecord(record)
-		in.vars["NR"] = awkNum(in.vars["NR"].num() + 1)
-		in.vars["FNR"] = awkNum(in.vars["FNR"].num() + 1)
+		*in.own.nr = awkNum(in.own.nr.num() + 1)
+		*in.own.fnr = awkNum(in.own.fnr.num() + 1)
 
 		flow, err := in.runRules()
 		if err != nil {
 			return err
 		}
 		if in.streaming {
-			// One flush per record, so `tail -f log | awk '...'` shows a line when the
-			// line happens. busybox's awk does this and gawk does not; busybox is the
-			// reference here and is the more useful of the two. It is skipped when the
-			// output is a regular file, where nobody is watching and a write per record
-			// would be paid for nothing.
+			// One flush per record, so a program that is long over each shows a line when
+			// the line happens. busybox's awk does this and gawk does not; busybox is the
+			// reference here and is the more useful of the two. Into a pipe or a file what
+			// is printed goes out when the program is about to read, as every filter's does:
+			// `tail -f log | awk '...' | ...` still hands on a line when the line happens,
+			// and a write per record was half the time of awk over a big file.
 			if err := in.buffered.Flush(); err != nil {
 				return err
 			}

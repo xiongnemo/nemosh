@@ -102,7 +102,7 @@ func (in *awkInterp) subscript(index []awkExpr) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		return value.str(in.convfmt()), nil
+		return in.str(value), nil
 	}
 	parts := make([]string, 0, len(index))
 	for _, item := range index {
@@ -110,9 +110,9 @@ func (in *awkInterp) subscript(index []awkExpr) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		parts = append(parts, value.str(in.convfmt()))
+		parts = append(parts, in.str(value))
 	}
-	return strings.Join(parts, in.vars["SUBSEP"].str(in.convfmt())), nil
+	return strings.Join(parts, in.str(*in.variable("SUBSEP"))), nil
 }
 
 func (in *awkInterp) evalUnary(node awkUnaryExpr) (awkValue, error) {
@@ -149,7 +149,11 @@ func (in *awkInterp) evalBinary(node awkBinaryExpr) (awkValue, error) {
 	}
 	switch node.operator {
 	case "<", "<=", ">", ">=", "==", "!=":
-		return awkBool(awkCompareHolds(node.operator, compareAwkValues(left, right, in.convfmt()))), nil
+		format := ""
+		if !left.comparesAsNumber() || !right.comparesAsNumber() {
+			format = in.convfmt()
+		}
+		return awkBool(awkCompareHolds(node.operator, compareAwkValues(left, right, format))), nil
 	}
 	return in.arithmetic(node.operator, left.num(), right.num())
 }
@@ -225,7 +229,7 @@ func (in *awkInterp) evalConcat(node awkConcatExpr) (awkValue, error) {
 		if err != nil {
 			return awkValue{}, err
 		}
-		out.WriteString(value.str(in.convfmt()))
+		out.WriteString(in.str(value))
 	}
 	// The result of a concatenation is a **string**, never a strnum, which is why
 	// `(1 " " 2) < 3` compares as text.
@@ -241,7 +245,7 @@ func (in *awkInterp) evalMatch(node awkMatchExpr) (awkValue, error) {
 	if err != nil {
 		return awkValue{}, err
 	}
-	matched, err := awkMatches(left.str(in.convfmt()), pattern)
+	matched, err := awkMatches(in.str(left), pattern)
 	if err != nil {
 		return awkValue{}, err
 	}
@@ -260,7 +264,7 @@ func (in *awkInterp) patternOf(expr awkExpr) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return value.str(in.convfmt()), nil
+	return in.str(value), nil
 }
 
 func (in *awkInterp) evalIn(node awkInExpr) (awkValue, error) {

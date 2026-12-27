@@ -41,7 +41,9 @@ func (in *awkInterp) ensureFields() {
 		return
 	}
 	in.fieldsStale = false
-	in.fields = in.splitRecord(in.record)
+	// The last record's room is used again: a field is a piece of its record's text, and nothing
+	// keeps the list.
+	in.fields = awkSplitInto(in.fields[:0], in.record, in.str(*in.own.fs))
 }
 
 // ensureRecord rebuilds `$0` from the fields if one was assigned.
@@ -50,39 +52,60 @@ func (in *awkInterp) ensureRecord() {
 		return
 	}
 	in.recordStale = false
-	in.record = strings.Join(in.fields, in.vars["OFS"].str(in.convfmt()))
+	in.record = strings.Join(in.fields, in.str(*in.own.ofs))
 }
 
 // splitRecord applies the FS rules.
 func (in *awkInterp) splitRecord(text string) []string {
-	separator := in.vars["FS"].str(in.convfmt())
-	return awkSplitFields(text, separator)
+	return awkSplitFields(text, in.str(*in.own.fs))
 }
 
 // awkSplitFields is the splitting rule on its own, so that `split()` can share it.
 func awkSplitFields(text, separator string) []string {
+	return awkSplitInto(nil, text, separator)
+}
+
+// awkSplitInto is awkSplitFields after what is in fields.
+func awkSplitInto(fields []string, text, separator string) []string {
 	switch {
 	case text == "":
 		// An empty record has no fields at all, whatever FS says, so NF is 0 rather
 		// than 1. Both references agree.
-		return nil
+		return fields
 	case separator == " ":
 		// The default: runs of blanks, with leading and trailing ones discarded.
-		return strings.FieldsFunc(text, func(r rune) bool {
-			return r == ' ' || r == '\t' || r == '\n'
-		})
+		start := -1
+		for index := range len(text) {
+			if c := text[index]; c != ' ' && c != '\t' && c != '\n' {
+				if start < 0 {
+					start = index
+				}
+			} else if start >= 0 {
+				fields, start = append(fields, text[start:index]), -1
+			}
+		}
+		if start >= 0 {
+			fields = append(fields, text[start:])
+		}
+		return fields
 	case len(separator) == 1 && separator != "\\":
 		// A single character is a literal, and empty fields survive: `a,,b` is three.
-		return strings.Split(text, separator)
+		for {
+			end := strings.IndexByte(text, separator[0])
+			if end < 0 {
+				return append(fields, text)
+			}
+			fields, text = append(fields, text[:end]), text[end+1:]
+		}
 	}
 	compiled, err := compileAwkRegex(separator)
 	if err != nil {
 		// A bad FS falls back to treating it literally rather than failing the record,
 		// which is what busybox does and is the less destructive answer: a program with
 		// a malformed FS still sees its input.
-		return strings.Split(text, separator)
+		return append(fields, strings.Split(text, separator)...)
 	}
-	return compiled.split(text)
+	return append(fields, compiled.split(text)...)
 }
 
 // getField answers `$n`.

@@ -52,7 +52,7 @@ func (in *awkInterp) getlineMain(node awkGetlineExpr) (awkValue, error) {
 	if in.records == nil {
 		// A BEGIN block may call `getline` before the record loop has started, so the
 		// main reader is made on demand rather than when the loop opens.
-		in.records = newAwkRecords(in.input)
+		in.records = in.from(in.input)
 	}
 	record, ok, err := in.readRecord(in.records)
 	if err != nil {
@@ -62,8 +62,8 @@ func (in *awkInterp) getlineMain(node awkGetlineExpr) (awkValue, error) {
 		return awkNum(0), nil
 	}
 	// NR and FNR move for both forms, because a record really was consumed.
-	in.vars["NR"] = awkNum(in.vars["NR"].num() + 1)
-	in.vars["FNR"] = awkNum(in.vars["FNR"].num() + 1)
+	*in.own.nr = awkNum(in.own.nr.num() + 1)
+	*in.own.fnr = awkNum(in.own.fnr.num() + 1)
 	if err := in.deliver(node.target, record); err != nil {
 		return awkValue{}, err
 	}
@@ -76,7 +76,7 @@ func (in *awkInterp) getlineFrom(node awkGetlineExpr, isCommand bool) (awkValue,
 	if err != nil {
 		return awkValue{}, err
 	}
-	name := source.str(in.convfmt())
+	name := in.str(source)
 	stream, err := in.resolveInput(name, isCommand)
 	if err != nil {
 		// Could not open: -1, and not a failure of the program. A command that is not
@@ -97,7 +97,7 @@ func (in *awkInterp) getlineFrom(node awkGetlineExpr, isCommand bool) (awkValue,
 	// A command's records count towards NR, a file's do not. That asymmetry is POSIX's
 	// and both references have it.
 	if isCommand {
-		in.vars["NR"] = awkNum(in.vars["NR"].num() + 1)
+		*in.own.nr = awkNum(in.own.nr.num() + 1)
 	}
 	if err := in.deliver(node.target, record); err != nil {
 		return awkValue{}, err
@@ -144,10 +144,13 @@ func (in *awkInterp) openInput(name string, isCommand bool) (*awkInput, error) {
 		if err != nil {
 			return nil, err
 		}
-		return &awkInput{reader: newAwkRecords(out)}, nil
+		return &awkInput{reader: in.from(out)}, nil
 	}
 	if name == "-" || name == "/dev/stdin" {
-		return &awkInput{reader: newAwkRecords(in.input)}, nil
+		return &awkInput{reader: in.from(in.input)}, nil
+	}
+	if err := in.settle(); err != nil {
+		return nil, err
 	}
 	file, err := openProcessInput(ProcessViewFromContext(in.ctx), name)
 	if err != nil {
@@ -155,5 +158,5 @@ func (in *awkInterp) openInput(name string, isCommand bool) (*awkInput, error) {
 	}
 	// Read through the same UTF-16 decoding every text applet uses, so a file written by
 	// a Windows tool is text rather than interleaved NULs.
-	return &awkInput{reader: newAwkRecords(decodeTextInput(file)), file: file}, nil
+	return &awkInput{reader: in.from(decodeTextInput(file)), file: file}, nil
 }

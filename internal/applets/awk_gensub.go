@@ -34,7 +34,7 @@ func (in *awkInterp) builtinGensub(node awkBuiltinExpr) (awkValue, error) {
 	if err != nil {
 		return awkValue{}, err
 	}
-	text := current.str(in.convfmt())
+	text := in.str(current)
 	nth := awkToInt64(how)
 	var out strings.Builder
 	last := 0

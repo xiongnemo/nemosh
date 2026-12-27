@@ -24,7 +24,8 @@ import (
 
 type awkInterp struct {
 	program *awkProgram
-	vars    map[string]awkValue
+	vars    map[string]*awkValue
+	own     awkOwn
 	arrays  map[string]*awkArray
 	// zone is the one strftime and mktime work in, nil for Windows'; see zoneOf.
 	zone *time.Location
@@ -68,14 +69,16 @@ type awkInterp struct {
 	// million writes. Flushed when the program ends and whenever a command needs the
 	// order to be right.
 	buffered *bufio.Writer
+	// under is what buffered writes to, for a command to write to itself.
+	under io.Writer
 
 	// exiting and exitStatus carry `exit`, which leaves the record loop but still runs
 	// END -- the one control flow in awk that is not a loop or a return.
 	exiting    bool
 	exitStatus int
 
-	// streaming says to flush after every record rather than when the buffer fills.
-	// See awk_run.go's runRecordsFrom for why it is decided from the output's kind.
+	// streaming says to flush after every record, for a terminal, rather than when the buffer
+	// fills or the program is about to read. See awk_files.go's runRecordsFrom.
 	streaming bool
 
 	// random is what `rand` draws from and randSeed the seed it was last given. The seed
@@ -100,18 +103,17 @@ func newAwkInterp(ctx context.Context, program *awkProgram, input io.Reader, out
 	interp := &awkInterp{
 		ctx:     ctx,
 		program: program,
-		vars:    map[string]awkValue{},
+		vars:    map[string]*awkValue{},
 		arrays:  map[string]*awkArray{},
 		input:   input,
 		outputs: map[string]*awkOutput{},
 		inputs:  map[string]*awkInput{},
-		errors:  errors,
 	}
-	interp.buffered = bufio.NewWriter(output)
-	interp.output = interp.buffered
-	interp.streaming = !writerIsRegularFile(output)
+	interp.buffered = bufio.NewWriterSize(output, 32*1024)
+	interp.output, interp.under, interp.errors = interp.buffered, output, awkErrors{errors, interp}
+	interp.streaming = stdoutIsTerminal(output)
 	for _, special := range awkSpecialDefaults {
-		interp.vars[special.name] = awkStr(special.value)
+		*interp.variable(special.name) = awkStr(special.value)
 	}
 	// ENVIRON is the environment the program was given: the shell's exports and a command's
 	// own assignments, `FOO=bar awk ...`, each a string that is also a number when it looks
@@ -124,32 +126,15 @@ func newAwkInterp(ctx context.Context, program *awkProgram, input io.Reader, out
 		}
 	}
 	for _, name := range []string{"NR", "NF", "FNR", "RSTART", "RLENGTH"} {
-		interp.vars[name] = awkNum(0)
+		*interp.variable(name) = awkNum(0)
 	}
 	// RLENGTH is -1 before any match, which is what a program tests to find out that
 	// `match` failed.
-	interp.vars["RLENGTH"] = awkNum(-1)
+	*interp.variable("RLENGTH") = awkNum(-1)
+	interp.own = interp.ownVariables()
 	interp.randSeed = 1
 	interp.random = awkRandom(1)
 	return interp
-}
-
-// convfmt is the format a number takes when it becomes a string.
-func (in *awkInterp) convfmt() string { return in.vars["CONVFMT"].str("%.6g") }
-
-// ofmt is the format `print` uses, which is a different variable from CONVFMT even though
-// both start as `%.6g`.
-func (in *awkInterp) ofmt() string { return in.vars["OFMT"].str("%.6g") }
-
-// text renders a value for output through OFMT rather than CONVFMT.
-//
-// The two differ only for `print`, and only for a number that is not integral: awk uses
-// OFMT there and CONVFMT everywhere else a number becomes a string.
-func (in *awkInterp) text(value awkValue) string {
-	if value.kind == awkNumber {
-		return formatAwkNumber(value.number, in.ofmt())
-	}
-	return value.str(in.convfmt())
 }
 
 // errorf is how the interpreter refuses at run time.

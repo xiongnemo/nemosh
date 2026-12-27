@@ -103,10 +103,10 @@ func (in *awkInterp) awkCommand(command string) (Applet, []string, error) {
 func (in *awkInterp) runOutputPipe(stream *awkOutput) error {
 	// Flushed first so the command's output lands after whatever the program has already
 	// printed, rather than ahead of it in the buffer.
-	if err := in.buffered.Flush(); err != nil {
+	if err := in.settle(); err != nil {
 		return err
 	}
-	return stream.command.Run(in.ctx, stream.args, bytes.NewReader(stream.buffer.Bytes()), in.output, in.errors)
+	return stream.command.Run(in.ctx, stream.args, bytes.NewReader(stream.buffer.Bytes()), in.under, in.errors)
 }
 
 // runCommandOutput runs a command with no input and answers what it wrote, which is what
@@ -114,6 +114,9 @@ func (in *awkInterp) runOutputPipe(stream *awkOutput) error {
 func (in *awkInterp) runCommandOutput(command string) (*bytes.Buffer, error) {
 	applet, args, err := in.awkCommand(command)
 	if err != nil {
+		return nil, err
+	}
+	if err := in.settle(); err != nil {
 		return nil, err
 	}
 	var out bytes.Buffer
@@ -142,13 +145,12 @@ func (in *awkInterp) builtinSystem(node awkBuiltinExpr) (awkValue, error) {
 	}
 	// Everything buffered goes out first: a program that prints and then calls `system`
 	// expects the two outputs in the order it wrote them.
-	if err := in.buffered.Flush(); err != nil {
+	if err := in.settle(); err != nil {
 		return awkValue{}, err
 	}
-	runErr := applet.Run(in.ctx, args, bytes.NewReader(nil), in.output, in.errors)
-	if err := in.buffered.Flush(); err != nil {
-		return awkValue{}, err
-	}
+	// The command writes to what awk writes to rather than through awk's buffer, so what it says
+	// is seen as it says it, and it finds a terminal there where there is one.
+	runErr := applet.Run(in.ctx, args, bytes.NewReader(nil), in.under, in.errors)
 	return awkNum(float64(awkCommandStatus(runErr))), nil
 }
 
