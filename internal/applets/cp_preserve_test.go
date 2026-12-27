@@ -11,8 +11,8 @@ import (
 // cp takes GNU's --preserve[=LIST] and --no-preserve=LIST, which busybox's has not: mode,
 // ownership, timestamps and links each, or all, read in order with -p and -a, so `cp -a
 // --no-preserve=timestamps` keeps everything but the times. links keeps a file with two names
-// one file with two names in the copy, as -a does too, as GNU's -a is --preserve=all. It was
-// `unknown option -- preserve=all`.
+// one file with two names in the copy, as -a does too, as GNU's -a is --preserve=all, and as -r
+// does here, where GNU's and busybox's make two files. It was `unknown option -- preserve=all`.
 func TestCp_preservesWhatItIsAsked(t *testing.T) {
 	dir := writeSmallFixture(t, map[string]string{"src": "s\n", "tree/a": "linked\n", "tree/c": "c\n"})
 	old := time.Date(2001, 2, 3, 4, 5, 6, 0, time.UTC)
@@ -67,8 +67,12 @@ func TestCp_preservesWhatItIsAsked(t *testing.T) {
 	}{
 		{[]string{"-R", "--preserve=links", "tree", "l1"}, true},
 		{[]string{"-a", "tree", "l2"}, true},
-		{[]string{"-R", "tree", "l3"}, false},
+		{[]string{"-R", "tree", "l3"}, true},
 		{[]string{"-a", "--no-preserve=links", "tree", "l4"}, false},
+		{[]string{"-r", "tree", "l5"}, true},
+		{[]string{"-r", "--no-preserve=links", "tree", "l6"}, false},
+		{[]string{"--no-preserve=all", "-r", "tree", "l7"}, false},
+		{[]string{"-r", "--no-preserve=mode", "tree", "l8"}, true},
 	} {
 		if _, stderr, err := runSmall(t, dir, "", "cp", test.args...); err != nil {
 			t.Errorf("cp %q: %v (%s)", test.args, err, stderr)

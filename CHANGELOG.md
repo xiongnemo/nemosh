@@ -12,6 +12,13 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`cp -r` keeps hard links.** A file with two names in the tree is one file with two names in the
+  copy, where it became two files, as GNU's and busybox's `-r` have it; `--no-preserve=links` still
+  does that, and a disk that has no hard links gets two files. Symbolic links are followed as before.
+  And `cp -a` no longer links a name to a copy that is gone: `cp -a d1/x d2/x d1/y out`, `d1/x` and
+  `d1/y` one file, left `out/y` holding `d2/x`, and `cp -ai` answered no for the first name linked
+  the second to the old file.
+
 - `exec -c` in bash mode empties the environment for an applet too, `exec -c env`, where only a program's was.
 - **`wget` goes through SOCKS 5 and https proxies**, `https_proxy=socks5://127.0.0.1:1080`; both were refused.
 - **`cpio` reads what Debian's `cpio -o` writes**, the old binary format, and `odc`, which `-H odc` writes too.

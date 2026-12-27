@@ -13,7 +13,10 @@ import (
 // cpFlags are the FILEUTILS flags busybox's cp hands copy_file (include/libbb.h:535-562).
 type cpFlags struct {
 	// keep is what -p, -a and --preserve keep; see cp_preserve.go.
-	keep                                 cpKeep
+	keep cpKeep
+	// linksIfCan is -r's: a file with two names is one file with two names in the copy, on a disk
+	// that has hard links. --no-preserve=links turns it off.
+	linksIfCan                           bool
 	recurse, dereference, derefTop       bool
 	interactive, noClobber               bool
 	hardLink, softLink, noTargetDir      bool
@@ -43,9 +46,9 @@ type cpRun struct {
 	// followed back to one of them is noticed; the whole was copied again at each turn.
 	within []os.FileInfo
 	failed bool
-	// linked is each file with more than one name copied so far and where its copy is, which
-	// --preserve=links links the next of its names to.
-	linked map[fileID]string
+	// linked is each file with more than one name copied so far and its copy, which the next of
+	// its names is linked to.
+	linked map[fileID]madeCopy
 	// backedUp is what the last file replaced was renamed to, for -v.
 	backedUp string
 }
@@ -117,7 +120,7 @@ func (r *cpRun) copy(source, dest pathOperand, top bool) bool {
 	if !deref && sourceInfo.Mode()&os.ModeSymlink != 0 || r.flags.recurse && !sourceInfo.Mode().IsRegular() {
 		return r.copyLink(source, dest, sourceInfo, destExists)
 	}
-	if r.flags.keep.links {
+	if r.flags.keep.links || r.flags.linksIfCan {
 		return r.copyKeepingLinks(source, dest, sourceInfo)
 	}
 	return r.copyRegular(source, dest, sourceInfo)
@@ -186,6 +189,11 @@ func (r *cpRun) copyRegular(source, dest pathOperand, info os.FileInfo) bool {
 		return r.fail(cannotOpen(source.operand, err))
 	}
 	defer reader.Close()
+	return r.copyOpened(source, dest, info, reader)
+}
+
+// copyOpened is copyRegular's own reading and writing, of a source that is open.
+func (r *cpRun) copyOpened(source, dest pathOperand, info os.FileInfo, reader io.Reader) bool {
 	mode := info.Mode().Perm()
 	if !info.Mode().IsRegular() {
 		mode = 0o666

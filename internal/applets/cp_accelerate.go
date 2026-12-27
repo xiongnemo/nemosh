@@ -33,10 +33,7 @@ var removeCopyLeftover = os.Remove
 // the pieces it has under way, which on a link at 1 MB/s was 24 s. copyRegular's file grows
 // as it is written, as busybox's does, and stops at the next megabyte.
 func (r *cpRun) copyAccelerated(source, dest pathOperand, info os.FileInfo) (bool, bool) {
-	if source.device || dest.device || !info.Mode().IsRegular() || info.Size() < cpAccelerateAt && !r.flags.move {
-		return false, false
-	}
-	if !r.flags.move && (pathIsRemote(source.host) || pathIsRemote(dest.host)) {
+	if !r.accelerates(source, dest, info) {
 		return false, false
 	}
 	err := copyAccelerated(r.context(), source.host, dest.host, r.flags.move)
@@ -73,6 +70,14 @@ func (r *cpRun) copyAccelerated(source, dest pathOperand, info os.FileInfo) (boo
 	}
 	r.finish(source, dest, info)
 	return true, true
+}
+
+// accelerates is whether CopyFile2 is asked to copy the file.
+func (r *cpRun) accelerates(source, dest pathOperand, info os.FileInfo) bool {
+	if source.device || dest.device || !info.Mode().IsRegular() {
+		return false
+	}
+	return r.flags.move || info.Size() >= cpAccelerateAt && !pathIsRemote(source.host) && !pathIsRemote(dest.host)
 }
 
 // isNothingThere is a removal that found no file. Go counts a network path that cannot be found

@@ -239,6 +239,11 @@ func fileIdentity(path string, info os.FileInfo) (fileID, int, bool) {
 		return fileID{}, 0, false
 	}
 	defer windows.CloseHandle(handle)
+	return handleIdentity(handle)
+}
+
+// handleIdentity is fileIdentity of a file that is open.
+func handleIdentity(handle windows.Handle) (fileID, int, bool) {
 	var data windows.ByHandleFileInformation
 	if err := windows.GetFileInformationByHandle(handle, &data); err != nil {
 		return fileID{}, 0, false

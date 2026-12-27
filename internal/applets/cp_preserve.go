@@ -3,8 +3,11 @@ package applets
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"strings"
+
+	"golang.org/x/sys/windows"
 )
 
 // GNU cp's --preserve[=LIST] and --no-preserve=LIST, which busybox's has not got. LIST is mode,
@@ -92,33 +95,96 @@ func cpKeepFrom(order []byte) cpKeep {
 	return keep
 }
 
-// copyKeepingLinks is copyRegular under --preserve=links: a file with more than one name, met
-// again under another, is linked to its first copy rather than copied twice, as GNU's
-// remember_copied has it.
+// madeCopy is where a file with more than one name was copied to, and which file that made.
+type madeCopy struct {
+	host string
+	id   fileID
+}
+
+// makeHardLink makes a hard link; a test has it refuse, as a disk that has none does.
+var makeHardLink = os.Link
+
+// copyKeepingLinks is copyRegular for a file with more than one name: met again under another, it
+// is linked to its first copy rather than copied twice, as GNU's remember_copied has it under
+// --preserve=links. -r does so here without being asked, where neither GNU's nor busybox's does,
+// and so copies the file again where no link can be made: a stick formatted exFAT has none, and a
+// file on NTFS has 1024 names at most.
+//
+// A first copy that a later SOURCE of the same name has replaced is no copy of this file any more.
+// `cp -a d1/x d2/x d1/y out`, d1/x and d1/y one file, left out/y holding d2/x and answered 0.
+//
+// How many names a file has is asked of the handle it is read through, where it is read here:
+// opening each file once more to ask made -r of 3,000 small files a seventh slower.
 func (r *cpRun) copyKeepingLinks(source, dest pathOperand, info os.FileInfo) bool {
-	id, links, ok := fileIdentity(source.host, info)
+	copyFile := func() bool { return r.copyRegular(source, dest, info) }
+	var id fileID
+	var links int
+	var ok bool
+	switch {
+	case source.device:
+	case r.accelerates(source, dest, info):
+		id, links, ok = fileIdentity(source.host, info)
+	default:
+		file, err := os.Open(source.host)
+		if err != nil {
+			return r.fail(cannotOpen(source.operand, err))
+		}
+		defer file.Close()
+		copyFile = func() bool { return r.copyOpened(source, dest, info, file) }
+		id, links, ok = handleIdentity(windows.Handle(file.Fd()))
+	}
 	if !ok || links < 2 {
-		return r.copyRegular(source, dest, info)
+		return copyFile()
 	}
 	first, seen := r.linked[id]
-	if !seen {
-		made := r.copyRegular(source, dest, info)
-		if made {
-			if r.linked == nil {
-				r.linked = map[fileID]string{}
-			}
-			r.linked[id] = dest.host
-		}
-		return made
+	if !seen || !first.stillThere() {
+		return r.copyFirstName(dest, id, copyFile)
 	}
-	if err := os.Link(first, dest.host); err != nil {
+	err := makeHardLink(first.host, dest.host)
+	if errors.Is(err, fs.ErrExist) {
 		if answer := r.askAndUnlink(dest, err); answer != unlinked {
 			return answer == unlinkDeclined
 		}
-		if err := os.Link(first, dest.host); err != nil {
-			return r.fail(fmt.Errorf("cannot create hard link '%s': %s", dest.operand, causeText(err)))
-		}
+		err = makeHardLink(first.host, dest.host)
 	}
-	r.report(source, dest)
+	switch {
+	case err == nil:
+		r.report(source, dest)
+		return true
+	case r.flags.keep.links:
+		return r.fail(fmt.Errorf("cannot create hard link '%s': %s", dest.operand, causeText(err)))
+	}
+	return copyFile()
+}
+
+// copyFirstName copies the file id and remembers the copy, for the next of its names. A destination
+// that is the file it was before is one -i was answered no for, and no copy.
+func (r *cpRun) copyFirstName(dest pathOperand, id fileID, copyFile func() bool) bool {
+	before, _ := identityOf(dest.host)
+	if !copyFile() {
+		return false
+	}
+	if made, ok := identityOf(dest.host); ok && made != before {
+		if r.linked == nil {
+			r.linked = map[fileID]madeCopy{}
+		}
+		r.linked[id] = madeCopy{host: dest.host, id: made}
+	}
 	return true
+}
+
+// stillThere is whether the copy is the file it was when it was made.
+func (m madeCopy) stillThere() bool {
+	id, ok := identityOf(m.host)
+	return ok && id == m.id
+}
+
+// identityOf is which file host names, a link there being itself.
+func identityOf(host string) (fileID, bool) {
+	info, err := os.Lstat(host)
+	if err != nil {
+		return fileID{}, false
+	}
+	id, _, ok := fileIdentity(host, info)
+	return id, ok
 }

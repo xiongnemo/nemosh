@@ -1684,8 +1684,11 @@ All five are implemented, measured against GNU. What is still absent:
 - **Nothing of `grep`.** `--include` and `--exclude` landed on 2026-11-16, with `--exclude-dir`,
   `-a` and `-I`; `-A -B -C -e -f -L` on 2026-08-22; `-z` and GNU's long names on 2026-12-27, and
   `-P`'s look-around.
-- **`cp -r` follows links** rather than copying them, which needs no privilege; `cp -a`, `-d`
-  and `-P` copy them.
+- **`cp -r` follows symbolic links** rather than copying them, which needs no privilege; `cp -a`,
+  `-d` and `-P` copy them. Hard links need none and are kept: a file with two names in the tree is
+  one file with two names in the copy, where GNU's and busybox-w32's `-r` make two files.
+  `--no-preserve=links` has it their way, and a disk without hard links, exFAT, gets two files.
+
 An option that is not here is refused by name, so a script asking for it fails rather than
 quietly getting something else.
 

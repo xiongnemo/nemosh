@@ -29,7 +29,9 @@ import (
 //
 // -r and -R follow symbolic links, which is this shell's simplification for Windows, where
 // making one needs a privilege an ordinary session may not have; busybox's copy the link. -d,
-// -P and -a keep links as links, as they do there.
+// -P and -a keep links as links, as they do there. A hard link needs none, so -r keeps those: a
+// file with two names in the tree is one file with two names in the copy, where busybox's and
+// GNU's make two files. --no-preserve=links has it their way.
 func newCpApplet() Applet {
 	return simpleApplet{name: "cp", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		flags, operands, err := cpArguments(ctx, args)
@@ -258,6 +260,7 @@ func cpArguments(ctx context.Context, args []string) (cpFlags, []string, error) 
 	archive := options.has('a')
 	flags.keep = cpKeepFrom(options.order)
 	flags.recurse = archive || options.has('R') || options.has('r')
+	flags.linksIfCan = flags.recurse && !options.has(0x14) && !options.has(0x15)
 	flags.dereference = !(archive || options.has('d') || options.has('P')) || options.has('L')
 	flags.derefTop = options.has('H')
 	flags.interactive = options.last("in") == 'i'
