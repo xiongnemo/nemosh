@@ -3,6 +3,9 @@ package applets
 import (
 	"fmt"
 	"path/filepath"
+	"runtime"
+	"sync"
+	"sync/atomic"
 	"syscall"
 )
 
@@ -25,10 +28,10 @@ func recordLsFacts(items []lsEntry, options lsOptions) {
 	if !lsNeedsFacts(options) {
 		return
 	}
-	for index := range items {
+	askInParts(len(items), func(index int) {
 		item := &items[index]
 		if item.recorded || item.device {
-			continue
+			return
 		}
 		// What the listing, or the operand's stat, already said of a file not followed is not
 		// asked again: GetFileAttributesEx of every entry was a third of the time over System32.
@@ -41,8 +44,37 @@ func recordLsFacts(items []lsEntry, options lsOptions) {
 			record, err = hostStatRecord(item.path, item.followed, options.umask)
 		}
 		item.record, item.recorded = record, err == nil
-	}
+	})
 }
+
+// askInParts does ask for each of count things, a few at a time where there are many: what a file
+// is asked is a wait on the disk's driver and whatever watches it, a virus scanner say, which take
+// several at once.
+func askInParts(count int, ask func(index int)) {
+	askers := min(count/lsAskedEach, lsAskers, runtime.GOMAXPROCS(0))
+	if askers < 2 {
+		for index := range count {
+			ask(index)
+		}
+		return
+	}
+	var next atomic.Int64
+	var group sync.WaitGroup
+	for range askers {
+		group.Go(func() {
+			for index := int(next.Add(1)) - 1; index < count; index = int(next.Add(1)) - 1 {
+				ask(index)
+			}
+		})
+	}
+	group.Wait()
+}
+
+const (
+	// lsAskers is how many ask at once at most, and lsAskedEach how many files make one worth having.
+	lsAskers    = 8
+	lsAskedEach = 2
+)
 
 // longFacts are the mode, size and link target -l prints, from the entry's stat where it has
 // one, which has asked all of them: the first bytes of a file for its execute bits, its handle

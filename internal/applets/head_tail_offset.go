@@ -74,20 +74,22 @@ func headTailCount(digits string) (int64, error) {
 // line zero to skip to. Each line keeps the ending it came with, as copyTail keeps it, so a
 // last line with none is written with none; one was added, and a CRLF became an LF.
 func copyLinesFromStart(stdout io.Writer, input io.Reader, count int64) error {
-	scanner := bufio.NewScanner(input)
-	scanner.Buffer(make([]byte, 0, 64*1024), maxTextLine)
-	scanner.Split(scanLineWithEnding)
-	seen := int64(0)
-	for scanner.Scan() {
-		seen++
-		if seen < count {
-			continue
-		}
-		if _, err := io.WriteString(stdout, scanner.Text()); err != nil {
+	// The lines before it are counted off a buffer at a time, and what follows is copied as it is
+	// read: it was a write a line, three times as long as busybox's over 20 MB.
+	reader := bufio.NewReaderSize(input, 64*1024)
+	for seen := int64(1); seen < count; {
+		switch _, err := reader.ReadSlice('\n'); err {
+		case nil:
+			seen++
+		case bufio.ErrBufferFull:
+		case io.EOF:
+			return nil
+		default:
 			return err
 		}
 	}
-	return scanner.Err()
+	_, err := reader.WriteTo(stdout)
+	return err
 }
 
 // copyBytesFromStart is `tail -c +N`: from byte N onward, counting from 1.

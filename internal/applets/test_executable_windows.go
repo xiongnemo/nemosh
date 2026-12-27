@@ -2,7 +2,6 @@ package applets
 
 import (
 	"errors"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -46,42 +45,63 @@ const recallOnDataAccess = 0x00400000
 // executableFormat is has_exec_format's read: a DLL passed over by its name, as busybox passes
 // over the thousands a system holds, and the rest judged by their first 1024 bytes.
 func executableFormat(native string, info os.FileInfo) bool {
-	if strings.EqualFold(filepath.Ext(native), ".dll") {
+	if !judgedByHead(native, info) {
 		return false
 	}
-	if data, ok := info.Sys().(*syscall.Win32FileAttributeData); ok && data.FileAttributes&recallOnDataAccess != 0 {
-		return false
+	handle, err := openHead(native, 0)
+	if err != nil {
+		file, err := os.Open(native)
+		if err != nil {
+			return false
+		}
+		defer file.Close()
+		return executableHandle(windows.Handle(file.Fd()))
 	}
-	head, err := readFileHead(native)
-	return err == nil && executableHeader(head)
+	defer windows.CloseHandle(handle)
+	return executableHandle(handle)
 }
 
-// readFileHead is how executableFormat reads, which a test counts through.
-var readFileHead = readHead
+// judgedByHead says whether a file with no program's suffix is read to be judged at all.
+func judgedByHead(native string, info os.FileInfo) bool {
+	data, ok := info.Sys().(*syscall.Win32FileAttributeData)
+	return !strings.EqualFold(filepath.Ext(native), ".dll") && !(ok && data.FileAttributes&recallOnDataAccess != 0)
+}
 
-// readHead is a file's first 1024 bytes, read through a handle that holds its access time, as
-// busybox's does with SetFileTime and -1, so that asking what a file is does not make it look
-// read. When that handle cannot be had the file is read as any is.
-func readHead(native string) ([]byte, error) {
-	var file *os.File
+// openHead opens a file to have its first bytes read, and for what else more asks, with its access
+// time held, as busybox's does with SetFileTime and -1, so that asking what a file is does not make
+// it look read. When it cannot be had the file is read as any is.
+func openHead(native string, more uint32) (windows.Handle, error) {
 	name, err := windows.UTF16PtrFromString(native)
 	if err != nil {
-		return nil, err
+		return windows.InvalidHandle, err
 	}
-	handle, err := windows.CreateFile(name, windows.GENERIC_READ|windows.FILE_WRITE_ATTRIBUTES,
+	handle, err := windows.CreateFile(name, windows.GENERIC_READ|windows.FILE_WRITE_ATTRIBUTES|more,
 		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, nil, windows.OPEN_EXISTING, 0, 0)
 	if err == nil {
 		hold := windows.Filetime{LowDateTime: 0xffffffff, HighDateTime: 0xffffffff}
 		windows.SetFileTime(handle, nil, &hold, nil)
-		file = os.NewFile(uintptr(handle), native)
-	} else if file, err = os.Open(native); err != nil {
-		return nil, err
 	}
-	defer file.Close()
+	return handle, err
+}
+
+func executableHandle(handle windows.Handle) bool {
+	head, err := readFileHead(handle)
+	return err == nil && executableHeader(head)
+}
+
+// readFileHead is how a file is read to be judged, which a test counts through.
+var readFileHead = readHead
+
+// readHead is the first 1024 bytes of an open file, or as many as it has.
+func readHead(handle windows.Handle) ([]byte, error) {
 	head := make([]byte, 1024)
-	n, err := io.ReadFull(file, head)
-	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
-		return nil, err
+	for held := 0; ; {
+		var n uint32
+		err := windows.ReadFile(handle, head[held:], &n, nil)
+		if held += int(n); n == 0 || held == len(head) || errors.Is(err, windows.ERROR_HANDLE_EOF) {
+			return head[:held], nil
+		} else if err != nil {
+			return nil, err
+		}
 	}
-	return head[:n], nil
 }

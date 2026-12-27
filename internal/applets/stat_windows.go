@@ -47,6 +47,7 @@ func hostStatRecordListed(native string, umask uint32, listed os.FileInfo) (stat
 // had again when no handle tells them, or nil when info's are fresh already.
 func statRecordOf(native string, info os.FileInfo, fresh func() (os.FileInfo, bool), umask uint32) statRecord {
 	record := statRecord{size: info.Size(), blockSize: 4096, links: 1}
+	opened := windows.InvalidHandle
 	setTimesOf(&record, info)
 	target, link := linkTarget(native, info)
 	switch {
@@ -55,11 +56,23 @@ func statRecordOf(native string, info os.FileInfo, fresh func() (os.FileInfo, bo
 	case info.IsDir():
 		record.mode, record.links = statDirectory|currentPermissions(native, info, umask), 2
 	default:
-		record.mode = statRegular | currentPermissions(native, info, umask)
+		// The handle a file is judged a program through is asked the rest as well: opening it is
+		// most of what a stat costs, and it was opened again.
+		record.mode = statRegular | permissionsOf(native, info, umask, func(native string, info os.FileInfo) bool {
+			if !info.Mode().IsRegular() || executableSuffix(native) || !judgedByHead(native, info) {
+				return isExecutableFile(native, info)
+			}
+			var err error
+			if opened, err = openHead(native, windows.READ_CONTROL); err != nil {
+				opened = windows.InvalidHandle
+				return executableFormat(native, info)
+			}
+			return executableHandle(opened)
+		})
 	}
 	// A link to a directory is counted as one, as busybox's count_subdirs counts whatever carries
 	// the directory attribute: scoop's `current`, a junction, has its version's links.
-	known := statHandleFacts(native, link, &record)
+	known := statHandleFacts(native, link, opened, &record)
 	if known && hasDirectoryAttribute(info) {
 		record.links = subdirectoryLinks(native)
 	}
@@ -92,21 +105,25 @@ func setTimesOf(record *statRecord, info os.FileInfo) {
 // statHandleFacts is what busybox-w32's lstat asks of the file opened (win32/mingw.c:793-822):
 // the volume's serial number for the device, the file's index on it for the inode, its count
 // of links, and its owner. One it cannot open is owned by 0, and gives others nothing.
-func statHandleFacts(native string, link bool, record *statRecord) bool {
-	flags := uint32(windows.FILE_FLAG_BACKUP_SEMANTICS)
-	if link {
-		flags |= windows.FILE_FLAG_OPEN_REPARSE_POINT
-	}
-	name, err := windows.UTF16PtrFromString(native)
-	if err != nil {
-		return false
-	}
-	handle, err := windows.CreateFile(name, windows.READ_CONTROL,
-		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE,
-		nil, windows.OPEN_EXISTING, flags, 0)
-	if err != nil {
-		record.mode &^= 0o007
-		return false
+//
+// handle is one it is open through already, or InvalidHandle, and is closed.
+func statHandleFacts(native string, link bool, handle windows.Handle, record *statRecord) bool {
+	if handle == windows.InvalidHandle {
+		flags := uint32(windows.FILE_FLAG_BACKUP_SEMANTICS)
+		if link {
+			flags |= windows.FILE_FLAG_OPEN_REPARSE_POINT
+		}
+		name, err := windows.UTF16PtrFromString(native)
+		if err != nil {
+			return false
+		}
+		handle, err = windows.CreateFile(name, windows.READ_CONTROL,
+			windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE,
+			nil, windows.OPEN_EXISTING, flags, 0)
+		if err != nil {
+			record.mode &^= 0o007
+			return false
+		}
 	}
 	defer windows.CloseHandle(handle)
 	var data windows.ByHandleFileInformation

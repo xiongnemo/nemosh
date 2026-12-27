@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"golang.org/x/sys/windows"
 )
 
 // A junction's links are counted as a directory's are, its target's subdirectories and two, as
@@ -59,7 +61,7 @@ func TestLs_longListingAsksEachFileOnce(t *testing.T) {
 	heads, owners := 0, 0
 	savedHead, savedOwner := readFileHead, ownerNameOf
 	defer func() { readFileHead, ownerNameOf = savedHead, savedOwner }()
-	readFileHead = func(native string) ([]byte, error) { heads++; return readHead(native) }
+	readFileHead = func(handle windows.Handle) ([]byte, error) { heads++; return readHead(handle) }
 	ownerNameOf = func(path string) string { owners++; return fileOwnerName(path) }
 
 	// When
