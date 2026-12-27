@@ -49,7 +49,7 @@ func (r Runtime) command(ctx context.Context, args []string) int {
 // reported by name, and anything else by the pathname the shell would launch.
 // The pathname half was missing, so `command -v git` said nothing and exited 1
 // while plain `git` ran -- the two disagreeing about what the shell can do.
-func (r Runtime) commandV(args []string) int {
+func (r *Runtime) commandV(args []string) int {
 	if len(args) == 0 {
 		return 0
 	}
@@ -84,7 +84,7 @@ func (r Runtime) commandV(args []string) int {
 	return 0
 }
 
-func (r Runtime) isKnownCommand(name string) bool {
+func (r *Runtime) isKnownCommand(name string) bool {
 	if isRuntimeBuiltin(name) {
 		return true
 	}

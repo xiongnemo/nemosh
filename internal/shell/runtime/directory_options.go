@@ -15,7 +15,7 @@ import (
 
 // directoryOptions reads the leading -L, -P and `--`, and answers whether the path is to be
 // physical and what is left.
-func (r Runtime) directoryOptions(as string, args []string) (bool, []string, bool) {
+func (r *Runtime) directoryOptions(as string, args []string) (bool, []string, bool) {
 	physical := r.options.physical
 	for len(args) > 0 {
 		arg := args[0]
@@ -43,7 +43,7 @@ func (r Runtime) directoryOptions(as string, args []string) (bool, []string, boo
 
 // physicalPath is a directory with every link in it followed, spelled as the shell spells a
 // path. One it cannot follow is left as it was.
-func (r Runtime) physicalPath(resolved pathmodel.ResolvedPath) pathmodel.ResolvedPath {
+func (r *Runtime) physicalPath(resolved pathmodel.ResolvedPath) pathmodel.ResolvedPath {
 	followed, err := applets.FollowLinks(resolved.Native)
 	if err != nil {
 		return resolved
@@ -56,7 +56,7 @@ func (r Runtime) physicalPath(resolved pathmodel.ResolvedPath) pathmodel.Resolve
 }
 
 // pwdBuiltin is `pwd [-L|-P]`.
-func (r Runtime) pwdBuiltin(args []string) int {
+func (r *Runtime) pwdBuiltin(args []string) int {
 	// An operand is ignored, as both references ignore it.
 	physical, _, ok := r.directoryOptions("pwd", args)
 	if !ok {
@@ -78,7 +78,7 @@ func (r Runtime) pwdBuiltin(args []string) int {
 // An empty directory is the current one, as busybox's cdcmd has it (`if (!*dest) dest = "."`):
 // `cd ""`, and an empty HOME or OLDPWD, which bash takes the same way. pushd is bash's own, and
 // refuses an empty operand as a null directory, as bash does.
-func (r Runtime) cdTarget(as string, args []string) (string, bool, bool) {
+func (r *Runtime) cdTarget(as string, args []string) (string, bool, bool) {
 	if len(args) == 0 {
 		home, set := r.vars["HOME"]
 		if !set {

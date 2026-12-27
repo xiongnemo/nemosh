@@ -51,7 +51,7 @@ type mapfileOptions struct {
 // mapfileQuantum is -c's where it is not given.
 const mapfileQuantum = 5000
 
-func (r Runtime) mapfile(ctx context.Context, name string, args []string) lineResult {
+func (r *Runtime) mapfile(ctx context.Context, name string, args []string) lineResult {
 	options, err := parseMapfileOptions(args)
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%s%s: %v\n", r.diagnosticPrefix(), name, err)
@@ -63,7 +63,7 @@ func (r Runtime) mapfile(ctx context.Context, name string, args []string) lineRe
 	return lineResult{status: r.mapfileWhole(ctx, name, options)}
 }
 
-func (r Runtime) mapfileWhole(ctx context.Context, name string, options mapfileOptions) int {
+func (r *Runtime) mapfileWhole(ctx context.Context, name string, options mapfileOptions) int {
 	if r.isReadonly(options.name) {
 		fmt.Fprintf(r.streams.Stderr, "%s%s: %s: is read only\n", r.diagnosticPrefix(), name, options.name)
 		return 1

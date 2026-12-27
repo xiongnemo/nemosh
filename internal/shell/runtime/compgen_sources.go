@@ -13,7 +13,7 @@ import (
 // rest of it, with that directory in front, as readline completes a filename. Hidden ones too,
 // as readline's match-hidden-files is on unless it is turned off. The word is a path as written,
 // with no quoting to remove.
-func (r Runtime) compgenPaths(word string, dirsOnly bool) []string {
+func (r *Runtime) compgenPaths(word string, dirsOnly bool) []string {
 	directory, base := "", word
 	if slash := strings.LastIndexByte(word, '/'); slash >= 0 {
 		directory, base = word[:slash+1], word[slash+1:]
@@ -48,7 +48,7 @@ func (r Runtime) compgenPaths(word string, dirsOnly bool) []string {
 
 // pathCommandNames are the commands on PATH that begin with word: the files with an executable
 // suffix, named without it, as they are run.
-func (r Runtime) pathCommandNames(word string) []string {
+func (r *Runtime) pathCommandNames(word string) []string {
 	var names []string
 	for _, directory := range filepath.SplitList(r.vars["PATH"]) {
 		if directory == "" {
@@ -78,7 +78,7 @@ func (r Runtime) pathCommandNames(word string) []string {
 }
 
 // compgenGlob is -G: the pathnames the pattern matches, none when it matches none.
-func (r Runtime) compgenGlob(ctx context.Context, pattern string, savedStatus int) []string {
+func (r *Runtime) compgenGlob(ctx context.Context, pattern string, savedStatus int) []string {
 	parsed, ok := compgenWord(pattern)
 	if !ok {
 		return nil
@@ -93,7 +93,7 @@ func (r Runtime) compgenGlob(ctx context.Context, pattern string, savedStatus in
 // compgenWords is -W: the list split at IFS's characters, as bash's split_at_delims splits it,
 // outside quotes and substitutions and not where a backslash escapes one, and then each piece
 // expanded as a word is, apart from pathname expansion. An expansion that fails fails compgen.
-func (r Runtime) compgenWords(ctx context.Context, list string, savedStatus int) ([]string, bool) {
+func (r *Runtime) compgenWords(ctx context.Context, list string, savedStatus int) ([]string, bool) {
 	ifs, set := r.vars["IFS"]
 	if !set {
 		ifs = " \t\n"
@@ -116,13 +116,13 @@ func (r Runtime) compgenWords(ctx context.Context, list string, savedStatus int)
 
 // discardLine makes a shell error in compgen's words or function what bash makes of it there:
 // compgen fails, and the rest of the line with it, and the script goes on.
-func (r Runtime) discardLine() {
+func (r *Runtime) discardLine() {
 	r.expansion.shellError, r.expansion.discard = true, true
 }
 
 // compgenFilter is -X: each completion the pattern matches removed, or with a leading ! each
 // one it does not match; an & in it is the word, and \& an &.
-func (r Runtime) compgenFilter(matches []string, pattern, word string) []string {
+func (r *Runtime) compgenFilter(matches []string, pattern, word string) []string {
 	negated := strings.HasPrefix(pattern, "!")
 	pattern = strings.TrimPrefix(pattern, "!")
 	var expanded strings.Builder

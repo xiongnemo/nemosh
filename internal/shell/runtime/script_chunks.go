@@ -41,7 +41,7 @@ type readText struct {
 // as savedStatus: a script's as the top level runs it, and eval's text or a sourced file's,
 // topLevel false, as executeRead does. It answers as they do, 0 when nothing ran, and the syntax
 // error that ended it, if any.
-func (r Runtime) runChunks(ctx context.Context, source string, first, savedStatus int, topLevel bool) (int, flowControl, error) {
+func (r *Runtime) runChunks(ctx context.Context, source string, first, savedStatus int, topLevel bool) (int, flowControl, error) {
 	lines := splitLines(source)
 	status, ran, whole, parsed := savedStatus, false, true, 0
 	for start := 0; start < len(lines); {

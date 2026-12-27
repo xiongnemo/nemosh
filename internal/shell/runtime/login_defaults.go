@@ -28,7 +28,7 @@ package runtime
 // shell can do anything with an empty home, and a Windows environment that
 // carries `HOME=` is far more likely to have inherited an accident than to be
 // asking for one.
-func (r Runtime) applyLoginDefaults() {
+func (r *Runtime) applyLoginDefaults() {
 	for name, value := range loginDefaults(*r.paths) {
 		if value == "" || r.vars[name] != "" {
 			continue

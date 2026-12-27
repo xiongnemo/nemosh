@@ -20,7 +20,7 @@ import (
 //
 // The lock is one byte far past any data, on Windows; see flock_windows.go for why that is
 // not busybox-w32's. It was not here: Windows has no program of the name.
-func (r Runtime) flockBuiltin(ctx context.Context, args []string) int {
+func (r *Runtime) flockBuiltin(ctx context.Context, args []string) int {
 	request, operands, err := parseFlockArgs(args)
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%sflock: %v\n", r.diagnosticPrefix(), err)
@@ -29,7 +29,7 @@ func (r Runtime) flockBuiltin(ctx context.Context, args []string) int {
 	if len(operands) == 1 {
 		return r.flockDescriptor(ctx, request, operands[0])
 	}
-	file, err := openLockFile(r, operands[0])
+	file, err := openLockFile(*r, operands[0])
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%sflock: cannot open '%s': %s\n", r.diagnosticPrefix(), operands[0], applets.CauseText(err))
 		return 1
@@ -95,7 +95,7 @@ func parseFlockArgs(args []string) (flockRequest, []string, error) {
 }
 
 // flockDescriptor is the FD form: the file a descriptor the shell holds was opened on.
-func (r Runtime) flockDescriptor(ctx context.Context, request flockRequest, operand string) int {
+func (r *Runtime) flockDescriptor(ctx context.Context, request flockRequest, operand string) int {
 	fd, err := strconv.Atoi(operand)
 	if err != nil || fd < 0 {
 		fmt.Fprintf(r.streams.Stderr, "%sflock: invalid number '%s'\n", r.diagnosticPrefix(), operand)
@@ -111,7 +111,7 @@ func (r Runtime) flockDescriptor(ctx context.Context, request flockRequest, oper
 }
 
 // applyLock locks file, or unlocks it under -u, and reports whether the command may run.
-func (r Runtime) applyLock(ctx context.Context, request flockRequest, file *os.File) (int, bool) {
+func (r *Runtime) applyLock(ctx context.Context, request flockRequest, file *os.File) (int, bool) {
 	if request.unlock {
 		if err := unlockHostFile(file); err != nil {
 			fmt.Fprintf(r.streams.Stderr, "%sflock: %s\n", r.diagnosticPrefix(), applets.CauseText(err))
@@ -164,7 +164,7 @@ func (t *fdTable) hostFile(fd int) (*os.File, error) {
 
 // runShellText runs text as `sh -c` runs it, in a subshell, and answers its status: what
 // busybox's applets reach through system(), watch's command and flock's -c.
-func (r Runtime) runShellText(ctx context.Context, text string) int {
+func (r *Runtime) runShellText(ctx context.Context, text string) int {
 	child, err := r.subshellSnapshot(ctx)
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%s%v\n", r.diagnosticPrefix(), err)

@@ -30,7 +30,7 @@ func (d *directoryStack) clone() *directoryStack {
 }
 
 // entries is the whole stack as bash prints it, current directory first.
-func (r Runtime) directoryEntries() []string {
+func (r *Runtime) directoryEntries() []string {
 	return append([]string{r.WorkingDirectory()}, r.dirStack.below...)
 }
 
@@ -42,7 +42,7 @@ type dirsFormat struct {
 	long bool
 }
 
-func (r Runtime) printDirectoryStack(format dirsFormat) int {
+func (r *Runtime) printDirectoryStack(format dirsFormat) int {
 	entries := r.directoryEntries()
 	if !format.perLine {
 		shown := make([]string, 0, len(entries))
@@ -64,7 +64,7 @@ func (r Runtime) printDirectoryStack(format dirsFormat) int {
 
 // abbreviateHome shortens the home directory to `~`, which is what makes a stack of four
 // deep paths readable on one line.
-func (r Runtime) abbreviateHome(path string, long bool) string {
+func (r *Runtime) abbreviateHome(path string, long bool) string {
 	home := r.vars["HOME"]
 	if long || home == "" || !strings.HasPrefix(path, home) {
 		return path
@@ -97,7 +97,7 @@ func resolveDirStackOffset(index, length int) (int, bool) {
 // exchangeTopDirectories is a bare pushd, which exchanges the top two: the form people use as a
 // there-and-back. With nothing beneath, there is nothing to exchange with, and bash says so
 // rather than doing nothing.
-func (r Runtime) exchangeTopDirectories() int {
+func (r *Runtime) exchangeTopDirectories() int {
 	if len(r.dirStack.below) == 0 {
 		fmt.Fprintln(r.streams.Stderr, r.diagnosticPrefix()+"pushd: no other directory")
 		return 1
@@ -118,7 +118,7 @@ func (r Runtime) exchangeTopDirectories() int {
 // A rotation rather than a removal, which is what surprises people who expect it to
 // behave like `popd +N`. bash rotates, so this does. With -n the shell stays where it is and
 // the entry it would have moved to is dropped, as bash drops it.
-func (r Runtime) rotateDirectoryStack(position int, noChange bool) int {
+func (r *Runtime) rotateDirectoryStack(position int, noChange bool) int {
 	entries := r.directoryEntries()
 	rotated := append(append([]string{}, entries[position:]...), entries[:position]...)
 	r.dirStack.below = rotated[1:]

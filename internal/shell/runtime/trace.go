@@ -16,7 +16,7 @@ import (
 // The prefix is PS4, which POSIX defaults to "+ " and a new shell sets to that
 // (setStartupVariables). Unset, it is nothing, as in both references: after
 // `unset PS4` a trace line is the bare command. It was "+ " again.
-func (r Runtime) traceCommand(ctx context.Context, args []string, savedStatus int) {
+func (r *Runtime) traceCommand(ctx context.Context, args []string, savedStatus int) {
 	if !r.options.xtrace || len(args) == 0 {
 		return
 	}

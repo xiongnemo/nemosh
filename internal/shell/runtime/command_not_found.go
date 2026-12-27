@@ -22,7 +22,7 @@ type notFoundHandlerKey struct{}
 // A name the handler itself cannot find is reported too, rather than handed back to the
 // handler. bash hands it back, a subshell deeper each time; measured, it printed about a
 // thousand lines before it stopped, which is no answer anyone wanted.
-func (r Runtime) commandNotFoundHandle(ctx context.Context, args []string, err error) (int, bool) {
+func (r *Runtime) commandNotFoundHandle(ctx context.Context, args []string, err error) (int, bool) {
 	if !errors.Is(err, errExternalNotFound) || hasPathSeparator(args[0]) || ctx.Value(notFoundHandlerKey{}) != nil {
 		return 0, false
 	}
@@ -49,7 +49,7 @@ func (r Runtime) commandNotFoundHandle(ctx context.Context, args []string, err e
 // run by its path. This shell does not start PowerShell for a script, as it starts cmd for a
 // batch file, because a .ps1 is no program Windows runs, and choosing a PowerShell -- 5 or 7,
 // which policy -- is the user's to make.
-func (r Runtime) powerShellHint(name string) string {
+func (r *Runtime) powerShellHint(name string) string {
 	script := name
 	if !strings.EqualFold(filepath.Ext(name), ".ps1") {
 		script = r.powerShellScriptOnPath(name)
@@ -61,7 +61,7 @@ func (r Runtime) powerShellHint(name string) string {
 }
 
 // powerShellScriptOnPath is NAME.ps1 as found on PATH, or nothing.
-func (r Runtime) powerShellScriptOnPath(name string) string {
+func (r *Runtime) powerShellScriptOnPath(name string) string {
 	if hasPathSeparator(name) {
 		return ""
 	}
@@ -88,7 +88,7 @@ func currentIfEmptyEntry(directory string) string {
 // edit away, or two for a name longer than four letters, a swap of neighbours counting as
 // one. They come from what `compgen -c` lists -- builtins, functions, aliases, applets and
 // PATH -- nearest first.
-func (r Runtime) nearNames(name string) []string {
+func (r *Runtime) nearNames(name string) []string {
 	if len([]rune(name)) < 3 {
 		return nil
 	}

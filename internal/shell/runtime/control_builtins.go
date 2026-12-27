@@ -11,7 +11,7 @@ import (
 // rather than only a status. Each of them is a POSIX special builtin, so its
 // leading assignments persist after it completes (2.9.1) and are applied here
 // before the transfer leaves.
-func (r Runtime) controlFlowBuiltin(ctx context.Context, args []string, assignments []assignment, operations []redirectOperation, savedStatus int) (lineResult, bool) {
+func (r *Runtime) controlFlowBuiltin(ctx context.Context, args []string, assignments []assignment, operations []redirectOperation, savedStatus int) (lineResult, bool) {
 	written := args
 	named := throughCommandPrefix(args)
 	prefixed := len(named) != len(args)
@@ -86,7 +86,7 @@ func (r Runtime) controlFlowBuiltin(ctx context.Context, args []string, assignme
 }
 
 // transferControl is exit, return, break or continue, once their redirections are made.
-func (r Runtime) transferControl(args []string, savedStatus int) lineResult {
+func (r *Runtime) transferControl(args []string, savedStatus int) lineResult {
 	// logout is exit in a login shell, and elsewhere bash's error, which leaves the shell
 	// running; busybox has no logout.
 	if args[0] == "logout" {
@@ -168,7 +168,7 @@ func throughCommandPrefix(args []string) []string {
 // badStatus is whether exit or return was given a status that is no number, which it reports
 // as "Illegal number", as every ash does and as shift, break, continue and wait do here too. It
 // said nothing, and then bash's "x: numeric argument required".
-func (r Runtime) badStatus(args []string) bool {
+func (r *Runtime) badStatus(args []string) bool {
 	if len(args) < 2 {
 		return false
 	}

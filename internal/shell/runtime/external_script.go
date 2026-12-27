@@ -135,7 +135,7 @@ func unixInterpreterPath(path string) bool {
 // Windows cannot run one directly, so the interpreter becomes the program and
 // the script becomes its first operand. A command named sh or bash that is this
 // binary is told which it is; see asShell.
-func (r Runtime) externalLaunchTarget(name, executable string, args []string) (string, []string, error) {
+func (r *Runtime) externalLaunchTarget(name, executable string, args []string) (string, []string, error) {
 	if r.runsAsBash(name) {
 		name = "bash"
 	}
@@ -152,7 +152,7 @@ func (r Runtime) externalLaunchTarget(name, executable string, args []string) (s
 // planScriptLaunch takes the nemosh executable as a parameter rather than asking
 // for it, so the rewrite can be tested without os.Executable naming whichever
 // binary happens to be running.
-func (r Runtime) planScriptLaunch(executable string, args []string, self string) (string, []string, error) {
+func (r *Runtime) planScriptLaunch(executable string, args []string, self string) (string, []string, error) {
 	for depth := 0; ; depth++ {
 		interp, found, err := parseInterpreter(executable)
 		if err != nil {
@@ -214,7 +214,7 @@ func envInterpreter(interp interpreter) interpreter {
 // interpreter names an applet, the applet to hand it. An empty program means
 // nemosh itself. The order is busybox's (win32/process.c:325): an applet under a
 // Unix directory wins, then the path as written, then a PATH search by name.
-func (r Runtime) interpreterExecutable(interp interpreter) (string, string, error) {
+func (r *Runtime) interpreterExecutable(interp interpreter) (string, string, error) {
 	unix := unixInterpreterPath(interp.path)
 	if unix {
 		// nemosh has no sh applet -- it is the shell -- so /bin/sh is answered by

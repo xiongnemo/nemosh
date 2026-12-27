@@ -18,7 +18,7 @@ import (
 // The results come in bash's order whatever the options' order: the actions the shell knows
 // (aliases, builtins, functions, keywords, variables and the rest), then the ones on the
 // filesystem (commands, directories, files, users), then -G, -W, -F and -C.
-func (r Runtime) compgen(ctx context.Context, args []string, savedStatus int) int {
+func (r *Runtime) compgen(ctx context.Context, args []string, savedStatus int) int {
 	parsed, index, ok := r.parseCompletionOptions("compgen", args, "", "oAGWFCXPSV")
 	if !ok {
 		return 2

@@ -26,7 +26,7 @@ type bindRequest struct {
 	lines          []string
 }
 
-func (r Runtime) bindBuiltin(args []string) int {
+func (r *Runtime) bindBuiltin(args []string) int {
 	request, status, ok := r.readBindOptions(args)
 	if !ok {
 		return status
@@ -77,13 +77,13 @@ func (r Runtime) bindBuiltin(args []string) int {
 	return status
 }
 
-func (r Runtime) bindFailed(err error) int {
+func (r *Runtime) bindFailed(err error) int {
 	fmt.Fprintf(r.streams.Stderr, "%sbind: %v\n", r.diagnosticPrefix(), err)
 	return 1
 }
 
 // readBindOptions reads bind's options, getopt's way, and the lines after them.
-func (r Runtime) readBindOptions(args []string) (bindRequest, int, bool) {
+func (r *Runtime) readBindOptions(args []string) (bindRequest, int, bool) {
 	request := bindRequest{keymap: r.defaultKeymap()}
 	index := 0
 	for ; index < len(args) && len(args[index]) > 1 && args[index][0] == '-'; index++ {
@@ -122,7 +122,7 @@ func (r Runtime) readBindOptions(args []string) (bindRequest, int, bool) {
 }
 
 // takeBindOption records one option that takes a value.
-func (r Runtime) takeBindOption(request *bindRequest, letter byte, value string) bool {
+func (r *Runtime) takeBindOption(request *bindRequest, letter byte, value string) bool {
 	switch letter {
 	case 'm':
 		keymap, prefix, ok := keymapNamed(value)
@@ -146,7 +146,7 @@ func (r Runtime) takeBindOption(request *bindRequest, letter byte, value string)
 }
 
 // defaultKeymap is the keymap bind changes when -m names none: the one the editor is in.
-func (r Runtime) defaultKeymap() string {
+func (r *Runtime) defaultKeymap() string {
 	if r.options.vi {
 		return "vi-insert"
 	}
@@ -154,7 +154,7 @@ func (r Runtime) defaultKeymap() string {
 }
 
 // bindFile is -f: a file read as an inputrc is (inputrc.go).
-func (r Runtime) bindFile(keymap, prefix, path string) int {
+func (r *Runtime) bindFile(keymap, prefix, path string) int {
 	data, err := os.ReadFile(r.resolvePath(path))
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%sbind: %s: cannot read: %s\n", r.diagnosticPrefix(), path, applets.CauseText(err))

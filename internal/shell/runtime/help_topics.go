@@ -34,7 +34,7 @@ var keywordHelp = [...][3]string{
 	{"{", "{ COMMANDS; }", "Run commands as one, in this shell."},
 }
 
-func (r Runtime) parseHelpOptions(args []string) (helpForm, []string, bool) {
+func (r *Runtime) parseHelpOptions(args []string) (helpForm, []string, bool) {
 	form := helpWhole
 	for index, arg := range args {
 		if arg == "--" {
@@ -63,7 +63,7 @@ func (r Runtime) parseHelpOptions(args []string) (helpForm, []string, bool) {
 // helpTopics prints each name's topic, a pattern's as every name it matches, from the text the
 // capability table keeps for the builtins and the applets; and says of a builtin with none where it
 // is described.
-func (r Runtime) helpTopics(form helpForm, patterns []string) int {
+func (r *Runtime) helpTopics(form helpForm, patterns []string) int {
 	status := 0
 	for _, pattern := range patterns {
 		names := []string{pattern}
@@ -86,7 +86,7 @@ func (r Runtime) helpTopics(form helpForm, patterns []string) int {
 }
 
 // helpNames is every name with a topic that pattern matches, sorted.
-func (r Runtime) helpNames(pattern string) []string {
+func (r *Runtime) helpNames(pattern string) []string {
 	names := r.builtinAndAppletNames()
 	for _, topic := range keywordHelp {
 		names = append(names, topic[0])
@@ -95,7 +95,7 @@ func (r Runtime) helpNames(pattern string) []string {
 	return slices.DeleteFunc(slices.Compact(names), func(name string) bool { return !matchShellPattern(pattern, name) })
 }
 
-func (r Runtime) helpTopic(form helpForm, name string) bool {
+func (r *Runtime) helpTopic(form helpForm, name string) bool {
 	text, ok := capability.UsageFor(name)
 	for _, topic := range keywordHelp {
 		if topic[0] == name || name == "((" && topic[0] == "(( ))" {

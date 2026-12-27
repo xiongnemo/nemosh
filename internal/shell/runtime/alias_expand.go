@@ -60,7 +60,7 @@ func (r Runtime) runAlias(ctx context.Context, command simpleCommand, savedStatu
 }
 
 // isAliasCommand reports whether a simple command's name is an alias that runAlias would run.
-func (r Runtime) isAliasCommand(command simpleCommand) bool {
+func (r *Runtime) isAliasCommand(command simpleCommand) bool {
 	_, _, ok := r.aliasAt(command.words, commandNameIndex(command.words))
 	return ok
 }
@@ -68,7 +68,7 @@ func (r Runtime) isAliasCommand(command simpleCommand) bool {
 // aliasText is the text an aliased command stands for, and the aliases it took; see runAlias.
 // What was written in front of the name, assignments and redirections, stays in front of the
 // value: `> log x` sends x's first command to log, and `x > log` its last.
-func (r Runtime) aliasText(command simpleCommand) (string, []string, bool) {
+func (r *Runtime) aliasText(command simpleCommand) (string, []string, bool) {
 	words := command.words
 	index := commandNameIndex(words)
 	value, name, ok := r.aliasAt(words, index)
@@ -110,7 +110,7 @@ func (r Runtime) aliasText(command simpleCommand) (string, []string, bool) {
 
 // aliasAt is the value of the alias the index'th word names, if it is an unquoted word naming
 // one that this command is not already inside.
-func (r Runtime) aliasAt(words []word, index int) (string, string, bool) {
+func (r *Runtime) aliasAt(words []word, index int) (string, string, bool) {
 	aliases := r.aliasesInForce()
 	if r.BashMode() || !r.options.expandAliases || len(aliases) == 0 || index >= len(words) || !isUnquotedLiteralWord(words[index]) {
 		return "", "", false
@@ -152,7 +152,7 @@ func opensNextWord(value string) bool {
 // foo='echo ' bar=baz baz=quux`, `foo bar` is echo quux; the value went in as it was, since only
 // a command's name is looked up once the text is parsed again, and it was echo baz. It answers
 // the text, the aliases it took, and whether the word after the value is looked up too.
-func (r Runtime) rereadAlias(value string, inUse []string) (string, []string, bool) {
+func (r *Runtime) rereadAlias(value string, inUse []string) (string, []string, bool) {
 	var out strings.Builder
 	var taken []string
 	opens, rest := opensNextWord(value), value

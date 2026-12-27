@@ -20,13 +20,13 @@ func (r Runtime) RunScript(ctx context.Context, script string) int {
 	})
 }
 
-func (r Runtime) runScript(ctx context.Context, script string, runExitTrap bool) int {
+func (r *Runtime) runScript(ctx context.Context, script string, runExitTrap bool) int {
 	status, _ := r.runScriptFrom(ctx, script, 1, runExitTrap, 0, r.scriptFile != "")
 	return status
 }
 
 // runScriptResult is runScriptFrom for a text that is not a file's.
-func (r Runtime) runScriptResult(ctx context.Context, script string, first int, runExitTrap bool, savedStatus int) (int, flowControl) {
+func (r *Runtime) runScriptResult(ctx context.Context, script string, first int, runExitTrap bool, savedStatus int) (int, flowControl) {
 	return r.runScriptFrom(ctx, script, first, runExitTrap, savedStatus, false)
 }
 
@@ -118,21 +118,21 @@ func (r Runtime) CloseBatch(savedStatus int) int {
 	return status
 }
 
-func (r Runtime) executePrepared(ctx context.Context, script Script) (int, flowControl) {
+func (r *Runtime) executePrepared(ctx context.Context, script Script) (int, flowControl) {
 	return r.executeTypedScript(ctx, script)
 }
 
 // runExitTrap runs the EXIT trap and answers the status the shell ends with: the one it had,
 // or the one an `exit` in the trap gave, as both references end -- a script, a subshell and a
 // command substitution alike. `trap 'exit 42' EXIT` ended with the status before the trap.
-func (r Runtime) runExitTrap(ctx context.Context, savedStatus int) int {
+func (r *Runtime) runExitTrap(ctx context.Context, savedStatus int) int {
 	if result := r.runTrap(ctx, trapExit, savedStatus); result.control == flowExit {
 		return result.status
 	}
 	return savedStatus
 }
 
-func (r Runtime) runInterruptTrap(ctx context.Context, savedStatus int) {
+func (r *Runtime) runInterruptTrap(ctx context.Context, savedStatus int) {
 	r.runTrap(ctx, trapINT, savedStatus)
 }
 
@@ -166,7 +166,7 @@ func (r Runtime) runTrap(ctx context.Context, name trapName, savedStatus int) li
 
 // sayParseWarnings says what the parse of a script it accepted had to say of it, before any
 // of it runs, as bash says it while reading: a heredoc the end of the script closed.
-func (r Runtime) sayParseWarnings(script Script) {
+func (r *Runtime) sayParseWarnings(script Script) {
 	for _, warning := range script.warnings {
 		fmt.Fprintln(r.streams.Stderr, r.diagnosticName()+": "+warning)
 	}

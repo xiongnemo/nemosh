@@ -34,7 +34,7 @@ const (
 )
 
 // expandOperand expands an operator's word in the role it plays.
-func (r Runtime) expandOperand(ctx context.Context, word string, role operandRole, savedStatus int) string {
+func (r *Runtime) expandOperand(ctx context.Context, word string, role operandRole, savedStatus int) string {
 	// A leading tilde-prefix is the directory it names: `: ${x:=~}` assigns HOME in both
 	// references. A pattern's and a replacement's take it inside double quotes too, where a
 	// value's does not -- `"${x#~}"` strips HOME and `"${x/a/~}"` puts it in, as both have it
@@ -114,7 +114,7 @@ func (r Runtime) expandOperand(ctx context.Context, word string, role operandRol
 // replaces every slash with c and `${x///}` deletes them, in both references. It was taken
 // for the separator, and the empty pattern it left changed nothing. After `/#` and `/%` an
 // empty pattern is allowed, so a leading slash separates there as before.
-func (r Runtime) expandReplaceSpec(ctx context.Context, word, operator string, savedStatus int) string {
+func (r *Runtime) expandReplaceSpec(ctx context.Context, word, operator string, savedStatus int) string {
 	cut := unquotedSlash(word)
 	if cut == 0 && (operator == "/" || operator == "//") {
 		if cut = unquotedSlash(word[1:]); cut >= 0 {
@@ -138,7 +138,7 @@ func (r Runtime) expandReplaceSpec(ctx context.Context, word, operator string, s
 
 // expandDoubleQuotedText is what the inside of a double-quoted piece becomes: expansions
 // made, and a backslash dropped where double quotes make it special.
-func (r Runtime) expandDoubleQuotedText(ctx context.Context, text string, savedStatus int) string {
+func (r *Runtime) expandDoubleQuotedText(ctx context.Context, text string, savedStatus int) string {
 	var out strings.Builder
 	for index := 0; index < len(text); {
 		switch char := text[index]; {

@@ -45,7 +45,7 @@ func parseHistoryControl(value string) historyControl {
 // A negative or non-numeric value falls back rather than refusing, for the same reason:
 // an rc file is shared between shells and must not be able to stop this one starting.
 // Zero is honoured, and means keep nothing -- which is a real way to run.
-func (r Runtime) historyLimit() int {
+func (r *Runtime) historyLimit() int {
 	value, ok := r.vars["HISTSIZE"]
 	if !ok {
 		return maxHistoryEntries
@@ -65,11 +65,11 @@ func (r Runtime) historyLimit() int {
 // The *raw* line is what the space rule reads, so this has to run before anything trims
 // it. That is the whole subtlety: by the time a line has been through the parser there is
 // no leading space left to notice.
-func (r Runtime) recordHistoryLine(raw string) { r.addHistoryLine(raw, false) }
+func (r *Runtime) recordHistoryLine(raw string) { r.addHistoryLine(raw, false) }
 
 // addHistoryLine is recordHistoryLine for a line the history file has already, or has
 // not, and answers whether it went in.
-func (r Runtime) addHistoryLine(raw string, saved bool) bool {
+func (r *Runtime) addHistoryLine(raw string, saved bool) bool {
 	control := parseHistoryControl(r.vars["HISTCONTROL"])
 	if control.ignoreSpace && strings.HasPrefix(raw, " ") {
 		return false
@@ -112,7 +112,7 @@ func (r Runtime) RecordInteractiveLine(raw string, saved bool) bool {
 // patterns, each matched against the whole line, leading blanks and all, with & in one the
 // line before and \: a colon, as bash reads it. The line before is the last one kept, so a
 // line repeated around an ignored one is still a repeat.
-func (r Runtime) historyIgnored(line string) bool {
+func (r *Runtime) historyIgnored(line string) bool {
 	value := r.vars["HISTIGNORE"]
 	if value == "" {
 		return false

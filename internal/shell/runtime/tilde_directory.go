@@ -16,7 +16,7 @@ import (
 // the argument for spelling them the same way here rather than inventing a third.
 
 // directoryTildeTarget resolves the part between the tilde and the slash.
-func (r Runtime) directoryTildeTarget(reference string) (string, bool) {
+func (r *Runtime) directoryTildeTarget(reference string) (string, bool) {
 	// `~/path` has nothing between them, and is the home-directory form rather than a
 	// stack reference. Without this the indexing below panicked on it -- which the
 	// existing tilde tests caught immediately, being the one case they all use.

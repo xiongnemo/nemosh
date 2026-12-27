@@ -12,7 +12,7 @@ import "fmt"
 
 // reportGlobFailure is the error, raised as a shell error that discards rather than aborts;
 // see shellErrorResult.
-func (r Runtime) reportGlobFailure(pattern string) {
+func (r *Runtime) reportGlobFailure(pattern string) {
 	if r.expansion.shellError {
 		return
 	}

@@ -160,7 +160,7 @@ func newShellOptions() *shellOptions {
 }
 
 // shoptValue is whether name is on here.
-func (r Runtime) shoptValue(option shoptOption) bool {
+func (r *Runtime) shoptValue(option shoptOption) bool {
 	switch option.kind {
 	case shoptActs, shoptRecorded:
 		return *option.field(r.options)

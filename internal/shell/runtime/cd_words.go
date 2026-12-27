@@ -9,7 +9,7 @@ import (
 // cdByAnotherName is where `cd WORD` goes when WORD is no directory: with bash's cdable_vars the
 // directory a variable of that name holds, and with its cdspell, at a prompt, the one whose name is a
 // slip away. Either is printed, as bash prints it, since it is not what was typed.
-func (r Runtime) cdByAnotherName(target string) (string, bool) {
+func (r *Runtime) cdByAnotherName(target string) (string, bool) {
 	if !r.options.cdableVars && !(r.options.cdSpell && r.interactive.session) || r.isDirectoryHere(target) {
 		return "", false
 	}
@@ -22,7 +22,7 @@ func (r Runtime) cdByAnotherName(target string) (string, bool) {
 	return "", false
 }
 
-func (r Runtime) isDirectoryHere(target string) bool {
+func (r *Runtime) isDirectoryHere(target string) bool {
 	resolved, err := r.ResolveNemoshPath(target)
 	if err != nil || resolved.Device {
 		return err == nil
@@ -33,7 +33,7 @@ func (r Runtime) isDirectoryHere(target string) bool {
 
 // respelledDirectory is target with each component that is not there replaced by the directory beside it
 // that a slip gives: two characters the wrong way round, one missing, one too many or one other.
-func (r Runtime) respelledDirectory(target string) (string, bool) {
+func (r *Runtime) respelledDirectory(target string) (string, bool) {
 	built, rest := "", strings.ReplaceAll(target, `\`, "/")
 	if strings.HasPrefix(rest, "/") {
 		built, rest = "/", strings.TrimLeft(rest, "/")
@@ -58,7 +58,7 @@ func (r Runtime) respelledDirectory(target string) (string, bool) {
 }
 
 // nearDirectory is the directory in parent whose name is one slip from name.
-func (r Runtime) nearDirectory(parent, name string) (string, bool) {
+func (r *Runtime) nearDirectory(parent, name string) (string, bool) {
 	if parent == "" {
 		parent = "."
 	}

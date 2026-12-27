@@ -48,7 +48,7 @@ func splitTokenPipeline(tokens []shellToken) ([][]shellToken, error) {
 	return commands, nil
 }
 
-func (r Runtime) runTokenLine(ctx context.Context, tokens []shellToken, savedStatus int) lineResult {
+func (r *Runtime) runTokenLine(ctx context.Context, tokens []shellToken, savedStatus int) lineResult {
 	status := savedStatus
 	operator := tokenWord
 	for _, segment := range splitTokenList(tokens) {
@@ -68,7 +68,7 @@ func (r Runtime) runTokenLine(ctx context.Context, tokens []shellToken, savedSta
 	return lineResult{status: status}
 }
 
-func (r Runtime) runTokenPipeline(ctx context.Context, tokens []shellToken, savedStatus int) lineResult {
+func (r *Runtime) runTokenPipeline(ctx context.Context, tokens []shellToken, savedStatus int) lineResult {
 	commands, err := splitTokenPipeline(tokens)
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%s%v\n", r.diagnosticPrefix(), err)
@@ -89,7 +89,7 @@ func (r Runtime) runTokenPipeline(ctx context.Context, tokens []shellToken, save
 	return r.executeTokenPipeline(ctx, pipeline, savedStatus)
 }
 
-func (r Runtime) runTokenCommand(ctx context.Context, tokens []shellToken, savedStatus int) lineResult {
+func (r *Runtime) runTokenCommand(ctx context.Context, tokens []shellToken, savedStatus int) lineResult {
 	command, operations, err := parseRedirects(tokens)
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%s%v\n", r.diagnosticPrefix(), err)
@@ -102,7 +102,7 @@ func (r Runtime) runTokenCommand(ctx context.Context, tokens []shellToken, saved
 	return r.runParsedWords(ctx, words, operations, savedStatus)
 }
 
-func (r Runtime) runParsedWords(ctx context.Context, command []word, operations []redirectOperation, savedStatus int) lineResult {
+func (r *Runtime) runParsedWords(ctx context.Context, command []word, operations []redirectOperation, savedStatus int) lineResult {
 	// `<(command)` left a temporary file behind, and this is the point that knows the
 	// consumer has finished reading it. Deferred from here rather than from the expansion
 	// so `cat <(echo hi)` still has a file to open; a snapshot carries its own expansion
@@ -202,7 +202,7 @@ func lastArgument(commandArgs []string) string {
 // args[0]: with a leading assignment those are different words, and reading the first
 // one turned `V=x break` into a lookup for a command named `break`. In a `while true`
 // loop that never ended.
-func (r Runtime) dispatchCommand(ctx context.Context, commandArgs []string, assignments []assignment, literals map[string]bool, operations []redirectOperation, savedStatus int) lineResult {
+func (r *Runtime) dispatchCommand(ctx context.Context, commandArgs []string, assignments []assignment, literals map[string]bool, operations []redirectOperation, savedStatus int) lineResult {
 	if result, handled := r.functionCommand(ctx, commandArgs, assignments, operations, savedStatus); handled {
 		return result
 	}
@@ -230,14 +230,14 @@ func (r Runtime) dispatchCommand(ctx context.Context, commandArgs []string, assi
 // `> file` creates or empties the file, `< missing` fails with status 1. They were dropped,
 // so `> file` did nothing. When assignments come with them, a failure here leaves the
 // assignments undone, as busybox-w32 has it; bash assigns first.
-func (r Runtime) redirectionsOnly(operations []redirectOperation, result lineResult) lineResult {
+func (r *Runtime) redirectionsOnly(operations []redirectOperation, result lineResult) lineResult {
 	if len(operations) == 0 {
 		return result
 	}
 	return r.withAppliedRedirects(operations, func(Runtime) lineResult { return result })
 }
 
-func (r Runtime) assignmentStatus(assignments []assignment, mark int) int {
+func (r *Runtime) assignmentStatus(assignments []assignment, mark int) int {
 	if status := r.assignVars(assignments); status != 0 {
 		return status
 	}
@@ -249,7 +249,7 @@ func (r Runtime) assignmentStatus(assignments []assignment, mark int) int {
 
 // runWordsWithAssignments runs a command, its words expanded, with the assignments in front of it.
 // literals is which of its operands were written as array literals; see arrayOperands.
-func (r Runtime) runWordsWithAssignments(ctx context.Context, assignments []assignment, args []string, literals map[string]bool, operations []redirectOperation) int {
+func (r *Runtime) runWordsWithAssignments(ctx context.Context, assignments []assignment, args []string, literals map[string]bool, operations []redirectOperation) int {
 	if len(args) == 0 {
 		return r.assignVars(assignments)
 	}

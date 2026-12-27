@@ -13,12 +13,12 @@ import (
 const initialFileModeMask uint16 = 0o002
 
 // startChild starts command as it is: a Windows child has no umask to be given.
-func (r Runtime) startChild(command *exec.Cmd) error {
+func (r *Runtime) startChild(command *exec.Cmd) error {
 	return command.Start()
 }
 
 // createMode is perm as it is. A mode without the owner's write bit makes a read-only file on
 // Windows, and what the umask should do here is left for the same decision as where it starts.
-func (r Runtime) createMode(perm os.FileMode) os.FileMode {
+func (r *Runtime) createMode(perm os.FileMode) os.FileMode {
 	return perm
 }

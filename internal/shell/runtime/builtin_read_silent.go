@@ -26,7 +26,7 @@ import (
 // Not a terminal means there is no echo to suppress -- a pipe or a file shows
 // nobody anything -- so `-s` falls through to the ordinary path, which is what
 // bash does and what keeps `printf pw | read -s v` working in a test.
-func (r Runtime) readSilently(ctx context.Context, input io.Reader, options readOptions) (readLineResult, bool, error) {
+func (r *Runtime) readSilently(ctx context.Context, input io.Reader, options readOptions) (readLineResult, bool, error) {
 	if !options.silent {
 		return readLineResult{}, false, nil
 	}

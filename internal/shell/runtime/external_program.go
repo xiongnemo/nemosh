@@ -149,7 +149,7 @@ func (r Runtime) runProgram(ctx context.Context, name string, args []string, vie
 // programEnvironment is what the program receives: the shell's environment, as a command's is,
 // or the one env made of it, with the shell's path variables in the platform's spelling either
 // way, so `env FOO=1 git` passes FOO on.
-func (r Runtime) programEnvironment(view applets.ProcessView) []string {
+func (r *Runtime) programEnvironment(view applets.ProcessView) []string {
 	if isShellView(view) || view == nil {
 		return r.childEnvironment()
 	}

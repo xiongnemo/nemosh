@@ -14,7 +14,7 @@ import (
 // A pattern that matches nothing is left exactly as written, which is what
 // POSIX requires of a shell without nullglob, and `set -f` turns the whole
 // thing off.
-func (r Runtime) expandPathnames(field string) []string {
+func (r *Runtime) expandPathnames(field string) []string {
 	if r.options.noGlob {
 		return nil
 	}
@@ -61,7 +61,7 @@ func (r Runtime) expandPathnames(field string) []string {
 	return slices.Compact(matches)
 }
 
-func (r Runtime) expandPathSegment(bases []string, segment string) []string {
+func (r *Runtime) expandPathSegment(bases []string, segment string) []string {
 	var matches []string
 	for _, base := range bases {
 		if !isGlobPattern(segment) {
@@ -80,7 +80,7 @@ func (r Runtime) expandPathSegment(bases []string, segment string) []string {
 	return matches
 }
 
-func (r Runtime) globChildren(base, segment string) []string {
+func (r *Runtime) globChildren(base, segment string) []string {
 	entries, err := r.readDirectory(base)
 	if err != nil {
 		return nil
@@ -102,7 +102,7 @@ func (r Runtime) globChildren(base, segment string) []string {
 	return matched
 }
 
-func (r Runtime) readDirectory(base string) ([]os.DirEntry, error) {
+func (r *Runtime) readDirectory(base string) ([]os.DirEntry, error) {
 	if base == "" {
 		base = "."
 	}
@@ -125,7 +125,7 @@ func (r Runtime) readDirectory(base string) ([]os.DirEntry, error) {
 	return os.ReadDir(resolved.Native)
 }
 
-func (r Runtime) pathExists(candidate string) bool {
+func (r *Runtime) pathExists(candidate string) bool {
 	resolved, err := r.ResolveNemoshPath(candidate)
 	if err != nil {
 		return false
@@ -146,7 +146,7 @@ func (r Runtime) pathExists(candidate string) bool {
 }
 
 // isGlobDirectory reports a directory, or a link to one, which a trailing slash asks for.
-func (r Runtime) isGlobDirectory(candidate string) bool {
+func (r *Runtime) isGlobDirectory(candidate string) bool {
 	resolved, err := r.ResolveNemoshPath(candidate)
 	if err != nil {
 		return false
@@ -236,7 +236,7 @@ func isPathnamePattern(field string) bool {
 // FNM_CASEFOLD (shell/ash.c:9230). Folding both sides rather than the pattern
 // alone is what makes it work in either direction: `upper.*` finds UPPER.TXT
 // and `LOWER.*` finds lower.txt.
-func (r Runtime) matchGlobSegment(segment, name string) bool {
+func (r *Runtime) matchGlobSegment(segment, name string) bool {
 	if r.options != nil && r.options.noCaseGlob {
 		return matchShellPattern(strings.ToLower(segment), strings.ToLower(name))
 	}
@@ -256,7 +256,7 @@ func (r Runtime) matchGlobSegment(segment, name string) bool {
 // Bounded by globStarDepth. A pattern is not worth an unbounded walk of a filesystem
 // that may be a network drive, and a shell that appears to hang while a user waits
 // for a prompt is worse than one that misses a very deep file.
-func (r Runtime) expandGlobStar(bases []string, last, literal bool) []string {
+func (r *Runtime) expandGlobStar(bases []string, last, literal bool) []string {
 	var matches []string
 	frontier := bases
 	for depth := 0; depth < globStarDepth && len(frontier) > 0; depth++ {

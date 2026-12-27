@@ -5,7 +5,7 @@ package runtime
 // with nothing, which is what both references start it with otherwise. The array is copied,
 // so the call cannot reach the caller's through it, and the caller's comes back on return as
 // it always does.
-func (r Runtime) inheritLocal(name string, saved savedVariable) {
+func (r *Runtime) inheritLocal(name string, saved savedVariable) {
 	if saved.indexed {
 		r.arrays.put(name, saved.array.clone())
 	}

@@ -81,7 +81,7 @@ func (r Runtime) timeBuiltin(ctx context.Context, args []string) int {
 }
 
 // timeFormat is the report's form: -p's POSIX one, or else $TIME, or busybox's.
-func (r Runtime) timeFormat(posix bool) string {
+func (r *Runtime) timeFormat(posix bool) string {
 	if posix {
 		return "real %e\nuser %U\nsys %S"
 	}
@@ -100,7 +100,7 @@ type timeUsage struct {
 
 // measure runs command and reports what it used: the shell's own CPU and its finished
 // children's, across the run.
-func (r Runtime) measure(command func() int) timeUsage {
+func (r *Runtime) measure(command func() int) timeUsage {
 	selfUser, selfSys, _ := processCPUTime()
 	var childUser, childSys time.Duration
 	if r.childCPU != nil {

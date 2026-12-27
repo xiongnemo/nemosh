@@ -119,7 +119,7 @@ func processSubstitutionPart(line string, index int, budget *parseBudget, depth 
 //
 // The file is registered for removal rather than deleted here: the consumer has not opened
 // it yet, and a path that is gone by then would be worse than no feature.
-func (r Runtime) expandProcessSubstitution(ctx context.Context, script *Script, savedStatus int) string {
+func (r *Runtime) expandProcessSubstitution(ctx context.Context, script *Script, savedStatus int) string {
 	if script == nil {
 		return ""
 	}
@@ -143,7 +143,7 @@ func (r Runtime) expandProcessSubstitution(ctx context.Context, script *Script, 
 // The same shape commandSubstitutionScript uses, and for the same reasons: a snapshot so
 // the substituted command cannot see the consumer's descriptors, no inherited traps, and
 // the job scope drained before the file is closed so nothing is still writing to it.
-func (r Runtime) runIntoFile(ctx context.Context, script Script, file *os.File, savedStatus int) error {
+func (r *Runtime) runIntoFile(ctx context.Context, script Script, file *os.File, savedStatus int) error {
 	child, err := r.subshellSnapshot(ctx)
 	if err != nil {
 		return err
@@ -170,7 +170,7 @@ func (r Runtime) runIntoFile(ctx context.Context, script Script, file *os.File, 
 // After the construct rather than after the expansion, because the consumer reads the file in
 // between; and only what came after the construct's own mark, which the constructs inside it
 // leave alone, so a loop's input stays until the loop is done. See heldSubstitutions.
-func (r Runtime) releaseSubstitutions(mark heldSubstitutions) {
+func (r *Runtime) releaseSubstitutions(mark heldSubstitutions) {
 	for _, input := range takeRegisteredFrom(&r.expansion.inputPipes, mark.inputs) {
 		input.abandon()
 	}

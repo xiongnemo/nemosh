@@ -15,7 +15,7 @@ import (
 //	${#a[@]}   how many
 //	${#a[0]}   the length of that element
 //	${!a[@]}   the subscripts
-func (r Runtime) expandArrayParameter(ctx context.Context, body string) ([]string, bool) {
+func (r *Runtime) expandArrayParameter(ctx context.Context, body string) ([]string, bool) {
 	if count, ok := strings.CutPrefix(body, "#"); ok {
 		reference, ok := parseBodyReference(count)
 		if !ok {

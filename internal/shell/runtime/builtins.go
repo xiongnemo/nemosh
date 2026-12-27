@@ -20,7 +20,7 @@ import (
 // The results carry the control now, and controlFlowBuiltin is where they are dispatched,
 // beside the other builtins whose answer is more than a status.
 
-func (r Runtime) dot(ctx context.Context, args []string) int {
+func (r *Runtime) dot(ctx context.Context, args []string) int {
 	return r.dotResult(ctx, args, 0, false).status
 }
 
@@ -83,7 +83,7 @@ func (r Runtime) eval(ctx context.Context, args []string) int {
 	return r.evalResult(ctx, args, 0).status
 }
 
-func (r Runtime) evalResult(ctx context.Context, args []string, savedStatus int) lineResult {
+func (r *Runtime) evalResult(ctx context.Context, args []string, savedStatus int) lineResult {
 	// bash's eval ends its options at --, as starship's init writes `eval -- "$(...)"`;
 	// busybox's runs a command named --.
 	if r.BashMode() && len(args) > 0 && args[0] == "--" {

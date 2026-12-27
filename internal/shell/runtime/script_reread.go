@@ -15,7 +15,7 @@ import (
 
 // runRead runs a program read from text a line at a time, as executeStatements runs one, and
 // answers the line to read the rest of text again from, or 0 to go on past text.end.
-func (r Runtime) runRead(ctx context.Context, program []programNode, status int, topLevel bool, text *readText) (int, flowControl, int) {
+func (r *Runtime) runRead(ctx context.Context, program []programNode, status int, topLevel bool, text *readText) (int, flowControl, int) {
 	boundary, said := text.start, text.start
 	for from := 0; from < len(program); {
 		to := lineGroupEnd(program, from)
@@ -64,7 +64,7 @@ func lineGroupEnd(program []programNode, from int) int {
 // command's and a function's or a group's opens before it, but only when the aliases changed. A
 // change the rest does not read differently is taken as what text was read with, and the run
 // goes on.
-func (r Runtime) rereadAt(text *readText, ran, next int, boundary *int) (int, bool) {
+func (r *Runtime) rereadAt(text *readText, ran, next int, boundary *int) (int, bool) {
 	if ran < *boundary || next <= ran || next >= text.end {
 		return 0, false
 	}

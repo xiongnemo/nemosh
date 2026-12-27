@@ -27,7 +27,7 @@ func (h standardHandle) Close() error {
 }
 
 // ownStandardStreams has the job's table close standard output and error when nothing in it is either.
-func (r Runtime) ownStandardStreams() {
+func (r *Runtime) ownStandardStreams() {
 	for fd, which := range map[int]uint32{1: windows.STD_OUTPUT_HANDLE, 2: windows.STD_ERROR_HANDLE} {
 		entry, err := r.fds.lookup(fd)
 		if err != nil || entry.description.closer != nil {
@@ -66,7 +66,7 @@ func redirectedWhole(job Script) bool {
 
 // takeJobRedirects makes the job's descriptors those table has, when table is what the redirections of the
 // job's one command made. It is asked once: what the command runs has redirections of its own.
-func (r Runtime) takeJobRedirects(table *fdTable) {
+func (r *Runtime) takeJobRedirects(table *fdTable) {
 	if r.jobTable == nil || r.jobTable != r.fds {
 		return
 	}

@@ -18,7 +18,7 @@ import (
 // A colon in IFS splits nothing here. A path on Windows has one after its drive, `D:/a/x`, where
 // MSYS's, `/d/a/x`, has none, so Git's bash never meets this: `IFS=:` and then `read a < $tmp`,
 // as Oils' read case has it, reads the file there, and would be an ambiguous redirect here.
-func (r Runtime) bashRedirectPath(ctx context.Context, item word, savedStatus int) (path string, ok bool) {
+func (r *Runtime) bashRedirectPath(ctx context.Context, item word, savedStatus int) (path string, ok bool) {
 	words := []word{item}
 	if r.options.braceExpand && mayHoldBrace(item) {
 		words = r.braceWords(item)

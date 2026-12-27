@@ -7,7 +7,7 @@ import "fmt"
 // readingAliases is what a text read now has substituted as it is read: in bash mode with
 // expand_aliases on, the aliases defined; nil otherwise, nemosh and sh substituting as a command
 // runs instead.
-func (r Runtime) readingAliases() map[string]string {
+func (r *Runtime) readingAliases() map[string]string {
 	if !r.BashMode() || r.options == nil || !r.options.expandAliases || len(r.aliases) == 0 {
 		return nil
 	}
@@ -17,7 +17,7 @@ func (r Runtime) readingAliases() map[string]string {
 // aliasReading changes whenever readingAliases' answer does: 0 when it is nil, and otherwise a
 // hash of every name and value, the same in whatever order the map gives them. A text read with
 // one is read again from the next line when it changes; see runChunkLines.
-func (r Runtime) aliasReading() uint64 {
+func (r *Runtime) aliasReading() uint64 {
 	aliases := r.readingAliases()
 	if aliases == nil {
 		return 0

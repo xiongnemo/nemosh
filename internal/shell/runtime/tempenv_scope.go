@@ -36,7 +36,7 @@ func (r Runtime) pushTempenv(assignments []assignment) (Runtime, *localScope, bo
 // popTempenv takes the layer away once its builtin is done: each name it still binds is what it
 // was again, one made local in it too, which bash's layer takes with it. A binding unset to what it
 // hid has left the layer already.
-func (r Runtime) popTempenv(layer *localScope) {
+func (r *Runtime) popTempenv(layer *localScope) {
 	for name, saved := range layer.saved {
 		r.restoreVariable(name, saved)
 	}
@@ -44,7 +44,7 @@ func (r Runtime) popTempenv(layer *localScope) {
 
 // callScope is the running call's own scope, under the layers its builtins have put over it; nil
 // outside a function.
-func (r Runtime) callScope() *localScope {
+func (r *Runtime) callScope() *localScope {
 	for scope := r.locals; scope != nil; scope = scope.outer {
 		if !scope.tempenv {
 			return scope
@@ -55,7 +55,7 @@ func (r Runtime) callScope() *localScope {
 
 // binding is the innermost scope that binds name, what the name was beneath it, and whether that
 // scope is the running call's: its own, or a layer over it.
-func (r Runtime) binding(name string) (*localScope, savedVariable, bool) {
+func (r *Runtime) binding(name string) (*localScope, savedVariable, bool) {
 	current := true
 	for scope := r.locals; scope != nil; scope = scope.outer {
 		if saved, ok := scope.saved[name]; ok {
@@ -72,7 +72,7 @@ func (r Runtime) binding(name string) (*localScope, savedVariable, bool) {
 // whether that was all local had to do: a prefix binding of the running call's becomes its local
 // where it stands, value and all; an outer call's starts a local of this call's with its value and
 // export; and one already the call's own is left as it is.
-func (r Runtime) bashLocal(call *localScope, name string) bool {
+func (r *Runtime) bashLocal(call *localScope, name string) bool {
 	scope, saved, current := r.binding(name)
 	switch {
 	case scope == nil:

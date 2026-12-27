@@ -2,7 +2,7 @@ package runtime
 
 import "context"
 
-func (r Runtime) executeTypedIf(ctx context.Context, node ifNode, savedStatus int) lineResult {
+func (r *Runtime) executeTypedIf(ctx context.Context, node ifNode, savedStatus int) lineResult {
 	// A failing condition is the question, not an error, so `set -e` does not
 	// act on it (POSIX 2.9.1).
 	condition := r.suppressingErrExit().executeTypedList(ctx, node.condition, savedStatus)
@@ -20,7 +20,7 @@ func (r Runtime) executeTypedIf(ctx context.Context, node ifNode, savedStatus in
 	return lineResult{status: status, control: control}
 }
 
-func (r Runtime) executeTypedLoop(ctx context.Context, node loopNode, savedStatus int) lineResult {
+func (r *Runtime) executeTypedLoop(ctx context.Context, node loopNode, savedStatus int) lineResult {
 	r.enterLine(node.line)
 	// A variable that is no name, read in bash mode, is refused before the list is expanded, as
 	// bash refuses it; see parser_bash.go.
@@ -94,7 +94,7 @@ func (r Runtime) executeTypedLoop(ctx context.Context, node loopNode, savedStatu
 	}
 }
 
-func (r Runtime) executeTypedFor(ctx context.Context, node loopNode, savedStatus int) lineResult {
+func (r *Runtime) executeTypedFor(ctx context.Context, node loopNode, savedStatus int) lineResult {
 	r.loops.enter()
 	defer r.loops.leave()
 	// A `<(command)` in the list lasts the whole loop; see heldSubstitutions.
@@ -155,7 +155,7 @@ func (r Runtime) executeTypedFor(ctx context.Context, node loopNode, savedStatus
 	return lineResult{status: status}
 }
 
-func (r Runtime) executeTypedCase(ctx context.Context, node caseNode, savedStatus int) lineResult {
+func (r *Runtime) executeTypedCase(ctx context.Context, node caseNode, savedStatus int) lineResult {
 	r.enterLine(node.line)
 	// A `<(command)` in the word or a pattern lasts until the case is done; see heldSubstitutions.
 	defer r.releaseSubstitutions(r.expansion.held())
@@ -212,7 +212,7 @@ func (r Runtime) executeTypedCase(ctx context.Context, node caseNode, savedStatu
 // is matched rather than compared, so `*`, `?`, and bracket expressions mean
 // what POSIX 2.13.1 says they mean and not just the two literals -- an exact
 // string and a lone `*` -- that used to be recognised here.
-func (r Runtime) caseArmMatches(ctx context.Context, arm caseArmNode, value string, savedStatus int) bool {
+func (r *Runtime) caseArmMatches(ctx context.Context, arm caseArmNode, value string, savedStatus int) bool {
 	for _, candidate := range arm.patterns {
 		if r.matchWordPattern(r.casePattern(ctx, candidate, savedStatus), value) {
 			return true
@@ -229,14 +229,14 @@ func (r Runtime) caseArmMatches(ctx context.Context, arm caseArmNode, value stri
 // readonly name, which assignVar has reported and made a shell error. The loops
 // used to write the variable themselves, past the readonly check and past the
 // environment -- `export x; for x in 5` left a child seeing the old value.
-func (r Runtime) loopVariableRefused() lineResult {
+func (r *Runtime) loopVariableRefused() lineResult {
 	if r.shellErrorRaised() {
 		return r.shellErrorResult()
 	}
 	return lineResult{status: 1}
 }
 
-func (r Runtime) executeForOverArguments(ctx context.Context, node loopNode, savedStatus int) lineResult {
+func (r *Runtime) executeForOverArguments(ctx context.Context, node loopNode, savedStatus int) lineResult {
 	status := 0
 	// The parameters as they are now, whatever a turn makes of them: `set --` in the body
 	// wrote over the list the loop was walking, so `for a; do set -- q r s; done` went on

@@ -6,7 +6,7 @@ import (
 	"fmt"
 )
 
-func (r Runtime) applyRedirects(args []string) ([]string, Streams, func() error, error) {
+func (r *Runtime) applyRedirects(args []string) ([]string, Streams, func() error, error) {
 	tokens := make([]shellToken, len(args))
 	for index, arg := range args {
 		kind := tokenWord
@@ -40,7 +40,7 @@ func (r Runtime) runWordsWithRedirects(ctx context.Context, args []string, liter
 
 // reportFailedRedirection says why a redirection failed, but for a heredoc whose body did not
 // expand, which said so as it failed.
-func (r Runtime) reportFailedRedirection(err error) {
+func (r *Runtime) reportFailedRedirection(err error) {
 	if !errors.Is(err, errHeredocBody) {
 		fmt.Fprintf(r.streams.Stderr, "%s%v\n", r.diagnosticPrefix(), err)
 	}
@@ -49,7 +49,7 @@ func (r Runtime) reportFailedRedirection(err error) {
 // withAppliedRedirects runs a command with its redirections, already expanded, in force for
 // its duration and no longer. The control a command answers with -- `. ./lib.sh 2>/dev/null`
 // that exits -- passes through untouched.
-func (r Runtime) withAppliedRedirects(operations []redirectOperation, run func(Runtime) lineResult) lineResult {
+func (r *Runtime) withAppliedRedirects(operations []redirectOperation, run func(Runtime) lineResult) lineResult {
 	return r.withAppliedRedirectsFor(false, operations, run)
 }
 
@@ -66,9 +66,9 @@ func (r Runtime) withAppliedRedirects(operations []redirectOperation, run func(R
 // descriptors and not for others: `f 2>/dev/null` keeps f's own `exec 3>log` there and not
 // here, a divergence that would need busybox's save-and-restore of the redirected
 // descriptors alone.
-func (r Runtime) withAppliedRedirectsFor(special bool, operations []redirectOperation, run func(Runtime) lineResult) lineResult {
+func (r *Runtime) withAppliedRedirectsFor(special bool, operations []redirectOperation, run func(Runtime) lineResult) lineResult {
 	if len(operations) == 0 {
-		return run(r)
+		return run(*r)
 	}
 	table, err := r.fds.clone()
 	if err != nil {

@@ -140,7 +140,7 @@ func isDeclarationName(name string) bool {
 // y={X,Y}` exports y=X and then y=Y there. busybox has no brace expansion at all. Neither
 // globs one. Not an array literal, whose elements are expanded one by one when the literal
 // is taken apart: `declare -A m=([k]=-{a,b}-)` was two operands, and m ended as `-b-`.
-func (r Runtime) expandAssignmentWord(ctx context.Context, item word, braces bool, savedStatus int) []string {
+func (r *Runtime) expandAssignmentWord(ctx context.Context, item word, braces bool, savedStatus int) []string {
 	expander := r.expandingAssignment()
 	if !braces || assignsArrayLiteral(item) {
 		return expander.expandWord(ctx, assignmentTildeWord(item), savedStatus)
@@ -190,7 +190,7 @@ func assignmentTildeWord(item word) word {
 // a plain literal before expansion, and a value that had to be expanded arrives
 // here instead. Both end at shellArrays.setElement, so the two spellings cannot
 // drift apart.
-func (r Runtime) assignArrayElementText(ctx context.Context, reference arrayReference, value string) int {
+func (r *Runtime) assignArrayElementText(ctx context.Context, reference arrayReference, value string) int {
 	index, err := r.resolveSubscript(ctx, reference.subscript)
 	if err != nil {
 		return 1

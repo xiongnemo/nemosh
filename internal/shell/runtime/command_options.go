@@ -44,7 +44,7 @@ func parseCommandArgs(args []string) (commandRequest, []string, error) {
 }
 
 // commandVerbose is `command -V name`.
-func (r Runtime) commandVerbose(name string) int {
+func (r *Runtime) commandVerbose(name string) int {
 	kinds := r.commandKinds(name)
 	if len(kinds) == 0 && r.BashMode() {
 		// bash's, which bash mode takes: on stderr, status 1.

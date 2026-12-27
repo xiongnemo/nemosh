@@ -59,7 +59,7 @@ func padJobLine(text string) string {
 // which both leave unsaid, as a program's own SIGPIPE is (programStatus).
 //
 // Only for jobs that have ended, so the signal can be read without the scope's lock.
-func (r Runtime) reportSignalled(records []*jobRecord) {
+func (r *Runtime) reportSignalled(records []*jobRecord) {
 	for _, record := range records {
 		if record.signal != 0 && record.signal != 2 && record.signal != 13 {
 			fmt.Fprintln(r.streams.Stderr, proc.SignalWord(record.signal))
@@ -105,7 +105,7 @@ func parseJobsArgs(args []string) (jobsRequest, error) {
 // `-p` prints the pids alone. A job that is a goroutine has no pid: `-p` gives the `%N` its
 // `$!` holds, which `kill` and `wait` take the same way, and `-l` leaves its line as it was.
 // Operands list the jobs they name, and one that names none is status 2, as in busybox.
-func (r Runtime) jobs(args []string) int {
+func (r *Runtime) jobs(args []string) int {
 	request, err := parseJobsArgs(args)
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%sjobs: %v\n", r.diagnosticPrefix(), err)
@@ -150,7 +150,7 @@ func (r Runtime) jobs(args []string) int {
 
 // selectJobs is the listing's records narrowed to the operands and to -r and -s, with the
 // status a missing operand leaves.
-func (r Runtime) selectJobs(records []*jobRecord, request jobsRequest) ([]*jobRecord, int) {
+func (r *Runtime) selectJobs(records []*jobRecord, request jobsRequest) ([]*jobRecord, int) {
 	status := 0
 	if len(request.operands) > 0 {
 		var named []*jobRecord
@@ -185,7 +185,7 @@ func (r Runtime) selectJobs(records []*jobRecord, request jobsRequest) ([]*jobRe
 // wc -l` counts them, and `kill $(jobs -p)` ends them -- until they start jobs of their own.
 // They were an empty table, so both idioms saw no jobs at all. Listing the shell's
 // consumes nothing: its Done is still the shell's to report.
-func (r Runtime) listedJobs() ([]*jobRecord, bool) {
+func (r *Runtime) listedJobs() ([]*jobRecord, bool) {
 	records := r.jobScope.snapshot()
 	if len(records) > 0 || r.jobScope.outer == nil {
 		return records, true
@@ -199,7 +199,7 @@ func (r Runtime) listedJobs() ([]*jobRecord, bool) {
 }
 
 // jobPIDs is `jobs -p`. It reports no status, so it consumes nothing.
-func (r Runtime) jobPIDs(records []*jobRecord) int {
+func (r *Runtime) jobPIDs(records []*jobRecord) int {
 	for _, record := range records {
 		if _, err := fmt.Fprintln(r.streams.Stdout, record.identifier()); err != nil {
 			fmt.Fprintf(r.streams.Stderr, "%sjobs: %v\n", r.diagnosticPrefix(), err)

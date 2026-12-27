@@ -14,7 +14,7 @@ const readUsage = "read: usage: read [-Eers] [-a array] [-d delim] [-i text] [-n
 // not got, `-Y: invalid option`, or one missing its argument, with read's usage, 2; a name it
 // cannot assign, said to be not a valid identifier, 1. nemosh and sh say what they said, every
 // option error 2, as busybox answers.
-func (r Runtime) refuseReadOptions(err error) int {
+func (r *Runtime) refuseReadOptions(err error) int {
 	if !r.BashMode() {
 		fmt.Fprintf(r.streams.Stderr, "%sread: %v\n", r.diagnosticPrefix(), err)
 		if _, name := errors.AsType[readNameError](err); name {
@@ -47,7 +47,7 @@ func (r Runtime) refuseReadOptions(err error) int {
 
 // refuseReadDescriptor says that -u's descriptor cannot be read, status 1: in bash mode, for one
 // not open, bash's `99: invalid file descriptor: Bad file descriptor`.
-func (r Runtime) refuseReadDescriptor(descriptor int, err error) int {
+func (r *Runtime) refuseReadDescriptor(descriptor int, err error) int {
 	if r.BashMode() && (errors.Is(err, errDescriptorAbsent) || errors.Is(err, errDescriptorClosed)) {
 		fmt.Fprintf(r.streams.Stderr, "%sread: %d: invalid file descriptor: Bad file descriptor\n", r.diagnosticPrefix(), descriptor)
 		return 1

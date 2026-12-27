@@ -37,7 +37,7 @@ func (r Runtime) shellAnswers(name string) bool {
 
 // commandPath is where name is run from: this binary for a name the shell answers to, and PATH's
 // program otherwise, or this binary again for sh or bash when PATH has none.
-func (r Runtime) commandPath(name string, remember bool) (string, error) {
+func (r *Runtime) commandPath(name string, remember bool) (string, error) {
 	if r.shellAnswers(name) {
 		if self, err := jobExecutable(); err == nil {
 			return self, nil

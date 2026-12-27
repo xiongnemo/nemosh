@@ -17,7 +17,7 @@ type waitOptions struct {
 
 // parseWaitOptions reads wait's options, and answers the status to return instead when
 // they are wrong, with bash's words.
-func (r Runtime) parseWaitOptions(args []string) (waitOptions, []string, int) {
+func (r *Runtime) parseWaitOptions(args []string) (waitOptions, []string, int) {
 	var options waitOptions
 	for len(args) > 0 && len(args[0]) > 1 && args[0][0] == '-' {
 		option := args[0]
@@ -58,7 +58,7 @@ func (r Runtime) parseWaitOptions(args []string) (waitOptions, []string, int) {
 
 // refuseWaitOption says an option wait cannot take, status 2: in bash mode in bash's words, with
 // wait's usage after them, and otherwise in busybox's.
-func (r Runtime) refuseWaitOption(bash, busybox string) int {
+func (r *Runtime) refuseWaitOption(bash, busybox string) int {
 	if r.BashMode() {
 		fmt.Fprintf(r.streams.Stderr, "%swait: %s\nwait: usage: wait [-fn] [-p var] [id ...]\n", r.diagnosticPrefix(), bash)
 		return 2
@@ -69,14 +69,14 @@ func (r Runtime) refuseWaitOption(bash, busybox string) int {
 
 // startWaitVariable unsets -p's variable before the wait, as bash does: a wait that does not
 // answer for one job leaves nothing in it.
-func (r Runtime) startWaitVariable(ctx context.Context, options waitOptions) {
+func (r *Runtime) startWaitVariable(ctx context.Context, options waitOptions) {
 	if options.variable != "" {
 		r.unset(ctx, []string{"--", options.variable})
 	}
 }
 
 // noteWaited puts the id of the job a wait answered for in -p's variable.
-func (r Runtime) noteWaited(options waitOptions, record *jobRecord) {
+func (r *Runtime) noteWaited(options waitOptions, record *jobRecord) {
 	if options.variable != "" {
 		r.assignVar(options.variable, record.identifier())
 	}

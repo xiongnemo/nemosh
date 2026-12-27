@@ -11,7 +11,7 @@ import (
 // the `..` away first and goes to where the path ends, as nemosh and sh do. Windows itself takes
 // a `..` away before it looks, so the physical cd, -P, would go there too; bash's, through MSYS,
 // does not, and is refused the same way. Measured against Git for Windows' bash 5.3.
-func (r Runtime) bashDotDotMissing(target string) bool {
+func (r *Runtime) bashDotDotMissing(target string) bool {
 	if !r.BashMode() || !strings.Contains(target, "..") {
 		return false
 	}

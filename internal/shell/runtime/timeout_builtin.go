@@ -25,7 +25,7 @@ import (
 // which once it is timed out is 128 and the signal, as on Linux. -v says which signal was sent.
 // --signal and --kill-after are -s and -k. --foreground is what timeout here always does: PROG
 // keeps the console, and only PROG is ended, not what it started, as busybox ends it.
-func (r Runtime) timeoutBuiltin(ctx context.Context, args []string) int {
+func (r *Runtime) timeoutBuiltin(ctx context.Context, args []string) int {
 	options, args, complaint := parseTimeoutOptions(args)
 	if complaint != "" {
 		fmt.Fprintf(r.streams.Stderr, "timeout: %s\n", complaint)

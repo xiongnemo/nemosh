@@ -25,7 +25,7 @@ type hashOptions struct {
 //
 // bash's others: -t prints where a name was found, -d forgets it, -l writes each entry as the
 // command that puts it back, and -p PATH says where a name is, which no `cd` puts in doubt.
-func (r Runtime) hashBuiltin(args []string) int {
+func (r *Runtime) hashBuiltin(args []string) int {
 	options, names, ok := r.parseHashOptions(args)
 	if !ok {
 		return 2
@@ -61,7 +61,7 @@ func (r Runtime) hashBuiltin(args []string) int {
 	return status
 }
 
-func (r Runtime) parseHashOptions(args []string) (hashOptions, []string, bool) {
+func (r *Runtime) parseHashOptions(args []string) (hashOptions, []string, bool) {
 	var options hashOptions
 	index := 0
 	for ; index < len(args); index++ {
@@ -105,7 +105,7 @@ func (r Runtime) parseHashOptions(args []string) (hashOptions, []string, bool) {
 }
 
 // pinCommands is -p: each name is at path, whatever PATH holds.
-func (r Runtime) pinCommands(path string, names []string) int {
+func (r *Runtime) pinCommands(path string, names []string) int {
 	if len(names) == 0 {
 		fmt.Fprintln(r.streams.Stderr, "hash: usage: hash [-lr] [-p pathname] [-dt] [name ...]")
 		return 2
@@ -122,7 +122,7 @@ func (r Runtime) pinCommands(path string, names []string) int {
 }
 
 // hashedCommands is -t and -d, which are about names the table holds and look for none.
-func (r Runtime) hashedCommands(options hashOptions, names []string) int {
+func (r *Runtime) hashedCommands(options hashOptions, names []string) int {
 	if len(names) == 0 {
 		letter := "-t"
 		if !options.tell {
@@ -150,7 +150,7 @@ func (r Runtime) hashedCommands(options hashOptions, names []string) int {
 	return status
 }
 
-func (r Runtime) notHashed(name string) int {
+func (r *Runtime) notHashed(name string) int {
 	fmt.Fprintf(r.streams.Stderr, "%shash: %s: not found\n", r.diagnosticPrefix(), name)
 	return 1
 }

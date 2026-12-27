@@ -16,12 +16,12 @@ import (
 // Calls that were going on when it was set are not in the arrays, as bash's are not reliable then.
 
 // setExtDebug is the shopt's change, with the two options that go with it.
-func (r Runtime) setExtDebug(value bool) {
+func (r *Runtime) setExtDebug(value bool) {
 	r.options.extDebug, r.options.errTrace, r.options.funcTrace = value, value, value
 }
 
 // callArguments are BASH_ARGC and BASH_ARGV, both empty without extdebug.
-func (r Runtime) callArguments() (counts, values []string) {
+func (r *Runtime) callArguments() (counts, values []string) {
 	if !r.options.extDebug {
 		return nil, nil
 	}
@@ -41,7 +41,7 @@ func (r Runtime) callArguments() (counts, values []string) {
 }
 
 // debugVerdict is what the DEBUG trap's status does to the command it ran for under extdebug.
-func (r Runtime) debugVerdict(status int) (lineResult, bool) {
+func (r *Runtime) debugVerdict(status int) (lineResult, bool) {
 	if !r.options.extDebug || status == 0 {
 		return lineResult{}, false
 	}

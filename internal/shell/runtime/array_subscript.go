@@ -29,7 +29,7 @@ import (
 // expansion machinery and a context this path does not carry, and they are refused
 // below rather than quietly becoming zero, because zero is a valid index and would
 // silently read the wrong element.
-func (r Runtime) resolveSubscript(ctx context.Context, subscript string) (int64, error) {
+func (r *Runtime) resolveSubscript(ctx context.Context, subscript string) (int64, error) {
 	text := strings.TrimSpace(withoutDoubleQuotes(subscript))
 	if inner, ok := unwrapSubscriptParameter(text); ok {
 		text = inner

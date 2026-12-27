@@ -31,7 +31,7 @@ const overrideSeparators = " ,;"
 // -- fail outright. docs/design/windows-execution-model.md:38 scopes the
 // override to "shell standalone lookup" and lists the other two forms without
 // qualification, so Nemosh follows the doc here.
-func (r Runtime) appletPreferred(name string) bool {
+func (r *Runtime) appletPreferred(name string) bool {
 	return preferApplet(name, r.vars[overrideAppletsVariable], r.externalExists)
 }
 
@@ -40,7 +40,7 @@ func (r Runtime) appletPreferred(name string) bool {
 // absent is what makes the rest of the lookup fall through to PATH on its own,
 // and it keeps `command -v` telling the truth about what would run -- one
 // routine answers both, as find_command does in busybox (shell/ash.c:9861).
-func (r Runtime) lookupApplet(name string) (applets.Applet, bool) {
+func (r *Runtime) lookupApplet(name string) (applets.Applet, bool) {
 	applet, found := r.registry.Lookup(name)
 	if !found || !r.appletPreferred(name) {
 		return nil, false

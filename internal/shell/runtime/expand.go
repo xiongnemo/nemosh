@@ -61,13 +61,13 @@ func mayHoldBrace(item word) bool {
 	return false
 }
 
-func (r Runtime) expandOneCommandWord(ctx context.Context, item word, savedStatus int) []string {
+func (r *Runtime) expandOneCommandWord(ctx context.Context, item word, savedStatus int) []string {
 	fields, patterns := r.expandWordFields(ctx, item, savedStatus)
 	return r.globFields(fields, patterns)
 }
 
 // globFields is a word's fields with each that is a pattern replaced by the paths it matches.
-func (r Runtime) globFields(fields, patterns []string) []string {
+func (r *Runtime) globFields(fields, patterns []string) []string {
 	// One field that is no pattern, as $i is, is the list the builder made.
 	if len(fields) == 1 && (patterns[0] == "" || !isPathnamePattern(patterns[0])) {
 		return fields
@@ -113,13 +113,13 @@ func (r Runtime) expandWord(ctx context.Context, item word, savedStatus int) []s
 // expansion produced across the whole word; see field_builder.go. A word that comes to no
 // field at all disappears rather than becoming one empty field -- which is what makes
 // `set -- $empty` leave no positional parameters.
-func (r Runtime) expandWordFields(ctx context.Context, item word, savedStatus int) ([]string, []string) {
+func (r *Runtime) expandWordFields(ctx context.Context, item word, savedStatus int) ([]string, []string) {
 	build := r.newFieldBuilder()
 	return r.buildWordFields(ctx, item, savedStatus, &build)
 }
 
 // buildWordFields is expandWordFields into a builder of the caller's, which may split otherwise.
-func (r Runtime) buildWordFields(ctx context.Context, item word, savedStatus int, build *fieldBuilder) ([]string, []string) {
+func (r *Runtime) buildWordFields(ctx context.Context, item word, savedStatus int, build *fieldBuilder) ([]string, []string) {
 	for _, part := range r.tildeParts(item) {
 		switch part.kind {
 		case wordPartLiteral:
@@ -165,7 +165,7 @@ func (r Runtime) buildWordFields(ctx context.Context, item word, savedStatus int
 }
 
 // buildParameter adds a parameter expansion to the word being built.
-func (r Runtime) buildParameter(ctx context.Context, build *fieldBuilder, part wordPart, savedStatus int) {
+func (r *Runtime) buildParameter(ctx context.Context, build *fieldBuilder, part wordPart, savedStatus int) {
 	// Through a nameref, `${!ref}` is the name it leads to; see nameref.go.
 	if name, ok := r.namerefIndirection(part.text); ok {
 		build.expansion(name, part.quote)
@@ -190,7 +190,7 @@ func (r Runtime) buildParameter(ctx context.Context, build *fieldBuilder, part w
 	// Unquoted, an array's `*` forms are a field per element, as `$*` is: with IFS empty,
 	// `${a[*]}` over (a 'b c') is a and b c, in bash. They were joined first, into ab c.
 	star := part.quote == quoteUnquoted && isArrayStarReference(part.text)
-	expander := r
+	expander := *r
 	expander.starFields = star
 	values := expander.expandParameterPart(ctx, part, savedStatus)
 	if joined, isList := r.assignedList(part, values); isList {

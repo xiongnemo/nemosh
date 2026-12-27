@@ -19,7 +19,7 @@ import (
 // an integer and a script that believes it is.
 
 // declareBuiltin is `declare [-aAfFgilnprtux] [name[=value] ...]`.
-func (r Runtime) declareBuiltin(ctx context.Context, args []string) int {
+func (r *Runtime) declareBuiltin(ctx context.Context, args []string) int {
 	options, names, err := parseDeclareOptions(args)
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%sdeclare: %v\n", r.diagnosticPrefix(), err)
@@ -66,7 +66,7 @@ func (r Runtime) declareBuiltin(ctx context.Context, args []string) int {
 // is the call's own, as `local` makes it, unless -g says otherwise. Every declaration here
 // was global, so `f() { declare x=1; }` left x set after f returned, and `typeset` -- the
 // ksh spelling a script uses for a local -- did the same.
-func (r Runtime) declareInFunction(ctx context.Context, options declareOptions, argument string) int {
+func (r *Runtime) declareInFunction(ctx context.Context, options declareOptions, argument string) int {
 	target, _, _ := cutAssignment(argument)
 	if name, _ := splitAssignmentTarget(target); options.global || r.functionDepth == 0 || r.locals == nil || !isVariableName(assignedName(name)) {
 		return r.declareName(ctx, options, argument)
@@ -160,7 +160,7 @@ func parseDeclareOptions(args []string) (declareOptions, []string, error) {
 }
 
 // declareName applies one `name` or `name=value`.
-func (r Runtime) declareName(ctx context.Context, options declareOptions, argument string) int {
+func (r *Runtime) declareName(ctx context.Context, options declareOptions, argument string) int {
 	target, value, assigned := cutAssignment(argument)
 	name, appended := splitAssignmentTarget(target)
 	if reference, ok := parseArrayReference(name); ok {
@@ -231,7 +231,7 @@ func (r Runtime) declareName(ctx context.Context, options declareOptions, argume
 
 // keepsAttribute says, in bash's words, that a `+a`, `+A` or `+r` cannot be made: an array stays
 // one and a readonly name stays readonly. On a name that is neither they mean nothing.
-func (r Runtime) keepsAttribute(name, removed string) bool {
+func (r *Runtime) keepsAttribute(name, removed string) bool {
 	switch {
 	case strings.ContainsRune(removed, 'a') && r.hasIndexedArray(name), strings.ContainsRune(removed, 'A') && r.arrays.isAssociative(name):
 		fmt.Fprintf(r.streams.Stderr, "%sdeclare: %s: cannot destroy array variables in this way\n", r.diagnosticPrefix(), name)
@@ -247,7 +247,7 @@ func (r Runtime) keepsAttribute(name, removed string) bool {
 // the name was declared as. The distinction is the whole point of `declare -A`:
 // without it `m[k]` is an arithmetic subscript and `k` is a variable holding a
 // number.
-func (r Runtime) assignElementByKind(ctx context.Context, reference arrayReference, value string) int {
+func (r *Runtime) assignElementByKind(ctx context.Context, reference arrayReference, value string) int {
 	if r.arrays.isAssociative(reference.name) {
 		key := r.resolveKey(ctx, reference.subscript)
 		// An empty key names nothing, and bash refuses it and ends the script, as an
@@ -269,7 +269,7 @@ func (r Runtime) assignElementByKind(ctx context.Context, reference arrayReferen
 // whose output cannot be pasted into a script is a listing, not a declaration.
 //
 // A name that is not there is 1, as in bash, and the others are printed all the same.
-func (r Runtime) printDeclarations(names []string) int {
+func (r *Runtime) printDeclarations(names []string) int {
 	status := 0
 	for _, name := range names {
 		if !r.printOneDeclaration(strings.SplitN(name, "=", 2)[0]) {
@@ -279,7 +279,7 @@ func (r Runtime) printDeclarations(names []string) int {
 	return status
 }
 
-func (r Runtime) printOneDeclaration(name string) bool {
+func (r *Runtime) printOneDeclaration(name string) bool {
 	text, found := r.declarationText(name)
 	if !found {
 		fmt.Fprintf(r.streams.Stderr, "%sdeclare: %s: not found\n", r.diagnosticPrefix(), name)
@@ -298,7 +298,7 @@ func (r Runtime) printOneDeclaration(name string) bool {
 // Each value and key is quoted as bash quotes it, see internal/shellquote. This used Go's
 // quoting, which is not the shell's: `x=$'a\nb'` came back as the two characters \n, a `$`
 // was left to expand when the line was read back, and a key with a blank came out bare.
-func (r Runtime) declarationText(name string) (string, bool) {
+func (r *Runtime) declarationText(name string) (string, bool) {
 	flags := r.declareFlags(name)
 	if r.arrays.unassigned(name) {
 		// Declared and never assigned, as a scalar is; see declareUnassigned.

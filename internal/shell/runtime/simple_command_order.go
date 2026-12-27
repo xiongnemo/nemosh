@@ -70,7 +70,7 @@ func isExecCommand(arguments []string) bool {
 // lines are: its word expanded once and assigned, with nothing bound for later words to see and
 // then undone, and no list of tokens made of it. It says it ran nothing when the word comes to
 // anything but one assignment, which the whole path then takes.
-func (r Runtime) runLoneAssignment(ctx context.Context, item word, mark, savedStatus int) (lineResult, bool) {
+func (r *Runtime) runLoneAssignment(ctx context.Context, item word, mark, savedStatus int) (lineResult, bool) {
 	values := r.expandAssignmentWord(ctx, item, false, savedStatus)
 	if r.shellErrorRaised() {
 		return r.shellErrorResult(), true

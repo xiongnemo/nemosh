@@ -77,7 +77,7 @@ func isUnimplementedBuiltin(name string) bool {
 // reportUnimplementedBuiltin prints the refusal and reports whether the name was
 // one. Checked before applet lookup and before PATH, so a program that happens
 // to share the name cannot make the answer depend on what is installed.
-func (r Runtime) reportUnimplementedBuiltin(name string) (int, bool) {
+func (r *Runtime) reportUnimplementedBuiltin(name string) (int, bool) {
 	builtin, ok := unimplementedBuiltins(name)
 	if !ok {
 		return 0, false

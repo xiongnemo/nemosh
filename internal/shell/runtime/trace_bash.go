@@ -14,7 +14,7 @@ import (
 // first character for each eval, source, trap and substitution it is inside.
 
 // traceQuoted is a word of the trace: bash's in bash mode, and busybox's otherwise.
-func (r Runtime) traceQuoted(word string) string {
+func (r *Runtime) traceQuoted(word string) string {
 	if r.BashMode() {
 		return bashTraceWord(word)
 	}
@@ -93,7 +93,7 @@ func ansiQuoted(word string) string {
 
 // traceSimpleAsBash is a simple command: each assignment before it on a line of its own, then the
 // command, and for export and readonly the assignments they make, which bash makes after.
-func (r Runtime) traceSimpleAsBash(ctx context.Context, args []string, savedStatus int) {
+func (r *Runtime) traceSimpleAsBash(ctx context.Context, args []string, savedStatus int) {
 	assignments, _ := leadingAssignments(args)
 	for index := range assignments {
 		r.traceLine(ctx, bashTraceAssignment(args[index]), savedStatus)
@@ -126,7 +126,7 @@ func bashTraceAssignment(arg string) string {
 }
 
 // traceHead is a loop's turn or a case, as it is written.
-func (r Runtime) traceHead(ctx context.Context, head func() string, savedStatus int) {
+func (r *Runtime) traceHead(ctx context.Context, head func() string, savedStatus int) {
 	if r.options.xtrace && r.BashMode() {
 		r.traceLine(ctx, strings.TrimRight(head(), " "), savedStatus)
 	}
@@ -170,7 +170,7 @@ func (r Runtime) tracingDeeper() func() {
 }
 
 // deepenedPrefix is PS4 with its first character once more for each level it is inside.
-func (r Runtime) deepenedPrefix(ps4 string) string {
+func (r *Runtime) deepenedPrefix(ps4 string) string {
 	if ps4 == "" || r.traceDepth == 0 || !r.BashMode() {
 		return ps4
 	}

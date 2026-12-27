@@ -15,7 +15,7 @@ import (
 // one; and HOSTNAME is the computer's name when nothing set it, a shell variable that is not
 // exported. None of the three was set. bash's UID, EUID and OSTYPE follow; see
 // setIdentityVariables.
-func (r Runtime) setStartupVariables() {
+func (r *Runtime) setStartupVariables() {
 	r.vars["OPTIND"] = "1"
 	if r.isExported("OPTIND") {
 		r.env.Set("OPTIND", "1")
@@ -39,7 +39,7 @@ func (r Runtime) setStartupVariables() {
 // Windows, the value scripts test for Git Bash, which MSYS2's bash says and Git for Windows'
 // said for years; its bash 2.55 says cygwin. An OSTYPE already set is kept, as bash keeps
 // one.
-func (r Runtime) setIdentityVariables() {
+func (r *Runtime) setIdentityVariables() {
 	uid := applets.CurrentUserID()
 	euid := os.Geteuid()
 	if euid < 0 {

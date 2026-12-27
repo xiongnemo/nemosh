@@ -26,7 +26,7 @@ func (request historyRequest) has(letter byte) bool {
 }
 
 // historyBuiltin prints the numbered list, or changes it, or moves it to or from a file.
-func (r Runtime) historyBuiltin(args []string) int {
+func (r *Runtime) historyBuiltin(args []string) int {
 	request, operands, status := r.parseHistoryOptions(args)
 	if status != 0 {
 		return status
@@ -67,7 +67,7 @@ func (r Runtime) historyBuiltin(args []string) int {
 
 // parseHistoryOptions reads the options as bash's internal_getopt reads "acd:npsrw": in
 // one word or several, -d's position the rest of its word or the next.
-func (r Runtime) parseHistoryOptions(args []string) (historyRequest, []string, int) {
+func (r *Runtime) parseHistoryOptions(args []string) (historyRequest, []string, int) {
 	var request historyRequest
 	for len(args) > 0 && len(args[0]) > 1 && args[0][0] == '-' {
 		word := args[0]
@@ -99,13 +99,13 @@ func (r Runtime) parseHistoryOptions(args []string) (historyRequest, []string, i
 }
 
 // historyMisuse says what was wrong and how history is used, status 2, as bash's does.
-func (r Runtime) historyMisuse(why string) int {
+func (r *Runtime) historyMisuse(why string) int {
 	fmt.Fprintf(r.streams.Stderr, "%shistory: %s\n%s\n", r.diagnosticPrefix(), why, historyUsage)
 	return 2
 }
 
 // listHistory is `history [n]`: the newest n entries, or every one.
-func (r Runtime) listHistory(operands []string) int {
+func (r *Runtime) listHistory(operands []string) int {
 	count := -1
 	if len(operands) > 0 {
 		number, ok := historyNumber(operands[0])
@@ -132,7 +132,7 @@ func historyNumber(text string) (int64, bool) {
 
 // deleteHistory is -d: one position as `history` numbers it, or one counted back from the
 // end, or a range of either, START-END.
-func (r Runtime) deleteHistory(position string) int {
+func (r *Runtime) deleteHistory(position string) int {
 	length := int64(len(r.history.list()))
 	sign := 0
 	if strings.HasPrefix(position, "-") {
@@ -180,7 +180,7 @@ func historyIndex(text string, number, length int64) int64 {
 	return number
 }
 
-func (r Runtime) historyOutOfRange(position string) int {
+func (r *Runtime) historyOutOfRange(position string) int {
 	fmt.Fprintf(r.streams.Stderr, "%shistory: %s: history position out of range\n", r.diagnosticPrefix(), position)
 	return 1
 }

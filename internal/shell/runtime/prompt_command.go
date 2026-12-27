@@ -47,7 +47,7 @@ func (r Runtime) CommandPrompt(ctx context.Context, lastStatus int) string {
 	return expanded
 }
 
-func (r Runtime) promptCommands() []string {
+func (r *Runtime) promptCommands() []string {
 	if !r.arrays.has("PROMPT_COMMAND") {
 		if value := r.vars["PROMPT_COMMAND"]; value != "" {
 			return []string{value}

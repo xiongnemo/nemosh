@@ -6,7 +6,7 @@ import (
 	"fmt"
 )
 
-func (r Runtime) runPipeline(ctx context.Context, args []string) int {
+func (r *Runtime) runPipeline(ctx context.Context, args []string) int {
 	commands, err := splitPipeline(args)
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%s%v\n", r.diagnosticPrefix(), err)

@@ -33,7 +33,7 @@ var compgenSignals = []string{
 
 // compgenActions is every action asked for, each once, in bash's order, as the names that
 // begin with word.
-func (r Runtime) compgenActions(actions []string, word string) []string {
+func (r *Runtime) compgenActions(actions []string, word string) []string {
 	var matches []string
 	for _, action := range compgenActionOrder {
 		if slices.Contains(actions, action) {
@@ -45,7 +45,7 @@ func (r Runtime) compgenActions(actions []string, word string) []string {
 
 // compgenAction is one action's names. Those this shell has no source for -- bindings, groups,
 // hosts, services, and jobs by name -- are none.
-func (r Runtime) compgenAction(action, word string) []string {
+func (r *Runtime) compgenAction(action, word string) []string {
 	switch action {
 	case "alias":
 		return withPrefix(slices.Sorted(maps.Keys(r.aliases)), word)
@@ -98,7 +98,7 @@ func (r Runtime) compgenAction(action, word string) []string {
 
 // compgenCommands is -c: what a command name may be, in bash's order -- aliases, reserved
 // words, functions, builtins and applets, then what is on PATH -- each name once.
-func (r Runtime) compgenCommands(word string) []string {
+func (r *Runtime) compgenCommands(word string) []string {
 	var names []string
 	names = append(names, slices.Sorted(maps.Keys(r.aliases))...)
 	names = append(names, compgenKeywords...)
@@ -116,7 +116,7 @@ func (r Runtime) compgenCommands(word string) []string {
 	return kept
 }
 
-func (r Runtime) arrayNames() []string {
+func (r *Runtime) arrayNames() []string {
 	names := r.arrays.associativeNames()
 	for name := range r.arrays.indexed {
 		names = append(names, name)
@@ -126,13 +126,13 @@ func (r Runtime) arrayNames() []string {
 }
 
 // builtinAndAppletNames is what `builtin` runs: the shell's builtins and its applets.
-func (r Runtime) builtinAndAppletNames() []string {
+func (r *Runtime) builtinAndAppletNames() []string {
 	names := append(slices.Clone(builtinNames), r.registry.Names()...)
 	slices.Sort(names)
 	return slices.Compact(names)
 }
 
-func (r Runtime) exportedNames() []string {
+func (r *Runtime) exportedNames() []string {
 	var names []string
 	for _, entry := range r.env.Environ() {
 		if name, _, ok := strings.Cut(entry, "="); ok && name != "" {
@@ -143,7 +143,7 @@ func (r Runtime) exportedNames() []string {
 	return slices.Compact(names)
 }
 
-func (r Runtime) functionNames() []string {
+func (r *Runtime) functionNames() []string {
 	var names []string
 	for name := range r.functions {
 		names = append(names, name.String())

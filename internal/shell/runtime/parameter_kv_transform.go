@@ -16,7 +16,7 @@ import (
 
 // keyValueWords answers K or k over an indexed or associative array, and reports whether
 // the name was one.
-func (r Runtime) keyValueWords(reference arrayReference, operator byte) ([]string, bool) {
+func (r *Runtime) keyValueWords(reference arrayReference, operator byte) ([]string, bool) {
 	keys, values, associative, ok := r.arrayPairs(reference.name)
 	if !ok {
 		return nil, false
@@ -56,7 +56,7 @@ func (r Runtime) keyValueWords(reference arrayReference, operator byte) ([]strin
 
 // arrayPairs is an array's subscripts, as text, and its values, in order, and whether it is
 // associative. A name that is no array is not one.
-func (r Runtime) arrayPairs(name string) ([]string, []string, bool, bool) {
+func (r *Runtime) arrayPairs(name string) ([]string, []string, bool, bool) {
 	if r.arrays.isAssociative(name) {
 		keys := r.arrays.keysOf(name)
 		values := make([]string, len(keys))

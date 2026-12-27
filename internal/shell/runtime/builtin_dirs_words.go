@@ -26,7 +26,7 @@ func dirStackUsage(key string) string {
 }
 
 // misuseDirStack says a word the builtin cannot read, then its usage, and answers 2.
-func (r Runtime) misuseDirStack(builtin, word, problem string) int {
+func (r *Runtime) misuseDirStack(builtin, word, problem string) int {
 	fmt.Fprintf(r.streams.Stderr, "%s%s: %s: %s\n", r.diagnosticPrefix(), builtin, word, problem)
 	fmt.Fprintf(r.streams.Stderr, "%s: usage: %s\n", builtin, dirStackUsage(builtin))
 	return 2
@@ -35,7 +35,7 @@ func (r Runtime) misuseDirStack(builtin, word, problem string) int {
 // stackPosition reads a `+N` or `-N` word as the entry it names: +0 is the current directory
 // and -0 the oldest entry. ok is false for a word that is not a number after its sign, and
 // inRange for one past the end of the stack.
-func (r Runtime) stackPosition(word string) (position int, ok, inRange bool) {
+func (r *Runtime) stackPosition(word string) (position int, ok, inRange bool) {
 	if !isDigits(word[1:]) {
 		return 0, false, false
 	}
@@ -52,7 +52,7 @@ func (r Runtime) stackPosition(word string) (position int, ok, inRange bool) {
 
 // stackOutOfRange is bash's pushd_error: on an empty stack that is what is said, and
 // otherwise that the word is out of range.
-func (r Runtime) stackOutOfRange(builtin, word string) int {
+func (r *Runtime) stackOutOfRange(builtin, word string) int {
 	if len(r.dirStack.below) == 0 {
 		fmt.Fprintf(r.streams.Stderr, "%s%s: directory stack empty\n", r.diagnosticPrefix(), builtin)
 	} else {
@@ -67,7 +67,7 @@ func isStackWord(word string) bool {
 }
 
 // directoryStackBuiltin is pushd, popd or dirs, by the name in args[0].
-func (r Runtime) directoryStackBuiltin(args []string) int {
+func (r *Runtime) directoryStackBuiltin(args []string) int {
 	switch args[0] {
 	case "pushd":
 		return r.pushd(args[1:])
@@ -80,7 +80,7 @@ func (r Runtime) directoryStackBuiltin(args []string) int {
 // pushd puts the current directory on the stack and changes to another; `+N` turns the
 // stack instead. After `-n` nothing moves: a directory is only put on the stack, as the word
 // it was given.
-func (r Runtime) pushd(args []string) int {
+func (r *Runtime) pushd(args []string) int {
 	words, reading := args, true
 	if len(words) > 0 && words[0] == "--" {
 		words, reading = words[1:], false
@@ -131,7 +131,7 @@ func (r Runtime) pushd(args []string) int {
 
 // popd removes an entry, the top one unless a `+N` or `-N` names another, changing to the
 // one beneath when it removes the current directory -- unless `-n` says not to move.
-func (r Runtime) popd(args []string) int {
+func (r *Runtime) popd(args []string) int {
 	noChange, word, position := false, "", 0
 words:
 	for _, arg := range args {
@@ -172,7 +172,7 @@ words:
 
 // dirs prints the stack, or with `+N` or `-N` the one entry it names -- the last such word
 // given, as in bash.
-func (r Runtime) dirs(args []string) int {
+func (r *Runtime) dirs(args []string) int {
 	format, clear := dirsFormat{}, false
 	word, position, inRange := "", 0, true
 words:

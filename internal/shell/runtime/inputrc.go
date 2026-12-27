@@ -35,7 +35,7 @@ func (r Runtime) ReadInputrc() {
 	}
 }
 
-func (r Runtime) inputrcPaths() []string {
+func (r *Runtime) inputrcPaths() []string {
 	if path, set := r.LookupEnv("INPUTRC"); set && path != "" {
 		return []string{path}
 	}
@@ -51,7 +51,7 @@ func (r Runtime) inputrcPaths() []string {
 type inputrcLevel struct{ outer, on bool }
 
 // bindInputrc reads text as an inputrc in keymap, and answers 1 when a line was refused.
-func (r Runtime) bindInputrc(keymap, prefix, text string, depth int) int {
+func (r *Runtime) bindInputrc(keymap, prefix, text string, depth int) int {
 	status := 0
 	var levels []inputrcLevel
 	active := func() bool { return len(levels) == 0 || levels[len(levels)-1].outer && levels[len(levels)-1].on }
@@ -81,7 +81,7 @@ func (r Runtime) bindInputrc(keymap, prefix, text string, depth int) int {
 }
 
 // includeInputrc is `$include FILE`, ~ its home, no deeper than readline would go.
-func (r Runtime) includeInputrc(keymap, prefix, path string, depth int) int {
+func (r *Runtime) includeInputrc(keymap, prefix, path string, depth int) int {
 	if depth >= 10 {
 		return 0
 	}
@@ -97,7 +97,7 @@ func (r Runtime) includeInputrc(keymap, prefix, path string, depth int) int {
 }
 
 // inputrcTest is an $if's condition.
-func (r Runtime) inputrcTest(condition string) bool {
+func (r *Runtime) inputrcTest(condition string) bool {
 	switch {
 	case strings.HasPrefix(condition, "mode="):
 		mode := "emacs"

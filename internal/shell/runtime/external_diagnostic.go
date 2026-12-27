@@ -77,7 +77,7 @@ func (r Runtime) reportLookupFailureAsBash(name string, err error) int {
 // notFoundHint says the useful thing rather than restating the failure. A name
 // with a separator in it was meant as a path, so PATH is not the answer; a bare
 // name with no PATH to search is a different problem again.
-func (r Runtime) notFoundHint(name string) string {
+func (r *Runtime) notFoundHint(name string) string {
 	// An empty name has no spelling to check and no PATH to blame.
 	if name == "" {
 		return ""
@@ -105,7 +105,7 @@ func (r Runtime) notFoundHint(name string) string {
 }
 
 // notExecutableHint says what a name that is there is, that it will not run.
-func (r Runtime) notExecutableHint(name string, err error) string {
+func (r *Runtime) notExecutableHint(name string, err error) string {
 	switch {
 	case errors.Is(err, errExternalIsDirectory):
 		return name + " is a directory, which is not executable"
@@ -122,7 +122,7 @@ func (r Runtime) notExecutableHint(name string, err error) string {
 // lookupDetails is the `exec` channel: what lookup actually did. It names the
 // directories in the order they were searched and the suffixes appended to a
 // bare name, which is the pair of facts that explain almost every miss.
-func (r Runtime) lookupDetails(name string) []string {
+func (r *Runtime) lookupDetails(name string) []string {
 	details := []string{fmt.Sprintf("name %q", name)}
 	if hasPathSeparator(name) {
 		return append(details, "contains a separator, so PATH was not searched")
@@ -142,7 +142,7 @@ func (r Runtime) lookupDetails(name string) []string {
 // pathDetails is the `path` channel: how an operand became a host path, which
 // is the question behind every "no such file" that names a spelling the user
 // believes in.
-func (r Runtime) pathDetails(operand string) []string {
+func (r *Runtime) pathDetails(operand string) []string {
 	details := []string{
 		fmt.Sprintf("operand %q", operand),
 		"working directory " + r.WorkingDirectory(),

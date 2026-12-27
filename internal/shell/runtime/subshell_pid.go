@@ -86,7 +86,7 @@ func (r Runtime) asSubshell(end context.CancelCauseFunc) (Runtime, func()) {
 }
 
 // processID is $BASHPID: the process's, but in a subshell the subshell's own number.
-func (r Runtime) processID() int {
+func (r *Runtime) processID() int {
 	if r.self == nil || r.special == nil {
 		return os.Getpid()
 	}
@@ -95,7 +95,7 @@ func (r Runtime) processID() int {
 
 // ownSignals gives a subshell that sets a trap somewhere for the signal to be sent to. One that
 // sets none has nothing to catch with, a trap its parent set being the parent's.
-func (r Runtime) ownSignals() {
+func (r *Runtime) ownSignals() {
 	if r.signals == nil && r.self != nil {
 		r.signals = newSignalInbox()
 		r.self.signals.Store(r.signals)

@@ -19,7 +19,7 @@ type shoptRequest struct {
 }
 
 // shoptBuiltin is `shopt [-pqsu] [-o] [name ...]`.
-func (r Runtime) shoptBuiltin(args []string) int {
+func (r *Runtime) shoptBuiltin(args []string) int {
 	request, names, err := parseShoptArgs(args)
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%sshopt: %v\nshopt: usage: shopt [-pqsu] [-o] [optname ...]\n", r.diagnosticPrefix(), err)
@@ -74,7 +74,7 @@ func parseShoptArgs(args []string) (shoptRequest, []string, error) {
 // those off. Named, the status is 1 unless all of them are on, which is bash's and makes
 // `shopt name` a test the way `shopt -q name` is. -p prints each as the command that sets it
 // back.
-func (r Runtime) listShopts(request shoptRequest, names []string) int {
+func (r *Runtime) listShopts(request shoptRequest, names []string) int {
 	if len(names) == 0 {
 		for _, option := range shoptOptions {
 			value := r.shoptValue(option)
@@ -102,7 +102,7 @@ func (r Runtime) listShopts(request shoptRequest, names []string) int {
 	return status
 }
 
-func (r Runtime) printShopt(request shoptRequest, name string, value bool) {
+func (r *Runtime) printShopt(request shoptRequest, name string, value bool) {
 	switch {
 	case request.quiet:
 	case request.print && value:
@@ -116,7 +116,7 @@ func (r Runtime) printShopt(request shoptRequest, name string, value bool) {
 
 // toggleShopts is -s or -u with names. Each is set or refused on its own, so a name this
 // shell does not have leaves the others set, and the status is 1 -- bash's arrangement.
-func (r Runtime) toggleShopts(value bool, names []string) int {
+func (r *Runtime) toggleShopts(value bool, names []string) int {
 	status := 0
 	for _, name := range names {
 		if err := r.setShopt(name, value); err != nil {
@@ -135,7 +135,7 @@ func (r Runtime) toggleShopts(value bool, names []string) int {
 
 // setShopt sets one name, or says why it cannot. A startup name is accepted and keeps its
 // value, which is bash's answer for both.
-func (r Runtime) setShopt(name string, value bool) error {
+func (r *Runtime) setShopt(name string, value bool) error {
 	option, known := lookupShoptOption(name)
 	switch {
 	case !known:
@@ -153,7 +153,7 @@ func (r Runtime) setShopt(name string, value bool) error {
 // shoptSetOptions is -o: the names are `set -o`'s and so is what they do. Named options are
 // printed in shopt's form, and the whole listing in `set -o`'s, as bash prints them -- in
 // bash's order too, by name, where `set -o` keeps busybox's.
-func (r Runtime) shoptSetOptions(request shoptRequest, names []string) int {
+func (r *Runtime) shoptSetOptions(request shoptRequest, names []string) int {
 	if len(names) == 0 {
 		specs := slices.SortedFunc(slices.Values(shellOptionSpecs), func(a, b shellOptionSpec) int {
 			return strings.Compare(a.name, b.name)

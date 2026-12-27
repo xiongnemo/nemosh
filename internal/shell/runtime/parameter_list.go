@@ -84,7 +84,7 @@ func (r Runtime) expandListOperator(ctx context.Context, body string, savedStatu
 // An array that is not set is a list with nothing in it, as bash has it: an operator on
 // "${u[@]}" is no word, and set -u lets it pass as it lets "${u[@]}". It was no list, so the
 // scalar path made one empty word of it, and under set -u ended the script.
-func (r Runtime) parameterList(ctx context.Context, name string) ([]string, bool) {
+func (r *Runtime) parameterList(ctx context.Context, name string) ([]string, bool) {
 	if name == "@" || name == "*" {
 		return append([]string(nil), r.params.values...), true
 	}
@@ -98,7 +98,7 @@ func (r Runtime) parameterList(ctx context.Context, name string) ([]string, bool
 
 // listIndices is the subscripts of the indexed array a list name stands for, in order, and
 // nil for any other list: the positional parameters, an associative array, a scalar.
-func (r Runtime) listIndices(name string) []int64 {
+func (r *Runtime) listIndices(name string) []int64 {
 	reference, ok := parseArrayReference(name)
 	if !ok || r.arrays.isAssociative(reference.name) {
 		return nil
@@ -129,7 +129,7 @@ func (r Runtime) listIndices(name string) []int64 {
 //
 // indices is the array's subscripts, in order, or nil for a list whose positions are its
 // indices.
-func (r Runtime) sliceList(ctx context.Context, elements []string, indices []int64, spec, name string, savedStatus int) ([]string, bool) {
+func (r *Runtime) sliceList(ctx context.Context, elements []string, indices []int64, spec, name string, savedStatus int) ([]string, bool) {
 	return r.joinStar(name, r.sliceElements(ctx, elements, indices, spec, savedStatus)), true
 }
 
@@ -138,7 +138,7 @@ func (r Runtime) sliceList(ctx context.Context, elements []string, indices []int
 // caller takes as the value -- and the `@` forms left as a field each. Only the slice joined
 // them, and every other operator on a `*` form kept its first element alone: bash answers
 // `"${a[*]/b/X}"` over (ab cd) with aX cd, and this answered aX.
-func (r Runtime) joinStar(name string, elements []string) []string {
+func (r *Runtime) joinStar(name string, elements []string) []string {
 	if (strings.HasSuffix(name, "[*]") || name == "*") && !r.starFields {
 		return []string{strings.Join(elements, r.starSeparator())}
 	}
@@ -146,7 +146,7 @@ func (r Runtime) joinStar(name string, elements []string) []string {
 }
 
 // sliceElements is the elements a slice selects, or none when it selects none or is wrong.
-func (r Runtime) sliceElements(ctx context.Context, elements []string, indices []int64, spec string, savedStatus int) []string {
+func (r *Runtime) sliceElements(ctx context.Context, elements []string, indices []int64, spec string, savedStatus int) []string {
 	offsetText, lengthText, hasLength := splitSubstringSpec(spec)
 	offset, err := r.substringNumber(ctx, offsetText, "offset", savedStatus)
 	if err != nil {

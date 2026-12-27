@@ -36,7 +36,7 @@ func (r Runtime) FileModeMask() uint16 {
 // reads the first operand and no other, and refuses any other option; see umask_symbolic.go
 // for the symbolic half, which was "invalid mask". -p is bash's: the mask printed as the
 // command that sets it. bash mode's umask is bash's where the two part; see umask_bash.go.
-func (r Runtime) umask(args []string) int {
+func (r *Runtime) umask(args []string) int {
 	symbolic, reusable := false, false
 	for len(args) > 0 && len(args[0]) > 1 && args[0][0] == '-' {
 		option := args[0]
@@ -81,7 +81,7 @@ func (r Runtime) umask(args []string) int {
 	return 0
 }
 
-func (r Runtime) printUmask(symbolic, reusable bool) {
+func (r *Runtime) printUmask(symbolic, reusable bool) {
 	mask := fmt.Sprintf("%04o", r.mask.value)
 	if symbolic {
 		mask = symbolicMask(r.mask.value)

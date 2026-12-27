@@ -5,7 +5,7 @@ import (
 	"fmt"
 )
 
-func (r Runtime) readonlyBuiltin(ctx context.Context, args []string) int {
+func (r *Runtime) readonlyBuiltin(ctx context.Context, args []string) int {
 	options, args, ok := r.readonlyOptions(args)
 	switch {
 	case !ok:
@@ -57,7 +57,7 @@ func (r Runtime) readonlyBuiltin(ctx context.Context, args []string) int {
 // **The one way, now.** The for loop, `select`, `${x:=word}` and arithmetic each wrote the
 // map themselves, so each of them skipped all of that: `readonly R; : $((R=5))` changed R,
 // and `export x=0; for x in 5; do env; done` showed a child `x=0`.
-func (r Runtime) assignVar(name string, value string) int {
+func (r *Runtime) assignVar(name string, value string) int {
 	// Through a nameref, to what it leads to; see nameref.go.
 	target, handled, err := r.namerefAssignment(name, value)
 	if err != nil {
@@ -122,7 +122,7 @@ func (r Runtime) assignVar(name string, value string) int {
 
 // isArrayName reports a name that is an array of either kind. Nil-safe for the same reason
 // allExport is.
-func (r Runtime) isArrayName(name string) bool {
+func (r *Runtime) isArrayName(name string) bool {
 	if r.arrays == nil {
 		return false
 	}
@@ -133,7 +133,7 @@ func (r Runtime) isArrayName(name string) bool {
 // allExport is nil-safe: a Runtime built by hand for a focused test carries
 // only the fields that test is about, which is how markVarMutation guards its
 // own map too.
-func (r Runtime) allExport() bool {
+func (r *Runtime) allExport() bool {
 	return r.options != nil && r.options.allExport
 }
 
@@ -144,7 +144,7 @@ func (r Runtime) allExport() bool {
 // `local R`, `for R in ...` and `$((R=5))` all end the script with status 2, and a
 // subshell that does it ends only the subshell. `read R` is the exception there, and here
 // -- it refuses, and the script goes on. This used to be a status of 1 and the next line.
-func (r Runtime) refuseReadonly(prefix, name string) int {
+func (r *Runtime) refuseReadonly(prefix, name string) int {
 	if r.BashMode() {
 		return r.refuseReadonlyAsBash(prefix, name)
 	}
@@ -158,7 +158,7 @@ func (r Runtime) refuseReadonly(prefix, name string) int {
 // `cannot unset`. An assignment statement abandons the rest of its line, status 1, as bash's
 // report_error does; anything else answers 1 and the line goes on. Under `set -o posix`, bash's
 // POSIX mode, any of them ends the script with 1.
-func (r Runtime) refuseReadonlyAsBash(prefix, name string) int {
+func (r *Runtime) refuseReadonlyAsBash(prefix, name string) int {
 	switch prefix {
 	case "unset: ":
 		fmt.Fprintf(r.streams.Stderr, "%sunset: %s: cannot unset: readonly variable\n", r.diagnosticPrefix(), name)
@@ -179,7 +179,7 @@ func (r Runtime) refuseReadonlyAsBash(prefix, name string) int {
 // it a shell error, which ends a script as it does there. `export a/b` returned 0 -- and the
 // tail of a value split at a space, `export PATH=$PATH:...` over `C:/Program Files`, went
 // quietly into the environment as a name nothing could read back.
-func (r Runtime) refuseName(prefix, name string) int {
+func (r *Runtime) refuseName(prefix, name string) int {
 	fmt.Fprintf(r.streams.Stderr, "%s%s%s: bad variable name\n", r.diagnosticPrefix(), prefix, name)
 	r.raiseShellError()
 	return 2
@@ -188,14 +188,14 @@ func (r Runtime) refuseName(prefix, name string) int {
 // notIdentifier is bash's refusal of an operand that is no name, which bash mode takes:
 // "export: `1x=2': not a valid identifier", the operand as written, status 1, and the builtin
 // goes on with its other operands.
-func (r Runtime) notIdentifier(builtin, operand string) int {
+func (r *Runtime) notIdentifier(builtin, operand string) int {
 	fmt.Fprintf(r.streams.Stderr, "%s%s: `%s': not a valid identifier\n", r.diagnosticPrefix(), builtin, operand)
 	return 1
 }
 
 // isReadonly answers for a name, or for the array an element belongs to: `readonly a`
 // protects `a[0]` as well.
-func (r Runtime) isReadonly(name string) bool {
+func (r *Runtime) isReadonly(name string) bool {
 	if reference, ok := parseArrayReference(name); ok {
 		name = reference.name
 	}
@@ -203,7 +203,7 @@ func (r Runtime) isReadonly(name string) bool {
 	return ok
 }
 
-func (r Runtime) markVarMutation(name string) {
+func (r *Runtime) markVarMutation(name string) {
 	if r.mutatedVars != nil {
 		r.mutatedVars[name] = struct{}{}
 	}

@@ -25,7 +25,7 @@ import (
 
 // buildDefault adds a `-` or `+` expansion to the word being built, and reports whether the
 // part was one.
-func (r Runtime) buildDefault(ctx context.Context, build *fieldBuilder, part wordPart, savedStatus int) bool {
+func (r *Runtime) buildDefault(ctx context.Context, build *fieldBuilder, part wordPart, savedStatus int) bool {
 	name, operator, word, ok := defaultForm(part.text)
 	if !ok {
 		return false
@@ -81,7 +81,7 @@ func defaultForm(text string) (string, string, string, bool) {
 // One answer here is bash's alone: under an empty IFS, unquoted `${*:+y}` of two empty
 // parameters is y. busybox-w32 gives nothing there while taking the same parameters as set
 // for `${*:-x}`, which cannot both be so.
-func (r Runtime) defaultMissing(ctx context.Context, name, operator string, quoted bool, savedStatus int) (bool, bool) {
+func (r *Runtime) defaultMissing(ctx context.Context, name, operator string, quoted bool, savedStatus int) (bool, bool) {
 	colon := strings.HasPrefix(operator, ":")
 	if elements, isList := r.parameterList(ctx, name); isList {
 		switch {
@@ -109,7 +109,7 @@ func listReference(name string) string {
 // buildOperand adds an operator's word. quoted is whether the expansion it belongs to is in
 // double quotes, which makes the whole word quoted: a double quote in it is only removed, and
 // a single quote is an ordinary character, as it is in a double-quoted word.
-func (r Runtime) buildOperand(ctx context.Context, build *fieldBuilder, word string, quoted bool, savedStatus int) {
+func (r *Runtime) buildOperand(ctx context.Context, build *fieldBuilder, word string, quoted bool, savedStatus int) {
 	if quoted {
 		// An expansion in double quotes is a word even when it comes to nothing.
 		build.text("", false)
@@ -182,7 +182,7 @@ func (r Runtime) buildOperand(ctx context.Context, build *fieldBuilder, word str
 }
 
 // buildQuotedText adds the inside of a double-quoted piece of an operator's word.
-func (r Runtime) buildQuotedText(ctx context.Context, build *fieldBuilder, text string, savedStatus int) {
+func (r *Runtime) buildQuotedText(ctx context.Context, build *fieldBuilder, text string, savedStatus int) {
 	for index := 0; index < len(text); {
 		switch char := text[index]; {
 		case char == '\\' && index+1 < len(text) && strings.IndexByte("$`\"\\\n", text[index+1]) >= 0:
@@ -200,7 +200,7 @@ func (r Runtime) buildQuotedText(ctx context.Context, build *fieldBuilder, text 
 // buildEmbedded adds the expansion that starts at the `$` at index, and answers where it
 // ends. A parameter goes through buildParameter, so a list in it is fields and a default in
 // it is this again.
-func (r Runtime) buildEmbedded(ctx context.Context, build *fieldBuilder, text string, index int, quoted bool, savedStatus int) int {
+func (r *Runtime) buildEmbedded(ctx context.Context, build *fieldBuilder, text string, index int, quoted bool, savedStatus int) int {
 	end := expansionEndAt(text, index)
 	quote := quoteUnquoted
 	if quoted {

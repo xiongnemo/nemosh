@@ -12,7 +12,7 @@ import (
 // of a subshell are its own and not the shell's.
 
 // childrenEnded notes that count of them have. The trap's own do not run it again.
-func (r Runtime) childrenEnded(count int) {
+func (r *Runtime) childrenEnded(count int) {
 	if r.signals == nil || !r.signals.children.Load() || r.trapRunning[trapCHLD] {
 		return
 	}
@@ -29,7 +29,7 @@ func (b *signalInbox) childEnded() {
 }
 
 // commandEnded notes the end of a command that bash forks for.
-func (r Runtime) commandEnded(name string) {
+func (r *Runtime) commandEnded(name string) {
 	if r.signals == nil || !r.signals.children.Load() || !bashForksFor(name) {
 		return
 	}

@@ -9,7 +9,7 @@ import (
 // sortMatches puts a pattern's matches in the order bash mode's locale collates them, and by
 // byte without one; see globCollation. A key Windows cannot give, for a locale it does not know,
 // leaves the byte order, as bash keeps the C locale when it cannot change to the one asked for.
-func (r Runtime) sortMatches(matches []string) {
+func (r *Runtime) sortMatches(matches []string) {
 	locale := r.globCollation()
 	if locale == "" {
 		slices.Sort(matches)
@@ -44,7 +44,7 @@ func (r Runtime) sortMatches(matches []string) {
 // locale, and in bash mode with none of them set or the C locale, C.UTF-8 and POSIX among it.
 // Git bash collates through Windows, which is why its en_US order is not glibc's. Measured
 // 2026-11-22 with Git for Windows' bash 5.3.
-func (r Runtime) globCollation() string {
+func (r *Runtime) globCollation() string {
 	if !r.BashMode() {
 		return ""
 	}

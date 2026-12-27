@@ -70,7 +70,7 @@ func (r Runtime) Prompt(ctx context.Context, text string, lastStatus int) string
 // promptExpansionFailed is whether expanding a prompt raised a shell error, and clears it. The
 // error has been said; left standing, it abandoned the command typed next, and at a prompt
 // whose every drawing fails, every command after it.
-func (r Runtime) promptExpansionFailed() bool {
+func (r *Runtime) promptExpansionFailed() bool {
 	if r.expansion == nil || !r.shellErrorRaised() {
 		return false
 	}
@@ -83,7 +83,7 @@ func (r Runtime) promptExpansionFailed() bool {
 // prompt's, which bash has for both. So `x='\'; y=h; v='$x$y'` is \h, and not the host. It was
 // refused, as a half of prompt expansion the line editor held.
 // With promptvars off it is decoded alone, as bash's is.
-func (r Runtime) promptTransform(ctx context.Context, value string, savedStatus int) string {
+func (r *Runtime) promptTransform(ctx context.Context, value string, savedStatus int) string {
 	if !r.options.promptVars {
 		return decodePrompt(value, r.now(), r.promptFacts(false), false)
 	}
@@ -92,7 +92,7 @@ func (r Runtime) promptTransform(ctx context.Context, value string, savedStatus 
 
 // expandPromptText expands text as the inside of double quotes. keepEscapedDollar is busybox's
 // PSSYNTAX, a prompt's: a `\$` comes out as written rather than as `$`.
-func (r Runtime) expandPromptText(ctx context.Context, text string, lastStatus int, keepEscapedDollar bool) string {
+func (r *Runtime) expandPromptText(ctx context.Context, text string, lastStatus int, keepEscapedDollar bool) string {
 	if text == "" {
 		return ""
 	}

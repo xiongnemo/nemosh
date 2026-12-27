@@ -78,7 +78,7 @@ func (p *arithmeticParser) operandFault(token string) error {
 
 // locateFault places a fault the evaluation of expression raised, in bash mode, where one deeper
 // has not placed it already.
-func (r Runtime) locateFault(err error, expression string, tokens []string) error {
+func (r *Runtime) locateFault(err error, expression string, tokens []string) error {
 	var fault *arithmeticFault
 	if !r.BashMode() || !errors.As(err, &fault) || fault.bash {
 		return err

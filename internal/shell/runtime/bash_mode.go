@@ -42,7 +42,7 @@ func (r Runtime) EnterBashMode() {
 // read-only, `declare -ir PPID="..."`, and `$_` the path that ran the shell, so `set -u` finds it
 // set. busybox's PPID takes an assignment, and its `$_` is unset until a command has run, as
 // nemosh's and sh's are. Measured against Git for Windows' bash 5.3.
-func (r Runtime) setBashStartupVariables() {
+func (r *Runtime) setBashStartupVariables() {
 	if r.special != nil {
 		r.vars["PPID"] = strconv.Itoa(r.special.ppid)
 		r.readonly["PPID"] = struct{}{}
@@ -58,7 +58,7 @@ func (r Runtime) setBashStartupVariables() {
 }
 
 // BashMode is whether the shell is in bash mode.
-func (r Runtime) BashMode() bool {
+func (r *Runtime) BashMode() bool {
 	return r.options.bashMode
 }
 
@@ -75,6 +75,6 @@ func (r Runtime) BashBuiltinPrefix() (string, bool) {
 // announcesJobs is whether a job put in the background is announced, `[1] PID`: at a session's
 // own command line. bash says nothing for one in a subshell, a command substitution or a
 // pipeline stage, and busybox-w32 says it there too.
-func (r Runtime) announcesJobs() bool {
+func (r *Runtime) announcesJobs() bool {
 	return r.interactive.session && (!r.BashMode() || r.subshellDepth == 0 && !r.interactive.stage)
 }

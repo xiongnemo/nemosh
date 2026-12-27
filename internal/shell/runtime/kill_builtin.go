@@ -27,7 +27,7 @@ import (
 // Its failures have busybox's statuses, in this shell's words: no operand is 1, where bash
 // prints its usage with 2; and the status is how many operands failed, as busybox counts
 // them -- 255 at most here, where 256 would have read as success.
-func (r Runtime) killBuiltin(args []string) int {
+func (r *Runtime) killBuiltin(args []string) int {
 	signal, operands, err := parseKillSignal(args)
 	if err != nil {
 		// 1, as both references answer a signal they will not send.
@@ -67,7 +67,7 @@ func (r Runtime) killBuiltin(args []string) int {
 	return min(failures, 255)
 }
 
-func (r Runtime) killOne(operand string, signal int) error {
+func (r *Runtime) killOne(operand string, signal int) error {
 	if strings.HasPrefix(operand, "%") {
 		return r.killJob(operand, signal)
 	}
@@ -105,7 +105,7 @@ func (r Runtime) killOne(operand string, signal int) error {
 // prompt ignores TERM, INT and QUIT it has no trap for, as bash's does, so `kill $$` typed
 // there does not close the terminal. It reports whether it took the signal, which a
 // subshell, having no inbox, cannot.
-func (r Runtime) killSelf(signal int) bool {
+func (r *Runtime) killSelf(signal int) bool {
 	if r.goroutineJob {
 		return false
 	}
@@ -140,7 +140,7 @@ func (r Runtime) killSelf(signal int) bool {
 // refuse `kill $pid` once the process is gone. Here `$!` *is* `%1`, so the
 // second is the one a script is actually writing, and it is the same answer
 // `kill PID` gives for a process that has exited.
-func (r Runtime) killJob(spec string, signal int) error {
+func (r *Runtime) killJob(spec string, signal int) error {
 	record, ok := r.jobScope.lookup(r.jobScope.resolveJobSpec(spec))
 	if !ok {
 		return errors.New(noSuchJob(spec))

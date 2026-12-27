@@ -6,7 +6,7 @@ import "fmt"
 // false, having said why, where it cannot be. An array of one kind is not made the other, as
 // in bash: `declare -A` over an indexed array emptied it. A scalar made an array is its
 // element or key 0, as there; it was dropped.
-func (r Runtime) declareArrayKind(name string, options declareOptions) bool {
+func (r *Runtime) declareArrayKind(name string, options declareOptions) bool {
 	scalar, isScalar := r.vars[name]
 	isScalar = isScalar && !r.isArrayName(name)
 	switch {

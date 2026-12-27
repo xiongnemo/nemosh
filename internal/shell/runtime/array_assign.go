@@ -90,7 +90,7 @@ func parseArrayAssignmentWord(item word) (arrayAssignment, bool) {
 // Only leading ones, and only when nothing else is on the line: `a=(x) echo hi`
 // is not something bash supports either, because an array cannot be passed in a
 // command's temporary environment.
-func (r Runtime) applyArrayAssignments(ctx context.Context, command []word, savedStatus int) ([]word, bool) {
+func (r *Runtime) applyArrayAssignments(ctx context.Context, command []word, savedStatus int) ([]word, bool) {
 	// Most commands begin with a name, and have none of either kind.
 	if len(command) == 0 || !mayAssign(command[0]) {
 		return command, false
@@ -135,7 +135,7 @@ func commandFollowsAssignments(command []word) bool {
 //
 // The words are copied only once one is dropped: until then the command is answered as it
 // is, which the caller ignores, and copying it was an allocation for every command run.
-func (r Runtime) refusePrefixElements(command []word) ([]word, bool) {
+func (r *Runtime) refusePrefixElements(command []word) ([]word, bool) {
 	var kept []word
 	drop := func(index int) {
 		if kept == nil {
@@ -235,7 +235,7 @@ func (r Runtime) assignArray(ctx context.Context, assignment arrayAssignment, sa
 // rule: a bare reference to an array is its element zero. Without it `echo $a`
 // after an array assignment would print nothing, and the difference between an
 // array and a scalar would show up as an empty line rather than as a design.
-func (r Runtime) syncArrayScalar(name string) {
+func (r *Runtime) syncArrayScalar(name string) {
 	value, _ := r.arrays.valueAt(name, 0)
 	r.vars[name] = value
 }
@@ -244,7 +244,7 @@ func (r Runtime) syncArrayScalar(name string) {
 // its element 0 -- key 0, for an associative one -- and is unset when it has none, as bash
 // reads it. This read the stored scalar: an associative array has none, so `$m` was empty
 // whatever m held, and an indexed one's is the copy above, which `unset 'a[0]'` left behind.
-func (r Runtime) scalarVariable(name string) (string, bool) {
+func (r *Runtime) scalarVariable(name string) (string, bool) {
 	switch {
 	case r.arrays == nil:
 	case r.arrays.isAssociative(name):
@@ -261,7 +261,7 @@ func (r Runtime) scalarVariable(name string) (string, bool) {
 // `IFS=, parts=($line)` -- the way to split a line into an array -- the array came after a
 // scalar and was never seen: it was expanded as an ordinary word and assigned as text. Left
 // to right, because `x=1 a=($x)` has to see the x it has just set.
-func (r Runtime) applyMixedAssignments(ctx context.Context, command []word, savedStatus int) bool {
+func (r *Runtime) applyMixedAssignments(ctx context.Context, command []word, savedStatus int) bool {
 	arrays := 0
 	for _, item := range command {
 		if _, ok := parseArrayAssignmentWord(item); ok {

@@ -35,7 +35,7 @@ type arrayElement struct {
 // assignCompound replaces name with the elements of a compound assignment, or adds them to
 // it for `+=`. A readonly name is refused as any assignment to one is -- this path had no
 // check, so `readonly a; a=(1 2)` replaced it.
-func (r Runtime) assignCompound(ctx context.Context, name, raw string, extend bool, savedStatus int) int {
+func (r *Runtime) assignCompound(ctx context.Context, name, raw string, extend bool, savedStatus int) int {
 	// Through a nameref, the array it leads to; see nameref.go. One that leads nowhere yet
 	// becomes the array itself, and says so, as bash's does.
 	if _, set := r.vars[name]; !set && r.attributes[name].nameref {
@@ -60,7 +60,7 @@ func (r Runtime) assignCompound(ctx context.Context, name, raw string, extend bo
 
 // assignIndexedCompound writes an indexed array. An element without a subscript goes at the
 // index after the one before it, which is bash's rule: `a=([5]=x y)` puts y at 6.
-func (r Runtime) assignIndexedCompound(name string, elements []arrayElement, extend bool) int {
+func (r *Runtime) assignIndexedCompound(name string, elements []arrayElement, extend bool) int {
 	next := int64(0)
 	if extend {
 		// A scalar appended to becomes the array's element 0, empty or not, as in bash:
@@ -82,7 +82,7 @@ func (r Runtime) assignIndexedCompound(name string, elements []arrayElement, ext
 // negative subscript counts back from the end of the array as it stands by then, as in bash:
 // `a=([5]=x [-1]=y)` is y at 5, and `a+=([-1]=z)` replaces the last element. It was refused.
 // `[i]+=v` appends to what is at i by then, so `a=([1]=x [1]+=y)` is xy.
-func (r Runtime) writeIndexedElements(name string, elements []arrayElement, next int64) int {
+func (r *Runtime) writeIndexedElements(name string, elements []arrayElement, next int64) int {
 	for _, element := range elements {
 		index := next
 		if element.keyed {
@@ -115,7 +115,7 @@ func (r Runtime) writeIndexedElements(name string, elements []arrayElement, next
 // what k held before the assignment, as bash's does -- it writes the new array apart from the
 // old one and puts it in place at the end -- so `m=([k]=1 [k]+=2)` is 2, and `m+=([k]+=2)`
 // appends to the array as it is.
-func (r Runtime) assignAssociativeCompound(name string, elements []arrayElement, extend bool) int {
+func (r *Runtime) assignAssociativeCompound(name string, elements []arrayElement, extend bool) int {
 	// clearAssociative puts a new array in the old one's place, so this is the old one still.
 	before := r.arrays.associative[name]
 	if !extend {
@@ -153,7 +153,7 @@ func (r Runtime) assignAssociativeCompound(name string, elements []arrayElement,
 // the command, status 1, the elements before it written. bash does so wherever the list was:
 // `declare -a m=([-1]=x); echo $?` never gets to the echo, as `m=([-1]=x)` does not. A plain
 // assignment's other failures are failAssignment's.
-func (r Runtime) refuseElement(message string) int {
+func (r *Runtime) refuseElement(message string) int {
 	fmt.Fprintf(r.streams.Stderr, "%s%v\n", r.diagnosticPrefix(), message)
 	if !r.expansion.shellError {
 		r.expansion.shellError, r.expansion.discard = true, true
@@ -163,7 +163,7 @@ func (r Runtime) refuseElement(message string) int {
 
 // attributedOrAsWritten is a map value with the name's attributes applied, or as written if
 // they cannot be: a map's assignment is not refused element by element, in bash either.
-func (r Runtime) attributedOrAsWritten(name, value string) string {
+func (r *Runtime) attributedOrAsWritten(name, value string) string {
 	if attributed, err := r.applyAttributes(name, value); err == nil {
 		return attributed
 	}
@@ -179,7 +179,7 @@ func (r Runtime) attributedOrAsWritten(name, value string) string {
 // they were the matches and `-a- -b-`, joined -- and its subscript is expanded the same way,
 // with a tilde at its start. For an associative array, a word without a subscript is the last
 // one expanded, as in bash, where the list stops at it.
-func (r Runtime) compoundElements(ctx context.Context, raw string, associative bool, savedStatus int) []arrayElement {
+func (r *Runtime) compoundElements(ctx context.Context, raw string, associative bool, savedStatus int) []arrayElement {
 	// In the shell's mode, as the literal was read in it; see parseBudget.bash.
 	tokens, err := scanShellTokensWithBudget(strings.TrimSpace(raw), &parseBudget{bash: r.BashMode()}, 0)
 	if err != nil {
@@ -218,7 +218,7 @@ func (r Runtime) compoundElements(ctx context.Context, raw string, associative b
 	return elements
 }
 
-func (r Runtime) expandUnsplit(ctx context.Context, item word, savedStatus int) string {
+func (r *Runtime) expandUnsplit(ctx context.Context, item word, savedStatus int) string {
 	return strings.Join(r.expandingAssignment().expandWord(ctx, item, savedStatus), " ")
 }
 

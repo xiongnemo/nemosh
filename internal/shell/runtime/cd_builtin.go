@@ -15,14 +15,14 @@ import (
 // kept none of that: bare `cd` stayed put, `-` was looked up as a directory
 // name, and $PWD held whatever the process started with -- a stale value that
 // was then handed to every child.
-func (r Runtime) cd(args []string) int { return r.changeDirectory("cd", args) }
+func (r *Runtime) cd(args []string) int { return r.changeDirectory("cd", args) }
 
 // changeDirectory is cd's body, with the name to blame handed in.
 //
 // pushd and popd move the shell by calling this, and before it took a name they
 // reported their failures as `cd:` -- so `pushd nosuchdir` blamed a builtin the user had
 // not typed. bash attributes it to the one that was run, and so does this.
-func (r Runtime) changeDirectory(as string, args []string) int {
+func (r *Runtime) changeDirectory(as string, args []string) int {
 	physical, args, ok := r.directoryOptions(as, args)
 	if !ok {
 		return 2
@@ -67,18 +67,18 @@ func reportCD(r Runtime, quiet bool, format string, args ...any) {
 // words, but "cannot" for its "can't", and its 2 for cd, from the error cdcmd raises (`can't cd
 // to %s`), which leaves 2 as any regular builtin's error does. pushd and popd are bash's, and
 // say bash's, with 1.
-func (r Runtime) cdFailure(as, target, reason string, quiet bool) int {
+func (r *Runtime) cdFailure(as, target, reason string, quiet bool) int {
 	if as != "cd" {
-		reportCD(r, quiet, "%s%s: %s: %s\n", r.diagnosticPrefix(), as, target, reason)
+		reportCD(*r, quiet, "%s%s: %s: %s\n", r.diagnosticPrefix(), as, target, reason)
 		return 1
 	}
 	// bash mode's are bash's words and status, `cd: DIR: No such file or directory` and 1.
 	status := 2
 	if r.BashMode() {
-		reportCD(r, quiet, "%scd: %s: %s\n", r.diagnosticPrefix(), target, reason)
+		reportCD(*r, quiet, "%scd: %s: %s\n", r.diagnosticPrefix(), target, reason)
 		status = 1
 	} else {
-		reportCD(r, quiet, "%scd: cannot cd to %s: %s\n", r.diagnosticPrefix(), target, reason)
+		reportCD(*r, quiet, "%scd: cannot cd to %s: %s\n", r.diagnosticPrefix(), target, reason)
 	}
 	// `cd C:\Users` unquoted reaches cd as C:Users, the backslash taken as an escape, which is a
 	// drive-relative path and goes somewhere else or nowhere. It was refused outright before
@@ -87,7 +87,7 @@ func (r Runtime) cdFailure(as, target, reason string, quiet bool) int {
 	// when the prompt has said it of the line already, before it ran (escape_hint.go): this one
 	// is left for a backslash it could not see, an alias's or a function's.
 	if r.interactive.session && !r.interactive.escapesHinted && !quiet && looksLikeEatenBackslash(target) {
-		reportCD(r, quiet, "hint: a backslash outside quotes is an escape, so %s may have been typed %s:\\%s; quote it, or write %s:/%s\n",
+		reportCD(*r, quiet, "hint: a backslash outside quotes is an escape, so %s may have been typed %s:\\%s; quote it, or write %s:/%s\n",
 			target, target[:1], target[2:], target[:1], target[2:])
 	}
 	return status
@@ -101,7 +101,7 @@ func looksLikeEatenBackslash(target string) bool {
 
 // tryChangeDirectory is one attempt. quiet suppresses the diagnostics, which is what lets
 // the CDPATH search try several places without narrating each miss.
-func (r Runtime) tryChangeDirectory(as, target string, printResult, quiet, physical bool) int {
+func (r *Runtime) tryChangeDirectory(as, target string, printResult, quiet, physical bool) int {
 	// bash's directory before a `..` has to be there; see cd_dotdot_bash.go.
 	if r.bashDotDotMissing(target) {
 		return r.cdFailure(as, target, "No such file or directory", quiet)
@@ -118,7 +118,7 @@ func (r Runtime) tryChangeDirectory(as, target string, printResult, quiet, physi
 		var hostOnly pathmodel.HostOnlyUNCError
 		if errors.As(err, &hostOnly) {
 			status := r.cdFailure(as, target, "No such file or directory", quiet)
-			reportCD(r, quiet, "hint: %v\n", hostOnly)
+			reportCD(*r, quiet, "hint: %v\n", hostOnly)
 			return status
 		}
 		return r.cdFailure(as, target, err.Error(), quiet)
@@ -166,7 +166,7 @@ func (r Runtime) tryChangeDirectory(as, target string, printResult, quiet, physi
 
 // PWD and OLDPWD are exported the way busybox sets them, because their whole
 // use is to be read by something else -- a prompt, a subshell, a child process.
-func (r Runtime) setDirectoryVariable(name, value string) {
+func (r *Runtime) setDirectoryVariable(name, value string) {
 	r.vars[name] = value
 	r.env.Set(name, value)
 	r.markVarMutation(name)

@@ -89,7 +89,7 @@ func (r Runtime) expandParameterPart(ctx context.Context, part wordPart, savedSt
 	return []string{value}
 }
 
-func (r Runtime) commandSubstitutionScript(ctx context.Context, script Script, savedStatus int) string {
+func (r *Runtime) commandSubstitutionScript(ctx context.Context, script Script, savedStatus int) string {
 	var stdout bytes.Buffer
 	child, err := r.subshellSnapshot(ctx)
 	if err != nil {

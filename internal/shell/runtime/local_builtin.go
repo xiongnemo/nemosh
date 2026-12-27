@@ -21,7 +21,7 @@ import (
 // Outside a function there is nothing to restore to, and the shells report that
 // rather than quietly behaving like an assignment. busybox raises it, so it ends a script
 // with 2, local being special there; it was 1, and the script went on.
-func (r Runtime) local(ctx context.Context, args []string) int {
+func (r *Runtime) local(ctx context.Context, args []string) int {
 	if (r.functionDepth == 0 || r.locals == nil) && r.BashMode() {
 		// bash's: status 1, and the line goes on.
 		fmt.Fprintln(r.streams.Stderr, r.diagnosticPrefix()+"local: can only be used in a function")
@@ -67,7 +67,7 @@ func (r Runtime) local(ctx context.Context, args []string) int {
 // it. A read-only name cannot be shadowed, and that refusal is fatal as an assignment to
 // it is. For an element, `local a[3]=4`, it is the array that becomes the call's, as in
 // bash; that was a bad variable name.
-func (r Runtime) declareLocal(ctx context.Context, builtin string, options declareOptions, arg string) int {
+func (r *Runtime) declareLocal(ctx context.Context, builtin string, options declareOptions, arg string) int {
 	target, _, _ := cutAssignment(arg)
 	name, _ := splitAssignmentTarget(target)
 	name = assignedName(name)

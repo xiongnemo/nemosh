@@ -14,7 +14,7 @@ import (
 //
 // Part by part, so an unquoted `$re` stays a pattern beside a quoted literal. Only for this
 // operand: every other term is expanded once, as a whole, as it always was.
-func (r Runtime) regexOperandTerm(ctx context.Context, item word, savedStatus int) conditionTerm {
+func (r *Runtime) regexOperandTerm(ctx context.Context, item word, savedStatus int) conditionTerm {
 	var text, source strings.Builder
 	quoted := false
 	// Tilde-prefixes first, over the whole word: each part below is expanded on its own,

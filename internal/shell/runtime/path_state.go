@@ -52,7 +52,7 @@ func (r Runtime) ResolveNemoshPath(path string) (pathmodel.ResolvedPath, error) 
 	return resolved, nil
 }
 
-func (r Runtime) nativeWorkingDirectory() (string, error) {
+func (r *Runtime) nativeWorkingDirectory() (string, error) {
 	if r.initErr != nil {
 		return "", r.initErr
 	}
@@ -73,7 +73,7 @@ func (r Runtime) CanonicalizeNativePath(origin pathmodel.Path, native string) (p
 // filesystem stores for it. A virtual root such as /tmp or a device path has no
 // on-disk name to ask about, and the drive alias itself stays lowercase, which
 // is what windows-path-model.md asks for.
-func (r Runtime) withRealCase(resolved pathmodel.ResolvedPath) pathmodel.ResolvedPath {
+func (r *Runtime) withRealCase(resolved pathmodel.ResolvedPath) pathmodel.ResolvedPath {
 	if resolved.Device || resolved.Native == "" {
 		return resolved
 	}

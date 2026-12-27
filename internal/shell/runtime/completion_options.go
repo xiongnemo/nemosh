@@ -79,7 +79,7 @@ func (options completionOptions) has(letter byte) bool {
 // clustered, an option's value in the rest of its word or the next. flags are the letters the
 // builtin takes alone besides the actions, and values the ones that take a value. It answers
 // the options and where the operands begin.
-func (r Runtime) parseCompletionOptions(builtin string, args []string, flags, values string) (completionOptions, int, bool) {
+func (r *Runtime) parseCompletionOptions(builtin string, args []string, flags, values string) (completionOptions, int, bool) {
 	options := completionOptions{spec: compgenSpec{options: map[string]bool{}}}
 	index := 0
 	for ; index < len(args); index++ {
@@ -115,7 +115,7 @@ func (r Runtime) parseCompletionOptions(builtin string, args []string, flags, va
 				index++
 				value = args[index]
 			}
-			if !options.spec.set(r, builtin, letter, value) {
+			if !options.spec.set(*r, builtin, letter, value) {
 				return options, index, false
 			}
 			break
@@ -164,7 +164,7 @@ func (spec *compgenSpec) set(r Runtime, builtin string, letter byte, value strin
 	return true
 }
 
-func (r Runtime) completionUsage(builtin, message string) {
+func (r *Runtime) completionUsage(builtin, message string) {
 	if message != "" {
 		fmt.Fprintf(r.streams.Stderr, "%s%s: %s\n", r.diagnosticPrefix(), builtin, message)
 	}

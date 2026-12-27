@@ -105,7 +105,7 @@ func newExpansionState() *expansionState {
 // snapshotExpansionState is a snapshot's own, on the line its shell is running: what a
 // subshell or a substitution says before a command of its own has run, `$(< missing)`'s
 // failure, names that line. It named line 1.
-func (r Runtime) snapshotExpansionState() *expansionState {
+func (r *Runtime) snapshotExpansionState() *expansionState {
 	state := newExpansionState()
 	if r.expansion != nil {
 		state.line = r.expansion.line
@@ -118,7 +118,7 @@ func (r Runtime) snapshotExpansionState() *expansionState {
 // whose parameter is unset. POSIX makes both fatal to a non-interactive shell,
 // and the alternative this replaces was worse than fatal: an unrecognised
 // `${x%.txt}` used to expand to its own six characters and exit 0.
-func (r Runtime) reportExpansionError(err error) {
+func (r *Runtime) reportExpansionError(err error) {
 	if r.expansion.shellError {
 		return
 	}
@@ -138,7 +138,7 @@ func (r Runtime) reportExpansionError(err error) {
 
 // skipLineFor says an expansion error bash recovers from, and abandons the rest of the line
 // with status 1, `set -e` or not; see flowSkipLine.
-func (r Runtime) skipLineFor(err error) {
+func (r *Runtime) skipLineFor(err error) {
 	if r.expansion.shellError {
 		return
 	}
@@ -153,7 +153,7 @@ func (r Runtime) skipLineFor(err error) {
 //
 // Only the first one is reported: a single command can expand several unset
 // names, and the shell is leaving after the first of them anyway.
-func (r Runtime) reportUnsetParameter(name string) {
+func (r *Runtime) reportUnsetParameter(name string) {
 	if !r.options.noUnset || r.expansion.shellError {
 		return
 	}
@@ -170,7 +170,7 @@ func (r Runtime) reportUnsetParameter(name string) {
 
 // shellErrorRaised reports whether anything since the last checkpoint raised a
 // shell error, and clears the record so the next command starts clean.
-func (r Runtime) shellErrorRaised() bool {
+func (r *Runtime) shellErrorRaised() bool {
 	if !r.expansion.shellError {
 		return false
 	}
@@ -179,13 +179,13 @@ func (r Runtime) shellErrorRaised() bool {
 }
 
 // raiseShellError records a shell error whose diagnostic has already been written.
-func (r Runtime) raiseShellError() {
+func (r *Runtime) raiseShellError() {
 	r.expansion.shellError = true
 }
 
 // raiseShellErrorWith is raiseShellError for an error that ends the script with a status of
 // its own.
-func (r Runtime) raiseShellErrorWith(status int) {
+func (r *Runtime) raiseShellErrorWith(status int) {
 	r.expansion.shellError = true
 	r.expansion.shellErrorStatus = status
 }
@@ -194,7 +194,7 @@ func (r Runtime) raiseShellErrorWith(status int) {
 // error path, and an abort rather than a status because POSIX makes a shell
 // error fatal to a non-interactive shell -- and only to the line, at a prompt.
 // See flowAbort. A failed glob under failglob is status 1 and flowDiscard instead.
-func (r Runtime) shellErrorResult() lineResult {
+func (r *Runtime) shellErrorResult() lineResult {
 	if r.expansion.discard {
 		control := flowDiscard
 		if r.expansion.skipLine {
@@ -219,7 +219,7 @@ func (r Runtime) shellErrorResult() lineResult {
 // abortOnShellError is the checkpoint after a simple command has run. A builtin
 // answers only a status, so one that raised a shell error -- `export R=2` on a
 // readonly R, or the `R=2` in front of any command -- is turned into the abort here.
-func (r Runtime) abortOnShellError(result lineResult) lineResult {
+func (r *Runtime) abortOnShellError(result lineResult) lineResult {
 	if r.shellErrorRaised() {
 		return r.shellErrorResult()
 	}

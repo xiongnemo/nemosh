@@ -13,7 +13,7 @@ import (
 
 // applyRedirectOperations makes the redirections on table, and says a failure in bash's words in
 // bash mode; see bashRedirectWords.
-func (r Runtime) applyRedirectOperations(table *fdTable, operations []redirectOperation) error {
+func (r *Runtime) applyRedirectOperations(table *fdTable, operations []redirectOperation) error {
 	err := r.bindRedirectOperations(table, operations)
 	if err != nil && r.BashMode() {
 		return bashRedirectWords(err)
@@ -21,7 +21,7 @@ func (r Runtime) applyRedirectOperations(table *fdTable, operations []redirectOp
 	return err
 }
 
-func (r Runtime) bindRedirectOperations(table *fdTable, operations []redirectOperation) error {
+func (r *Runtime) bindRedirectOperations(table *fdTable, operations []redirectOperation) error {
 	for _, operation := range operations {
 		var err error
 		if operation.name != "" {
@@ -75,7 +75,7 @@ func (r Runtime) bindRedirectOperations(table *fdTable, operations []redirectOpe
 	return nil
 }
 
-func (r Runtime) bindInputRedirect(table *fdTable, operation redirectOperation) error {
+func (r *Runtime) bindInputRedirect(table *fdTable, operation redirectOperation) error {
 	if operation.input != nil {
 		return table.bindOwnedReader(operation.target, operation.input.take())
 	}
@@ -108,7 +108,7 @@ func (r Runtime) bindInputRedirect(table *fdTable, operation redirectOperation) 
 	return table.bindOwnedReader(operation.target, resource)
 }
 
-func (r Runtime) bindOutputRedirect(table *fdTable, operation redirectOperation) error {
+func (r *Runtime) bindOutputRedirect(table *fdTable, operation redirectOperation) error {
 	resolved, err := r.ResolveNemoshPath(operation.path)
 	if err != nil {
 		return redirectFailure{create: true, path: operation.path, err: err}
@@ -167,7 +167,7 @@ func openHostOutput(resolved pathmodel.ResolvedPath, kind redirectKind, perm os.
 //
 // The refusal is busybox's, `cannot create f: File exists`, where it was bash's `f: cannot
 // overwrite existing file`.
-func (r Runtime) refuseClobber(resolved pathmodel.ResolvedPath, operation redirectOperation) error {
+func (r *Runtime) refuseClobber(resolved pathmodel.ResolvedPath, operation redirectOperation) error {
 	if !r.options.noClobber || operation.kind != redirectOutput {
 		return nil
 	}

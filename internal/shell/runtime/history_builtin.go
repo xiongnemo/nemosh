@@ -132,7 +132,7 @@ func (r Runtime) RunHistoryBuiltin(args []string) int { return r.historyBuiltin(
 //
 // Under HISTTIMEFORMAT each entry's time comes before it, through strftime, as bash
 // prints it; set and empty, it prints nothing there and still has the file keep times.
-func (r Runtime) printHistory(count int) {
+func (r *Runtime) printHistory(count int) {
 	entries := r.history.snapshotEntries()
 	first := 0
 	if count >= 0 && count < len(entries) {
@@ -143,7 +143,7 @@ func (r Runtime) printHistory(count int) {
 	for index := first; index < len(entries); index++ {
 		when := ""
 		if stamped {
-			when = applets.Strftime(entries[index].when.In(applets.ZoneOf(r)), format)
+			when = applets.Strftime(entries[index].when.In(applets.ZoneOf(*r)), format)
 		}
 		fmt.Fprintf(r.streams.Stdout, "%*d  %s%s\n", width, index+1, when, entries[index].line)
 	}

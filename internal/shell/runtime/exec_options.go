@@ -26,7 +26,7 @@ func (e execRequest) any() bool { return e.argv0 != "" || e.clearEnv || e.login 
 type execRequestKey struct{}
 
 // execOptions reads exec's options. done reports that exec has answered, with status.
-func (r Runtime) execOptions(args []string) (request execRequest, command []string, status int, done bool) {
+func (r *Runtime) execOptions(args []string) (request execRequest, command []string, status int, done bool) {
 	for len(args) > 0 && len(args[0]) > 1 && args[0][0] == '-' {
 		if args[0] == "--" {
 			return request, args[1:], 0, false
@@ -59,7 +59,7 @@ func (r Runtime) execOptions(args []string) (request execRequest, command []stri
 
 // badExecOption says what is wrong with an option: busybox's words, a shell error that ends a
 // script, or in bash mode bash's, with its usage, and status 2.
-func (r Runtime) badExecOption(letter byte, missing bool) int {
+func (r *Runtime) badExecOption(letter byte, missing bool) int {
 	switch {
 	case r.BashMode() && missing:
 		fmt.Fprintf(r.streams.Stderr, "%sexec: -%c: option requires an argument\n%s\n", r.diagnosticPrefix(), letter, execUsage)
@@ -79,7 +79,7 @@ func (r Runtime) badExecOption(letter byte, missing bool) int {
 // execContext is ctx carrying request to the program command runs, when what runs first under
 // that name is a program. An applet, a builtin or a function keeps its own name, as busybox's
 // applets choose themselves by theirs whatever -a says, and nothing they launch takes it.
-func (r Runtime) execContext(ctx context.Context, command []string, request execRequest) context.Context {
+func (r *Runtime) execContext(ctx context.Context, command []string, request execRequest) context.Context {
 	if !request.any() {
 		return ctx
 	}

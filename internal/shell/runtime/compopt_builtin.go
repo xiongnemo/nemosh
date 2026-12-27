@@ -8,7 +8,7 @@ import (
 
 // compopt is compopt_builtin: the -o options of the named specifications, or of the one the
 // running completion uses, turned on with -o and off with +o, and printed when neither is given.
-func (r Runtime) compopt(args []string) int {
+func (r *Runtime) compopt(args []string) int {
 	on, off, target, index, ok := r.parseCompopt(args)
 	if !ok {
 		return 2
@@ -48,7 +48,7 @@ func (r Runtime) compopt(args []string) int {
 
 // parseCompopt reads compopt's options, as internal_getopt reads "+o:DEI": an option name
 // after -o to turn on and after +o to turn off.
-func (r Runtime) parseCompopt(args []string) (on, off []string, target string, index int, ok bool) {
+func (r *Runtime) parseCompopt(args []string) (on, off []string, target string, index int, ok bool) {
 	for ; index < len(args); index++ {
 		arg := args[index]
 		if arg == "--" {

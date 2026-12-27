@@ -40,7 +40,7 @@ type variableAttributes struct {
 }
 
 // markDeclared records that a name was declared, with or without a value to come.
-func (r Runtime) markDeclared(name string) {
+func (r *Runtime) markDeclared(name string) {
 	if r.attributes == nil {
 		return
 	}
@@ -50,7 +50,7 @@ func (r Runtime) markDeclared(name string) {
 }
 
 // attributesOf answers for a name or for the array an element belongs to.
-func (r Runtime) attributesOf(name string) variableAttributes {
+func (r *Runtime) attributesOf(name string) variableAttributes {
 	if reference, ok := parseArrayReference(name); ok {
 		name = reference.name
 	}
@@ -59,7 +59,7 @@ func (r Runtime) attributesOf(name string) variableAttributes {
 
 // applyAttributes is the value an assignment stores: evaluated for an integer name, folded
 // for a lower- or upper-case one.
-func (r Runtime) applyAttributes(name, value string) (string, error) {
+func (r *Runtime) applyAttributes(name, value string) (string, error) {
 	attributes := r.attributesOf(name)
 	if attributes.integer {
 		number, err := r.evaluateArithmetic(value)
@@ -79,7 +79,7 @@ func (r Runtime) applyAttributes(name, value string) (string, error) {
 
 // applyDeclaredAttributes records what a declare said about a name. `-l` and `-u` replace
 // each other, as in bash, and `+i +l +u` take one away.
-func (r Runtime) applyDeclaredAttributes(name string, options declareOptions) {
+func (r *Runtime) applyDeclaredAttributes(name string, options declareOptions) {
 	attributes := r.attributes[name]
 	if options.integer {
 		attributes.integer = true
@@ -113,7 +113,7 @@ func (r Runtime) applyDeclaredAttributes(name string, options declareOptions) {
 
 // declareFlags are a name's attributes in the order `declare -p` prints them, which is
 // bash's table order: a A i n r t x l u. "-" when there are none, making `declare --`.
-func (r Runtime) declareFlags(name string) string {
+func (r *Runtime) declareFlags(name string) string {
 	var flags strings.Builder
 	switch {
 	case r.arrays.isAssociative(name):
@@ -154,7 +154,7 @@ func (r Runtime) declareFlags(name string) string {
 // function as `declare -f name`. It was refused. `declare -f`, which prints the bodies, still
 // is: the parser keeps no source text to print them from, and a body reconstructed wrongly
 // would be worse than none.
-func (r Runtime) declareFunctionNames(names []string) int {
+func (r *Runtime) declareFunctionNames(names []string) int {
 	if len(names) == 0 {
 		defined := make([]string, 0, len(r.functions))
 		for name := range r.functions {
@@ -201,7 +201,7 @@ func splitAssignmentTarget(target string) (string, bool) {
 
 // appendedValue is what `name+=value` assigns: the old text and the new for a string, and
 // the sum for an integer name -- `declare -i n=5; n+=3` is 8, where a string would be 53.
-func (r Runtime) appendedValue(name, value string) string {
+func (r *Runtime) appendedValue(name, value string) string {
 	ctx := context.Background()
 	current, _ := r.lookupParameter(ctx, name, 0)
 	if reference, ok := parseArrayReference(name); ok {
@@ -212,7 +212,7 @@ func (r Runtime) appendedValue(name, value string) string {
 }
 
 // appendedTo is value appended to current as `+=` appends to name, the sum for an integer.
-func (r Runtime) appendedTo(name, current, value string) string {
+func (r *Runtime) appendedTo(name, current, value string) string {
 	if r.attributesOf(name).integer {
 		if strings.TrimSpace(current) == "" {
 			current = "0"

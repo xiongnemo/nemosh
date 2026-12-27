@@ -21,7 +21,7 @@ import (
 // it prints every match and speaks in backslashes. This prints the one the shell
 // would use, in the spelling the shell uses, and with -a, busybox's and Debian's
 // option, every other after it.
-func (r Runtime) whichBuiltin(args []string) int {
+func (r *Runtime) whichBuiltin(args []string) int {
 	all, names, ok := r.whichOptions(args)
 	if !ok {
 		return 1
@@ -67,7 +67,7 @@ func (r Runtime) whichBuiltin(args []string) int {
 
 // whichOptions reads -a and --. Anything else is busybox's `unknown option`: it was a name to
 // look for, so `which -a python` looked for a command called -a and said 1 with python on PATH.
-func (r Runtime) whichOptions(args []string) (bool, []string, bool) {
+func (r *Runtime) whichOptions(args []string) (bool, []string, bool) {
 	all := false
 	for len(args) > 0 && len(args[0]) > 1 && args[0][0] == '-' {
 		option := args[0]

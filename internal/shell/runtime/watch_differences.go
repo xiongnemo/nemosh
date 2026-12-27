@@ -10,7 +10,7 @@ import (
 
 // watchCapture runs one of watch's runs in a subshell whose standard output is kept, for -d to
 // compare with the run before it. What it writes to standard error goes where it would have.
-func (r Runtime) watchCapture(ctx context.Context, run func(Runtime)) string {
+func (r *Runtime) watchCapture(ctx context.Context, run func(Runtime)) string {
 	var output bytes.Buffer
 	child, err := r.subshellSnapshot(ctx)
 	if err != nil {

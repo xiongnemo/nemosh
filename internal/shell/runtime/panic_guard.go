@@ -63,7 +63,7 @@ func (r Runtime) guardedStatus(where string, work func() int) (status int) {
 	return work()
 }
 
-func (r Runtime) reportPanic(where string, value any, stack []byte) {
+func (r *Runtime) reportPanic(where string, value any, stack []byte) {
 	details := []string(nil)
 	if r.debugEnabled(debugPanic) {
 		details = strings.Split(strings.TrimRight(string(stack), "\n"), "\n")

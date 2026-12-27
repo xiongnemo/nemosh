@@ -29,7 +29,7 @@ import (
 // without it `${x:-2}` is the entirely different `:-` default operator. The
 // operator splitter tries `:-` first, so both spellings already land where they
 // should.
-func (r Runtime) parameterSubstring(ctx context.Context, value, spec string, savedStatus int) (string, error) {
+func (r *Runtime) parameterSubstring(ctx context.Context, value, spec string, savedStatus int) (string, error) {
 	offsetText, lengthText, hasLength := splitSubstringSpec(spec)
 	runes := []rune(value)
 	count := int64(len(runes))
@@ -76,7 +76,7 @@ func (r Runtime) parameterSubstring(ctx context.Context, value, spec string, sav
 // substringNumber evaluates an offset or a length, expanded first, as $(( )) expands what
 // is in it: evaluated as written, `${s:$i:2}` stopped at the `$` as a syntax error. In 64
 // bits on every build, as bash's intmax_t: an int is 32 on windows/386.
-func (r Runtime) substringNumber(ctx context.Context, text, what string, savedStatus int) (int64, error) {
+func (r *Runtime) substringNumber(ctx context.Context, text, what string, savedStatus int) (int64, error) {
 	trimmed := strings.TrimSpace(r.expandArithmeticText(ctx, text, savedStatus))
 	if trimmed == "" {
 		return 0, nil
@@ -171,7 +171,7 @@ func toggleCase(char rune) rune {
 // The array forms `${!a[@]}` and `${!a[*]}` are subscripts rather than indirection, and
 // `${!prefix*}` and `${!prefix@}` the names with a prefix; both are answered before this is
 // reached, see array.go and namesWithPrefix.
-func (r Runtime) expandIndirectParameter(ctx context.Context, name string, savedStatus int) (string, error) {
+func (r *Runtime) expandIndirectParameter(ctx context.Context, name string, savedStatus int) (string, error) {
 	target, tail, err := r.indirectTarget(ctx, name, savedStatus)
 	if err != nil || target == "" {
 		return "", err
@@ -185,7 +185,7 @@ func (r Runtime) expandIndirectParameter(ctx context.Context, name string, saved
 // and `*` one field joined as `$*` is, bash's forms; busybox calls both a bad substitution.
 // They were one field joined with a blank, so `"${!ab@}"` was one word and `${!ab*}` under
 // `IFS=,` still had blanks in it.
-func (r Runtime) namesWithPrefix(text string) ([]string, bool) {
+func (r *Runtime) namesWithPrefix(text string) ([]string, bool) {
 	prefix, star := strings.CutSuffix(text, "*")
 	if !star {
 		var at bool

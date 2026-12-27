@@ -13,7 +13,7 @@ import (
 // `${D?}` in its body says so, is not run, and leaves 1, and the script goes on -- but for a
 // special builtin's, which ends the script as any failed redirection of one does. The error
 // ended every script, with 2.
-func (r Runtime) expandHeredocOperation(ctx context.Context, body string, savedStatus int) (string, bool) {
+func (r *Runtime) expandHeredocOperation(ctx context.Context, body string, savedStatus int) (string, bool) {
 	if r.expansion.shellError {
 		return r.expandHeredocBody(ctx, body, savedStatus), false
 	}
@@ -24,7 +24,7 @@ func (r Runtime) expandHeredocOperation(ctx context.Context, body string, savedS
 // errHeredocBody is the redirection of a heredoc whose body did not expand, which has said why.
 var errHeredocBody = errors.New("heredoc body did not expand")
 
-func (r Runtime) expandHeredocBody(ctx context.Context, body string, savedStatus int) string {
+func (r *Runtime) expandHeredocBody(ctx context.Context, body string, savedStatus int) string {
 	var expanded strings.Builder
 	for index := 0; index < len(body); {
 		if body[index] == '\\' && index+1 < len(body) && body[index+1] == '\n' {

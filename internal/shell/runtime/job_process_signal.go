@@ -60,7 +60,7 @@ func (h *jobHandoff) control() (*signalSender, string, error) {
 // receiveSignals is the child's end: each signal offered to the job's inbox, and the job
 // ended by one no trap catches. It stops when the parent has gone, and the job carries on
 // without it, as a job outlives its shell.
-func (r Runtime) receiveSignals(control *os.File, end context.CancelCauseFunc) {
+func (r *Runtime) receiveSignals(control *os.File, end context.CancelCauseFunc) {
 	defer control.Close()
 	buffer := make([]byte, 1)
 	for {

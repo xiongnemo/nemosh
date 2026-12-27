@@ -12,7 +12,7 @@ import "context"
 // return and break, and a shell error it meets. In bash too `echo | exit 3` ends the script.
 
 // stageRuntime is what a pipeline stage runs in, and whether that is the shell itself.
-func (r Runtime) stageRuntime(ctx context.Context, last bool) (Runtime, bool, error) {
+func (r *Runtime) stageRuntime(ctx context.Context, last bool) (Runtime, bool, error) {
 	if !last || !r.options.lastPipe {
 		stage, err := r.snapshot(ctx)
 		stage.interactive.stage = true
@@ -33,7 +33,7 @@ func (r Runtime) stageRuntime(ctx context.Context, last bool) (Runtime, bool, er
 // note that they mean nothing, and it goes on. A command substitution sees them, its break ending
 // it, as in busybox, whose subshell and stage see them too, as nemosh and sh do. Measured against
 // Git for Windows' bash 5.3. The subshell's loop count is its own, made by the snapshot.
-func (r Runtime) seeNoLoopsAsBash() {
+func (r *Runtime) seeNoLoopsAsBash() {
 	if r.BashMode() {
 		r.loops.depth = 0
 	}

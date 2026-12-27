@@ -74,7 +74,7 @@ const randomMaximum = 32768
 // disable something of its own still sees what it set. The one exception is that
 // assigning to RANDOM or SECONDS is taken as a seed or a reset rather than stored;
 // see assignSpecialVar.
-func (r Runtime) dynamicParameter(name string) (string, bool) {
+func (r *Runtime) dynamicParameter(name string) (string, bool) {
 	if r.special == nil {
 		return "", false
 	}
@@ -144,7 +144,7 @@ func (r Runtime) dynamicParameter(name string) (string, bool) {
 // read-only in bash, and in bash mode, through the ordinary readonly path so the
 // diagnostic is the same one every other read-only name gets (setBashStartupVariables);
 // busybox's takes an assignment, as nemosh's and sh's do.
-func (r Runtime) assignSpecialVar(name, value string) bool {
+func (r *Runtime) assignSpecialVar(name, value string) bool {
 	if r.special == nil {
 		return false
 	}
@@ -191,7 +191,7 @@ func secureRandom32() uint32 {
 // Set for a single command too, as a one-element array: bash does, and a script
 // that reads `${PIPESTATUS[0]}` after a plain command should not get the leftovers
 // of the pipeline before it.
-func (r Runtime) recordPipeStatus(statuses ...int) {
+func (r *Runtime) recordPipeStatus(statuses ...int) {
 	if r.arrays == nil {
 		return
 	}

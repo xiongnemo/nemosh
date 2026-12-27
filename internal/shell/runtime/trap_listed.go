@@ -9,7 +9,7 @@ package runtime
 
 // droppedTraps are the traps a snapshot of r lists without running: those inheritedTraps
 // leaves out, and those r itself was listing so.
-func (r Runtime) droppedTraps(inherited map[trapName]string) map[trapName]string {
+func (r *Runtime) droppedTraps(inherited map[trapName]string) map[trapName]string {
 	dropped := map[trapName]string{}
 	for name, action := range r.listedTraps {
 		dropped[name] = action
@@ -24,7 +24,7 @@ func (r Runtime) droppedTraps(inherited map[trapName]string) map[trapName]string
 
 // shownTraps is every trap `trap` and `trap -p` list: the shell's own, and the ones it lists
 // without running.
-func (r Runtime) shownTraps() map[trapName]string {
+func (r *Runtime) shownTraps() map[trapName]string {
 	if len(r.listedTraps) == 0 {
 		return r.traps
 	}

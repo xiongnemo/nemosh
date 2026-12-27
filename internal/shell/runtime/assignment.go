@@ -61,14 +61,14 @@ func keepEmptySubscript(arg string) string {
 }
 
 // assignedValue is what an assignment stores: its value, or the old one with it for `+=`.
-func (r Runtime) assignedValue(assignment assignment) string {
+func (r *Runtime) assignedValue(assignment assignment) string {
 	if assignment.appended {
 		return r.appendedValue(assignment.name, assignment.value)
 	}
 	return assignment.value
 }
 
-func (r Runtime) assignVars(assignments []assignment) int {
+func (r *Runtime) assignVars(assignments []assignment) int {
 	plain := r.assigningPlainly()
 	for _, assignment := range assignments {
 		if status := plain.assignVar(assignment.name, plain.assignedValue(assignment)); status != 0 {
@@ -94,13 +94,13 @@ func (r Runtime) assigningPlainly() Runtime {
 // is status 1 and the next command there, and so is a nameref's circle anywhere; a read-only
 // name has raised its own, busybox's status 2 and the end of the script. An element of a
 // compound assignment abandons the command wherever it was written; see refuseElement.
-func (r Runtime) failAssignment() {
+func (r *Runtime) failAssignment() {
 	if r.plainAssignment && !r.expansion.shellError {
 		r.expansion.shellError, r.expansion.discard = true, true
 	}
 }
 
-func (r Runtime) runCommandWithLeadingAssignments(ctx context.Context, args []string) int {
+func (r *Runtime) runCommandWithLeadingAssignments(ctx context.Context, args []string) int {
 	assignments, commandArgs := leadingAssignments(args)
 	if len(commandArgs) == 0 {
 		return r.assignVars(assignments)
@@ -120,7 +120,7 @@ func (r Runtime) runCommandWithLeadingAssignments(ctx context.Context, args []st
 // assignSpecialPrefix makes the assignments in front of a special builtin, which stay. In bash
 // mode they are not an assignment statement's: a read-only name is said and passed over, and
 // the builtin runs, as `x=2 :` runs in bash.
-func (r Runtime) assignSpecialPrefix(assignments []assignment) int {
+func (r *Runtime) assignSpecialPrefix(assignments []assignment) int {
 	if !r.BashMode() {
 		return r.assignVars(assignments)
 	}
@@ -134,11 +134,11 @@ func (r Runtime) assignSpecialPrefix(assignments []assignment) int {
 
 // prefixRefused is whether a prefix assignment's write was refused for a read-only name in bash
 // mode, where the command runs all the same.
-func (r Runtime) prefixRefused(name string) bool {
+func (r *Runtime) prefixRefused(name string) bool {
 	return r.BashMode() && r.isReadonly(name)
 }
 
-func (r Runtime) runCommandWithTemporaryAssignments(ctx context.Context, args []string, assignments []assignment) int {
+func (r *Runtime) runCommandWithTemporaryAssignments(ctx context.Context, args []string, assignments []assignment) int {
 	commandRuntime := r.withProgramPATH(args[0], assignments).withLocalAssignments(assignments)
 	if commandRuntime == nil {
 		return 1
@@ -174,7 +174,7 @@ func (r Runtime) withLocalAssignments(assignments []assignment) *Runtime {
 	return &commandRuntime
 }
 
-func (r Runtime) mergeBuiltinMutations(commandRuntime Runtime) {
+func (r *Runtime) mergeBuiltinMutations(commandRuntime Runtime) {
 	r.restoreShadowed(commandRuntime)
 	for name := range commandRuntime.mutatedVars {
 		value, exists := commandRuntime.vars[name]

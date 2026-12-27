@@ -109,7 +109,7 @@ const cmdQuotingTriggers = " \t\"&|<>^()"
 // quoting, and it is what docs/design/windows-execution-model.md already asks for.
 //
 // What cancelling ctx does to it is armForegroundCancel's; see external_cancel.go.
-func (r Runtime) externalCommand(ctx context.Context, executable string, args []string) (*exec.Cmd, error) {
+func (r *Runtime) externalCommand(ctx context.Context, executable string, args []string) (*exec.Cmd, error) {
 	cmd, err := r.externalCommandLine(ctx, executable, args)
 	if err == nil {
 		r.armForegroundCancel(ctx, cmd)
@@ -117,7 +117,7 @@ func (r Runtime) externalCommand(ctx context.Context, executable string, args []
 	return cmd, err
 }
 
-func (r Runtime) externalCommandLine(ctx context.Context, executable string, args []string) (*exec.Cmd, error) {
+func (r *Runtime) externalCommandLine(ctx context.Context, executable string, args []string) (*exec.Cmd, error) {
 	if !hasBatchSuffix(executable) {
 		return exec.CommandContext(ctx, executable, args...), nil
 	}

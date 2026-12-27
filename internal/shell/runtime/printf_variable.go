@@ -11,7 +11,7 @@ import (
 
 // appletStatus is the status an applet's run answers with, and the diagnostic it
 // leaves: the same whether the applet wrote to the terminal or into a variable.
-func (r Runtime) appletStatus(ctx context.Context, name string, err error) int {
+func (r *Runtime) appletStatus(ctx context.Context, name string, err error) int {
 	if err == nil {
 		return 0
 	}
@@ -49,7 +49,7 @@ func (r Runtime) appletStatus(ctx context.Context, name string, err error) int {
 // differs from `$(...)`, and an element when the name has a subscript. A conversion
 // error still assigns what was produced, with printf's status, as bash does. busybox's
 // printf has no -v, so bash is the reference throughout.
-func (r Runtime) printfToVariable(ctx context.Context, args []string) int {
+func (r *Runtime) printfToVariable(ctx context.Context, args []string) int {
 	if len(args) == 0 {
 		fmt.Fprintln(r.streams.Stderr, r.diagnosticPrefix()+"printf: -v: option requires an argument")
 		return 2
@@ -81,7 +81,7 @@ func (r Runtime) printfToVariable(ctx context.Context, args []string) int {
 		return 127
 	}
 	var formatted strings.Builder
-	err := applet.Run(applets.WithProcessView(ctx, r), rest, r.streams.Stdin, &formatted, r.streams.Stderr)
+	err := applet.Run(applets.WithProcessView(ctx, *r), rest, r.streams.Stdin, &formatted, r.streams.Stderr)
 	status := r.appletStatus(ctx, "printf", err)
 	if assigned := r.assignVar(name, formatted.String()); assigned != 0 {
 		return assigned

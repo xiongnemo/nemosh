@@ -19,7 +19,7 @@ import (
 // sayAliasSyntax follows a syntax error in text with a hint when an alias is why: when the aliases
 // defined, with those text defines itself with `alias NAME=VALUE`, substituted as bash reads them,
 // make text parse. Nothing in bash mode, which reads them so.
-func (r Runtime) sayAliasSyntax(text string) {
+func (r *Runtime) sayAliasSyntax(text string) {
 	if r.BashMode() || !strings.Contains(text, "alias") && len(r.aliases) == 0 {
 		return
 	}
@@ -40,7 +40,7 @@ func (r Runtime) sayAliasSyntax(text string) {
 }
 
 // hintAliasSyntax is the hint itself, for the alias name whose text is value.
-func (r Runtime) hintAliasSyntax(name, value string) {
+func (r *Runtime) hintAliasSyntax(name, value string) {
 	fmt.Fprintf(r.streams.Stderr, "hint: alias %s=%s is part of a command's syntax, which nemosh does not read on purpose; bash mode does: nemosh bash, or NEMOSH_COMPAT=bash\n",
 		name, shellquote.SingleQuoted(value))
 }

@@ -93,7 +93,7 @@ func (r Runtime) CompleteLine(ctx context.Context, line string, point int) (Prog
 
 // completionSpecFor is the name a command's specification is kept under: its own, its last
 // path component's, or -D's; and -E's for the empty line.
-func (r Runtime) completionSpecFor(name string) (string, bool) {
+func (r *Runtime) completionSpecFor(name string) (string, bool) {
 	candidates := []string{emptyCompletion}
 	switch {
 	case name == initialCompletion:

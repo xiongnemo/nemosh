@@ -37,14 +37,14 @@ func launchPathVariables(key string) bool {
 }
 
 // childEnvironment is what a launched program receives.
-func (r Runtime) childEnvironment() []string {
+func (r *Runtime) childEnvironment() []string {
 	return r.withDriveDirectories(r.withNativePaths(r.withExportedFunctions(r.withoutArrays(r.withOptionLists(r.env.childEnviron())))))
 }
 
 // withDriveDirectories is items with where each drive was left in front, as Windows's `=D:`
 // variables, in place of any the environment brought for the same drives; see
 // pathState.driveEnvironment. They come first because a block is in order and `=` sorts first.
-func (r Runtime) withDriveDirectories(items []string) []string {
+func (r *Runtime) withDriveDirectories(items []string) []string {
 	drives := r.paths.driveEnvironment()
 	if len(drives) == 0 {
 		return items
@@ -65,7 +65,7 @@ func (r Runtime) withDriveDirectories(items []string) []string {
 
 // withNativePaths is items with the shell's own path variables in Windows' spelling, as a
 // launched program has to have them.
-func (r Runtime) withNativePaths(items []string) []string {
+func (r *Runtime) withNativePaths(items []string) []string {
 	for index, item := range items {
 		name, value, found := strings.Cut(item, "=")
 		if !found || !launchPathVariables(name) || value == "" {
@@ -87,7 +87,7 @@ func (r Runtime) withNativePaths(items []string) []string {
 // somebody's `PWD=whatever`, and refusing to start a program over the shape of
 // an environment variable would be a much worse trade than handing it a string
 // it may not want.
-func (r Runtime) nativeSpellingOf(value string) (string, bool) {
+func (r *Runtime) nativeSpellingOf(value string) (string, bool) {
 	resolved, err := r.ResolveNemoshPath(value)
 	if err != nil || resolved.Device || resolved.Native == "" {
 		return "", false
@@ -98,7 +98,7 @@ func (r Runtime) nativeSpellingOf(value string) (string, bool) {
 // withoutArrays is an environment without the arrays in it: an array is exported to no child,
 // as in bash, one inherited from the environment and made an array since among them.
 // `a=(x); export a` gave a child a=x, its element 0.
-func (r Runtime) withoutArrays(items []string) []string {
+func (r *Runtime) withoutArrays(items []string) []string {
 	kept := make([]string, 0, len(items))
 	for _, item := range items {
 		if name, _, _ := strings.Cut(item, "="); !r.isArrayName(name) {

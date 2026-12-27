@@ -15,7 +15,7 @@ import (
 // quoting, `readonly q="it's"`, `readonly -a arr=(...)`, `export v="333"`, `export w`. Measured
 // against Git for Windows' bash 5.3. busybox's, which nemosh and sh keep, single-quote the value
 // its own way, `readonly q='it'"'"'s'`.
-func (r Runtime) bashAttributeListing(builtin string, names []string) int {
+func (r *Runtime) bashAttributeListing(builtin string, names []string) int {
 	for _, name := range names {
 		text, ok := r.declarationText(name)
 		if value, dynamic := r.dynamicParameter(name); dynamic && !strings.Contains(text, "=") {
@@ -43,7 +43,7 @@ func (r Runtime) bashAttributeListing(builtin string, names []string) int {
 
 // bashExportedNames is every exported variable a script can name, in order, for export's list in
 // bash mode: those with a value in the environment and those exported with none yet.
-func (r Runtime) bashExportedNames() []string {
+func (r *Runtime) bashExportedNames() []string {
 	seen := map[string]bool{}
 	for _, entry := range r.env.Environ() {
 		if name, _, found := strings.Cut(entry, "="); found && isValidVariableName(name) {

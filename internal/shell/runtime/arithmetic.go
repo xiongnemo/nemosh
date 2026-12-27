@@ -15,18 +15,18 @@ import (
 // once the unset name has expanded to nothing. It was a syntax error here, so the
 // second form -- an arithmetic on an optional setting -- failed only when the
 // setting was absent. `let ""` is status 1 as a result, as both give it.
-func (r Runtime) evaluateArithmetic(expression string) (int64, error) {
+func (r *Runtime) evaluateArithmetic(expression string) (int64, error) {
 	return r.evaluateArithmeticAt(expression, 0, 0)
 }
 
 // evaluateArithmeticAt evaluates at a nesting depth: 0 for an expression as written, more
 // for a variable's value evaluated in turn; nesting counts a subscript's evaluation too. See
 // arithmetic_names.go.
-func (r Runtime) evaluateArithmeticAt(expression string, depth, nesting int) (int64, error) {
+func (r *Runtime) evaluateArithmeticAt(expression string, depth, nesting int) (int64, error) {
 	if strings.TrimSpace(expression) == "" {
 		return 0, nil
 	}
-	parser := &arithmeticParser{tokens: arithmeticTokensOf(expression), runtime: r, depth: depth, nesting: nesting}
+	parser := &arithmeticParser{tokens: arithmeticTokensOf(expression), runtime: *r, depth: depth, nesting: nesting}
 	value, err := parser.comma()
 	if err == nil && parser.index < len(parser.tokens) {
 		err = parser.leftover()

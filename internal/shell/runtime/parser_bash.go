@@ -58,7 +58,7 @@ func bashRefusedFunctionHeader(line string) (string, string, bool) {
 // refuseIdentifier answers a loop's variable or a function's name that is no name as bash does:
 // the name as written, that it is not a valid identifier, status 1, and the script goes on; in
 // bash's POSIX mode it ends, 2. Measured against Git for Windows' bash 5.3.
-func (r Runtime) refuseIdentifier(name string) lineResult {
+func (r *Runtime) refuseIdentifier(name string) lineResult {
 	fmt.Fprintf(r.streams.Stderr, "%s`%s': not a valid identifier\n", r.diagnosticPrefix(), name)
 	if r.options.posix {
 		return lineResult{status: 2, control: flowAbort}

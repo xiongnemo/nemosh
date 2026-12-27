@@ -151,7 +151,7 @@ func parseBodyReference(body string) (arrayReference, bool) {
 // A scalar answers to `[0]` and to `[@]`, which is bash's rule: every variable is
 // an array of one as far as a subscript is concerned. That is what keeps
 // `${x[0]}` from being an error for an ordinary variable.
-func (r Runtime) elementsFor(ctx context.Context, reference arrayReference) ([]string, bool) {
+func (r *Runtime) elementsFor(ctx context.Context, reference arrayReference) ([]string, bool) {
 	// An associative name is answered by key rather than by index, and `[@]` gives
 	// its values in the order its keys come out in.
 	if r.arrays.isAssociative(reference.name) {
@@ -237,7 +237,7 @@ func isValidVariableName(name string) bool {
 }
 
 // arrayIndices is `${!a[@]}`: the subscripts that exist, as words.
-func (r Runtime) arrayIndices(name string) []string {
+func (r *Runtime) arrayIndices(name string) []string {
 	if r.arrays.isAssociative(name) {
 		return r.arrays.keysOf(name)
 	}

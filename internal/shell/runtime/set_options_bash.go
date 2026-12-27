@@ -76,7 +76,7 @@ func fixedOptionRefusal(spec shellOptionSpec, enable bool) error {
 
 // braceWords is brace expansion, unless `set +B` turned it off; bash mode's passes a stray `{`
 // over, as bash's does.
-func (r Runtime) braceWords(item word) []word {
+func (r *Runtime) braceWords(item word) []word {
 	if !r.options.braceExpand {
 		return []word{item}
 	}

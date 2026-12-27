@@ -22,7 +22,7 @@ func (r Runtime) knownCommandPath(name string) (string, error) {
 
 // programPath is commandPath without the shell's own names: the file name names, or PATH's
 // program by it.
-func (r Runtime) programPath(name string, remember bool) (string, error) {
+func (r *Runtime) programPath(name string, remember bool) (string, error) {
 	// An empty name is no command anywhere. Joined to a PATH directory it named the directory,
 	// and `""` was refused as not executable, 126, where both references say not found.
 	if name == "" {
@@ -78,7 +78,7 @@ func (r Runtime) programPath(name string, remember bool) (string, error) {
 // find_command does not search for from the start: a directory of PATH that is absolute, before
 // the one the entry was found in, held nothing then and is not asked again, and the entry's own
 // is asked only whether the program is still there. A relative one is somewhere else now.
-func (r Runtime) searchCommand(stat statFunc, pathValue, name string, previous hashedCommand) (string, int, error) {
+func (r *Runtime) searchCommand(stat statFunc, pathValue, name string, previous hashedCommand) (string, int, error) {
 	var firstCandidateErr error
 	for index, dir := range filepath.SplitList(pathValue) {
 		if index <= previous.index && !relativeSearchDirectory(dir) {
@@ -120,7 +120,7 @@ func (r Runtime) searchCommand(stat statFunc, pathValue, name string, previous h
 // first: `which -a`. A name with a separator in it names one file, or none. The table is neither
 // read nor added to, since it remembers only the first. This binary comes first for a name the
 // shell answers to.
-func (r Runtime) everyCommandPath(name string) []string {
+func (r *Runtime) everyCommandPath(name string) []string {
 	if name == "" || hasPathSeparator(name) {
 		if found, err := r.knownCommandPath(name); err == nil {
 			return []string{found}

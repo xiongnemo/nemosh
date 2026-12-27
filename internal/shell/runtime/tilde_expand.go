@@ -27,7 +27,7 @@ import (
 // and HOME is used as it stands: with HOME=/h/, `~/x` is /h//x in both.
 
 // tildeParts is the word's parts with each tilde-prefix replaced by the directory it names.
-func (r Runtime) tildeParts(item word) []wordPart {
+func (r *Runtime) tildeParts(item word) []wordPart {
 	if !item.expandTilde && !item.assignmentTilde && !item.valueTilde || !mayHoldTilde(item) {
 		return item.parts
 	}
@@ -92,7 +92,7 @@ func assignmentEquals(item word) (int, int) {
 // prefix may begin at its start, equals where in it an assignment's `=` is, or -1, colons
 // whether one may begin after each `:` past that `=`, and last whether a prefix may run to
 // the end of the part.
-func (r Runtime) tildeLiteral(text string, leading bool, equals int, colons, last bool) []wordPart {
+func (r *Runtime) tildeLiteral(text string, leading bool, equals int, colons, last bool) []wordPart {
 	var parts []wordPart
 	literal := func(value string) {
 		if value != "" {
@@ -126,7 +126,7 @@ func (r Runtime) tildeLiteral(text string, leading bool, equals int, colons, las
 // the text ends there only when the word does too. `~` alone is the home directory and the
 // stack forms are directoryTildeTarget's. A user's is userHome's, and a name that is no user's is
 // left as written.
-func (r Runtime) tildePrefix(text string, assignment, last bool) (string, int, bool) {
+func (r *Runtime) tildePrefix(text string, assignment, last bool) (string, int, bool) {
 	stops := "/"
 	if assignment {
 		stops = "/:"
@@ -164,7 +164,7 @@ func userHome(name string) (string, bool) {
 }
 
 // homeDirectory is what `~` names: HOME, even empty, or USERPROFILE when HOME is not set.
-func (r Runtime) homeDirectory() string {
+func (r *Runtime) homeDirectory() string {
 	if home, set := r.vars["HOME"]; set {
 		return home
 	}

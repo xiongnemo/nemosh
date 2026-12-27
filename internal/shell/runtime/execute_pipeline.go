@@ -56,7 +56,7 @@ func (r Runtime) executeTypedPipeline(ctx context.Context, value pipeline, saved
 
 // runLoneAlias runs a pipeline that is one aliased command as its alias's text, which sets
 // $PIPESTATUS for its own pipelines; see alias_expand.go.
-func (r Runtime) runLoneAlias(ctx context.Context, value pipeline, savedStatus int) (lineResult, bool) {
+func (r *Runtime) runLoneAlias(ctx context.Context, value pipeline, savedStatus int) (lineResult, bool) {
 	if len(value.commands) != 1 || r.readsWithoutExecuting() {
 		return lineResult{}, false
 	}
@@ -75,7 +75,7 @@ func isLoneBraceGroup(value pipeline) bool {
 	return group
 }
 
-func (r Runtime) errExitTriggers(result lineResult) bool {
+func (r *Runtime) errExitTriggers(result lineResult) bool {
 	return r.options.errExit && !r.errExitSuppressed && result.control == flowNone && result.status != 0
 }
 
@@ -85,7 +85,7 @@ func (r Runtime) errExitTriggers(result lineResult) bool {
 // unless `set -E`; the call's own failure fires it in the caller instead. Subshells and
 // substitutions lose it the same way, in snapshot. Every case was measured, and busybox
 // and bash agree on all of them.
-func (r Runtime) errTrapTriggers(result lineResult) bool {
+func (r *Runtime) errTrapTriggers(result lineResult) bool {
 	if r.traps[trapERR] == "" || r.errExitSuppressed || result.control != flowNone || result.status == 0 {
 		return false
 	}
@@ -100,7 +100,7 @@ func (r Runtime) suppressingErrExit() Runtime {
 	return r
 }
 
-func (r Runtime) executeTypedPipelineStages(ctx context.Context, value pipeline, savedStatus int) lineResult {
+func (r *Runtime) executeTypedPipelineStages(ctx context.Context, value pipeline, savedStatus int) lineResult {
 	if len(value.commands) == 1 {
 		// A one-element $PIPESTATUS, as bash gives. Set here as well as in
 		// runTokenPipeline because a single command reaches execution by two

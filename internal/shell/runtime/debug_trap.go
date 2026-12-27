@@ -37,7 +37,7 @@ func (r Runtime) debugTrap(ctx context.Context, savedStatus int) (lineResult, bo
 
 // debugTrapHead is the trap for a compound command's head, which is $BASH_COMMAND while it
 // runs, printed only if there is a trap to run.
-func (r Runtime) debugTrapHead(ctx context.Context, line int, head func() string, savedStatus int) (lineResult, bool) {
+func (r *Runtime) debugTrapHead(ctx context.Context, line int, head func() string, savedStatus int) (lineResult, bool) {
 	if r.traps[trapDEBUG] == "" || r.trapRunning[trapDEBUG] {
 		return lineResult{}, false
 	}
@@ -55,7 +55,7 @@ func (r Runtime) debugTrapHead(ctx context.Context, line int, head func() string
 // bash's answer is the one taken.
 //
 // An aliased stage has its trap in the stage instead, for each command its alias's text runs.
-func (r Runtime) enterStages(ctx context.Context, value pipeline, savedStatus int) (lineResult, bool) {
+func (r *Runtime) enterStages(ctx context.Context, value pipeline, savedStatus int) (lineResult, bool) {
 	for _, command := range value.commands {
 		if simple, ok := command.(simpleCommand); ok && !r.isAliasCommand(simple) {
 			r.enterSimpleCommand(simple)
@@ -69,7 +69,7 @@ func (r Runtime) enterStages(ctx context.Context, value pipeline, savedStatus in
 
 // debugTrapJob is the trap for a job's commands, which bash runs before it forks them when
 // the job is one pipeline, and not at all when it is an and-or list, which it forks whole.
-func (r Runtime) debugTrapJob(ctx context.Context, value andOr, savedStatus int) (lineResult, bool) {
+func (r *Runtime) debugTrapJob(ctx context.Context, value andOr, savedStatus int) (lineResult, bool) {
 	if len(value.pipelines) != 1 || r.traps[trapDEBUG] == "" {
 		return lineResult{}, false
 	}
@@ -79,7 +79,7 @@ func (r Runtime) debugTrapJob(ctx context.Context, value andOr, savedStatus int)
 // hideDebugTrap takes the trap away from a function's body or a sourced file, which do not
 // inherit it, and answers with what to put back. traced is a function with the trace
 // attribute, which inherits it; see declare_trace.go.
-func (r Runtime) hideDebugTrap(traced bool) (string, bool) {
+func (r *Runtime) hideDebugTrap(traced bool) (string, bool) {
 	if r.options.funcTrace || traced {
 		return "", false
 	}
@@ -89,7 +89,7 @@ func (r Runtime) hideDebugTrap(traced bool) (string, bool) {
 }
 
 // restoreDebugTrap puts back the trap hideDebugTrap took, unless the body set one of its own.
-func (r Runtime) restoreDebugTrap(hidden string, wasSet bool) {
+func (r *Runtime) restoreDebugTrap(hidden string, wasSet bool) {
 	if _, set := r.traps[trapDEBUG]; wasSet && !set {
 		r.traps[trapDEBUG] = hidden
 	}
@@ -98,7 +98,7 @@ func (r Runtime) restoreDebugTrap(hidden string, wasSet bool) {
 // runningInSnapshot is the trap a snapshot is inside of: the DEBUG trap, when one is taken while
 // it runs, as bash's subshell forked there is still in it. Without that, a trap `set -T` passes on
 // that runs `$(...)` ran again inside it, for ever.
-func (r Runtime) runningInSnapshot() map[trapName]bool {
+func (r *Runtime) runningInSnapshot() map[trapName]bool {
 	if r.trapRunning[trapDEBUG] {
 		return map[trapName]bool{trapDEBUG: true}
 	}

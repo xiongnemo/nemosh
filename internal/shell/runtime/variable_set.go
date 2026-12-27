@@ -10,7 +10,7 @@ import "context"
 // A subscript names one element -- an index is arithmetic, a key expands -- and `[@]` any
 // of them. A bare array name is its element zero, as bash has it: `a=([3]=z)` is not set
 // by that test. Every case is measured against bash.
-func (r Runtime) variableIsSet(ctx context.Context, name string) bool {
+func (r *Runtime) variableIsSet(ctx context.Context, name string) bool {
 	if reference, ok := parseArrayReference(name); ok {
 		elements, _ := r.elementsFor(ctx, reference)
 		return len(elements) > 0

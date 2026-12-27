@@ -26,7 +26,7 @@ type completionRequest struct {
 // order whatever the order they were given in, then -X, -P and -S, and the directories -o
 // dirnames and -o plusdirs add. It answers false when -W or the function failed, and retry when
 // the function answered 124, which asks for the specification to be looked up again.
-func (r Runtime) generateCompletions(ctx context.Context, spec compgenSpec, request completionRequest, savedStatus int) (matches []string, retry, ok bool) {
+func (r *Runtime) generateCompletions(ctx context.Context, spec compgenSpec, request completionRequest, savedStatus int) (matches []string, retry, ok bool) {
 	word := request.word
 	matches = r.compgenActions(spec.actions, word)
 	if spec.glob != "" {
@@ -121,7 +121,7 @@ func (r Runtime) completionFunction(ctx context.Context, name string, request co
 // completionCommand is -C: the command run, as bash runs it, with the command, the word and the
 // word before it as its operands and COMP_LINE and COMP_POINT -- and COMP_TYPE and COMP_KEY,
 // from the line editor -- in its environment; each line of its output is a completion.
-func (r Runtime) completionCommand(ctx context.Context, command string, request completionRequest, savedStatus int) []string {
+func (r *Runtime) completionCommand(ctx context.Context, command string, request completionRequest, savedStatus int) []string {
 	environment := "COMP_LINE=" + shellquote.Single(request.line) + " COMP_POINT=" + strconv.Itoa(request.point)
 	if request.interactive {
 		environment += " COMP_TYPE=9 COMP_KEY=9"

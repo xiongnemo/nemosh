@@ -132,14 +132,14 @@ func startOf(at []int, index int) int {
 
 // enterLine makes line the running command's. Zero is a command with no line -- one
 // built rather than parsed -- which leaves the last one standing.
-func (r Runtime) enterLine(line int) {
+func (r *Runtime) enterLine(line int) {
 	if line > 0 && r.expansion != nil {
 		r.expansion.line = line
 	}
 }
 
 // currentLine is $LINENO: the running command's line, and 1 before any has run.
-func (r Runtime) currentLine() int {
+func (r *Runtime) currentLine() int {
 	if r.expansion == nil || r.expansion.line == 0 {
 		return 1
 	}
@@ -149,6 +149,6 @@ func (r Runtime) currentLine() int {
 // parseHere parses text the running command hands over -- eval's words, a trap's action,
 // a substitution met while expanding -- numbered from the running command's line, which is
 // what both references report inside them.
-func (r Runtime) parseHere(text string) (Script, error) {
+func (r *Runtime) parseHere(text string) (Script, error) {
 	return parseReading(text, r.currentLine(), false, r.readingAliases(), r.BashMode())
 }

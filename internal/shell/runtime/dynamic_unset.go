@@ -12,7 +12,7 @@ package runtime
 // A prefix assignment's binding is taken away wherever it is, the running call's too, as bash's
 // unset takes its innermost cell: `v=t f` with f's `unset v` shows the v that t hid, and so does an
 // unset in `v=t eval`; see tempenv_scope.go.
-func (r Runtime) dynamicUnset(name string) bool {
+func (r *Runtime) dynamicUnset(name string) bool {
 	if r.options.localVarUnset || r.locals == nil {
 		return false
 	}

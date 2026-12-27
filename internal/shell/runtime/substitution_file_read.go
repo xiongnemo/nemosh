@@ -40,7 +40,7 @@ func fileReadSubstitution(script Script) (redirectOperation, bool) {
 // readRedirectedFile copies the file a `$(< file)` names to the substitution's output, and
 // answers the status: 1, reported, when the file cannot be opened or read, as both
 // references report it.
-func (r Runtime) readRedirectedFile(ctx context.Context, redirect redirectOperation, savedStatus int) int {
+func (r *Runtime) readRedirectedFile(ctx context.Context, redirect redirectOperation, savedStatus int) int {
 	operations, ok := r.expandRedirectOperations(ctx, []redirectOperation{redirect}, savedStatus)
 	if !ok || r.shellErrorRaised() {
 		return 1

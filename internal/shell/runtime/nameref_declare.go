@@ -7,7 +7,7 @@ import "fmt"
 // value that is not a name is refused, leaving name as it was, as bash refuses it: `ref=1;
 // typeset -n ref` is an error and ref stays the string 1. A read-only nameref keeps its
 // target; what it leads to can still be written through it, in bash too.
-func (r Runtime) declareNameref(name, value string, assigned bool) int {
+func (r *Runtime) declareNameref(name, value string, assigned bool) int {
 	current, set := value, assigned
 	if !assigned {
 		current, set = r.vars[name]

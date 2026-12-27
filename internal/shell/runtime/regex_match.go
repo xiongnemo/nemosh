@@ -26,7 +26,7 @@ const bashRematch = "BASH_REMATCH"
 // (sh_regmatch, lib/sh/shmatch.c), so after a failed test `${#BASH_REMATCH[@]}` is 0. A
 // script that tried one pattern and then a second that failed read the first one's groups
 // as the second's.
-func (r Runtime) recordRegexMatch(groups []string) bool {
+func (r *Runtime) recordRegexMatch(groups []string) bool {
 	if r.arrays != nil {
 		r.arrays.set(bashRematch, groups)
 	}

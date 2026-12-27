@@ -13,7 +13,7 @@ import (
 
 // echoingScript is whether a text's lines may have to be written: -v is on, or something in the text
 // may turn it on.
-func (r Runtime) echoingScript(source string) bool {
+func (r *Runtime) echoingScript(source string) bool {
 	return r.options.verbose || strings.Contains(source, "verbose") || strings.Contains(source, "set -") && setsVerbose(source)
 }
 
@@ -36,7 +36,7 @@ func setsVerbose(source string) bool {
 // echoUpTo writes the lines from said to the end of the command that begins on line ran, counted from the
 // text's first, and answers the line after it: the first the lines from said parse whole at. A command
 // that shares its last line with the next, `fi; x`, ends where that one does.
-func (r Runtime) echoUpTo(text *readText, said, ran int, write bool) int {
+func (r *Runtime) echoUpTo(text *readText, said, ran int, write bool) int {
 	if ran < said {
 		return said
 	}
@@ -53,7 +53,7 @@ func (r Runtime) echoUpTo(text *readText, said, ran int, write bool) int {
 	return end
 }
 
-func (r Runtime) echoLines(lines []string) {
+func (r *Runtime) echoLines(lines []string) {
 	text := strings.Join(lines, "")
 	if text == "" {
 		return

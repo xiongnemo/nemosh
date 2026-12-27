@@ -58,13 +58,13 @@ func (r Runtime) promptFacts(drawn bool) func(byte) string {
 
 // countCommand counts one command read at the top level, a script's line or a session's; see
 // specialState.commands.
-func (r Runtime) countCommand() {
+func (r *Runtime) countCommand() {
 	if r.special != nil {
 		r.special.commands.Add(1)
 	}
 }
 
-func (r Runtime) commandsRun() int {
+func (r *Runtime) commandsRun() int {
 	if r.special == nil {
 		return 0
 	}
@@ -74,7 +74,7 @@ func (r Runtime) commandsRun() int {
 // promptUser is \u: the name belonging to the shell's identity, as bash and busybox take it
 // from the passwd entry for the effective uid rather than from $USER -- so an elevated shell
 // says root, as `id` does. The variables are for when the identity cannot be told at all.
-func (r Runtime) promptUser() string {
+func (r *Runtime) promptUser() string {
 	if name := applets.CurrentUserName(); name != "" {
 		return name
 	}
@@ -90,7 +90,7 @@ func (r Runtime) promptUser() string {
 // component, or ~ when it is $HOME. HOME is read as a path, since on Windows an inherited one
 // can be spelled C:\Users\... or /c/Users/... where PWD is C:/Users/..., and compared as
 // busybox-w32 compares it there, whatever the case.
-func (r Runtime) promptDirectory(last bool) string {
+func (r *Runtime) promptDirectory(last bool) string {
 	directory := r.vars["PWD"]
 	if directory == "" {
 		directory = r.WorkingDirectory()
@@ -178,7 +178,7 @@ func shellVersion(full bool) string {
 }
 
 // runningJobs is \j: the jobs not yet finished.
-func (r Runtime) runningJobs() int {
+func (r *Runtime) runningJobs() int {
 	records, _ := r.listedJobs()
 	running := 0
 	for _, record := range records {

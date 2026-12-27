@@ -14,7 +14,7 @@ import (
 // answers 1 when it has completed the word itself -- a `$` name, or a file after a redirection
 // -- or the cursor is on the command, and 0 when the caller has an operand to complete. -e, -o
 // and -i, the redirections' file filters, are read and not used.
-func (r Runtime) initCompletion(args []string) int {
+func (r *Runtime) initCompletion(args []string) int {
 	exclude, split := "", false
 	for index := 0; index < len(args); index++ {
 		switch args[index] {
@@ -79,7 +79,7 @@ func isVariableNamePrefix(text string) bool {
 }
 
 // variableNamesFrom is `$` and each set variable's name that begins with prefix.
-func (r Runtime) variableNamesFrom(prefix string) []string {
+func (r *Runtime) variableNamesFrom(prefix string) []string {
 	var names []string
 	for _, name := range r.compgenAction("variable", prefix) {
 		names = append(names, "$"+name)
@@ -135,7 +135,7 @@ func (r Runtime) filedir(args []string) int {
 }
 
 // namesDirectory reports whether a path as written names a directory.
-func (r Runtime) namesDirectory(name string) bool {
+func (r *Runtime) namesDirectory(name string) bool {
 	resolved, err := r.ResolveNemoshPath(name)
 	if err != nil || resolved.Device {
 		return false

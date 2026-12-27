@@ -6,7 +6,7 @@ import (
 	"fmt"
 )
 
-func (r Runtime) executeCommandNode(ctx context.Context, command commandNode, savedStatus int) lineResult {
+func (r *Runtime) executeCommandNode(ctx context.Context, command commandNode, savedStatus int) lineResult {
 	// A command after `set -n` on the same line, or in the same group; see
 	// readsWithoutExecuting.
 	if r.readsWithoutExecuting() {
@@ -99,7 +99,7 @@ func (r Runtime) executeCompoundCommand(ctx context.Context, body Script, redire
 // run before it. bash says the line the redirection is written on, which for a compound written
 // over several lines, `while ...` and then `done < nofile`, is its last, the closer's line the
 // parser kept, and bash mode says that. 0 when there is no redirection, or no line to give.
-func (r Runtime) compoundRedirectLine(body Script, redirects []redirectOperation, closer int) int {
+func (r *Runtime) compoundRedirectLine(body Script, redirects []redirectOperation, closer int) int {
 	if len(redirects) == 0 || len(body.program) == 0 {
 		return 0
 	}
@@ -109,7 +109,7 @@ func (r Runtime) compoundRedirectLine(body Script, redirects []redirectOperation
 	return statementLine(body.program[0])
 }
 
-func (r Runtime) executeWithRedirects(ctx context.Context, operations []redirectOperation, savedStatus int, run func(Runtime) lineResult) lineResult {
+func (r *Runtime) executeWithRedirects(ctx context.Context, operations []redirectOperation, savedStatus int, run func(Runtime) lineResult) lineResult {
 	// `done < <(cmd)`: the file is the command's input until it is done and the table that
 	// holds it closed; see heldSubstitutions.
 	defer r.releaseSubstitutions(r.expansion.held())
@@ -125,7 +125,7 @@ func (r Runtime) executeWithRedirects(ctx context.Context, operations []redirect
 	// In the shell's own descriptors when there are no redirections, as withAppliedRedirectsFor
 	// says: `{ exec 3>log; }` keeps fd 3, as busybox-w32 does.
 	if len(operations) == 0 {
-		return run(r)
+		return run(*r)
 	}
 	table, err := r.fds.clone()
 	if err != nil {

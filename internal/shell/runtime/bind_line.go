@@ -11,7 +11,7 @@ import (
 // VALUE`. A macro's text is read as a key sequence is, escapes and all.
 
 // bindLine applies one such line to keymap, prefix before each sequence.
-func (r Runtime) bindLine(keymap, prefix, line string) error {
+func (r *Runtime) bindLine(keymap, prefix, line string) error {
 	line = strings.TrimSpace(line)
 	if line == "" || line[0] == '#' {
 		return nil
@@ -52,7 +52,7 @@ func (r Runtime) bindLine(keymap, prefix, line string) error {
 
 // bindCommand is bind -x's argument, `"KEYS": command`: the keys run the command, which a pair
 // of double quotes around it may hold.
-func (r Runtime) bindCommand(keymap, prefix, text string) error {
+func (r *Runtime) bindCommand(keymap, prefix, text string) error {
 	keys, command, err := splitBindLine(strings.TrimSpace(text))
 	if err != nil {
 		return err
@@ -118,7 +118,7 @@ func unquoteBindValue(value string) (string, error) {
 
 // setReadlineVariable is `set NAME VALUE`. A name readline has not got is passed over, as
 // readline passes over one; a switch takes on, off, 1 or 0. editing-mode is set -o vi or emacs.
-func (r Runtime) setReadlineVariable(text string) {
+func (r *Runtime) setReadlineVariable(text string) {
 	name, value, _ := strings.Cut(text, " ")
 	value = strings.TrimSpace(value)
 	current := readlineVariableDefault(name)

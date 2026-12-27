@@ -19,7 +19,7 @@ import (
 // made by `$!`: it *is* a job spec, so `wait $!` has to answer what `wait <pid>` answers
 // everywhere else. That includes a job whose end `jobs` has already reported, which the shell
 // no longer knows (POSIX 2.9.3). This used to be 2, "unknown or busy job", for both.
-func (r Runtime) wait(ctx context.Context, args []string) int {
+func (r *Runtime) wait(ctx context.Context, args []string) int {
 	options, args, status := r.parseWaitOptions(args)
 	if status != 0 {
 		return status
@@ -48,7 +48,7 @@ func (r Runtime) wait(ctx context.Context, args []string) int {
 // waitNoChild is waitOperand's answer for a pid that names no child of this shell.
 const waitNoChild = -1
 
-func (r Runtime) waitAll(ctx context.Context) int {
+func (r *Runtime) waitAll(ctx context.Context) int {
 	records, ok := r.jobScope.claimAll()
 	if !ok {
 		fmt.Fprintln(r.streams.Stderr, r.diagnosticPrefix()+"wait: job is already being waited for")
@@ -69,7 +69,7 @@ func (r Runtime) waitAll(ctx context.Context) int {
 }
 
 // waitOperand waits for one `%N` or process id, and answers its status.
-func (r Runtime) waitOperand(ctx context.Context, operand string, options waitOptions) int {
+func (r *Runtime) waitOperand(ctx context.Context, operand string, options waitOptions) int {
 	id, status := r.waitTarget(operand)
 	if status != 0 {
 		return status
@@ -96,7 +96,7 @@ func (r Runtime) waitOperand(ctx context.Context, operand string, options waitOp
 }
 
 // waitTarget reads an operand as a job: its id, or the status to answer instead.
-func (r Runtime) waitTarget(operand string) (jobID, int) {
+func (r *Runtime) waitTarget(operand string) (jobID, int) {
 	if !strings.HasPrefix(operand, "%") {
 		if pid, err := strconv.Atoi(operand); err == nil {
 			// A job that is a process answers to its pid (job_process.go).
@@ -132,7 +132,7 @@ func (r Runtime) waitTarget(operand string) (jobID, int) {
 
 // unclaimable says why a job could not be waited for. Another `wait` holding it is a
 // conflict, 2; not knowing it at all is the 127 above.
-func (r Runtime) unclaimable(operand string, id jobID) int {
+func (r *Runtime) unclaimable(operand string, id jobID) int {
 	if _, known := r.jobScope.lookup(id); known {
 		fmt.Fprintf(r.streams.Stderr, "%swait: %s: is already being waited for\n", r.diagnosticPrefix(), operand)
 		return 2

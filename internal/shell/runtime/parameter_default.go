@@ -16,7 +16,7 @@ import (
 // six characters `${x%.txt}` and exited 0. An operator that is not implemented
 // has to say so rather than quietly become data, which is why the default case
 // is an error now instead of a fallthrough.
-func (r Runtime) expandBracedParameter(ctx context.Context, body string, savedStatus int) (string, error) {
+func (r *Runtime) expandBracedParameter(ctx context.Context, body string, savedStatus int) (string, error) {
 	if body == "" {
 		return "", fmt.Errorf("bad substitution: ${}")
 	}
@@ -87,7 +87,7 @@ func (r Runtime) expandBracedParameter(ctx context.Context, body string, savedSt
 
 // The colon forms treat an empty value as absent; the bare forms only care
 // whether the parameter is set at all.
-func (r Runtime) applyDefaultOperator(ctx context.Context, name, operator, word, value string, set bool, savedStatus int) (string, error) {
+func (r *Runtime) applyDefaultOperator(ctx context.Context, name, operator, word, value string, set bool, savedStatus int) (string, error) {
 	missing := !set
 	if strings.HasPrefix(operator, ":") {
 		missing = !set || value == ""
@@ -149,7 +149,7 @@ func (r Runtime) applyDefaultOperator(ctx context.Context, name, operator, word,
 	}
 }
 
-func (r Runtime) expandParameterLength(ctx context.Context, name string, savedStatus int) (string, error) {
+func (r *Runtime) expandParameterLength(ctx context.Context, name string, savedStatus int) (string, error) {
 	// A positional or special parameter has a length too: `${#1}` is how a script
 	// checks the size of its first argument, and it reported `bad substitution`.
 	if !isVariableName(name) && name != "@" && name != "*" {
@@ -176,7 +176,7 @@ func (r Runtime) expandParameterLength(ctx context.Context, name string, savedSt
 // operandParameter is the value an operator works on, and whether it is set: an array
 // element's own, for `${a[1]:-d}` and every other operator on one, which lookupParameter
 // does not reach -- each of them read the element as unset.
-func (r Runtime) operandParameter(ctx context.Context, name string, savedStatus int) (string, bool) {
+func (r *Runtime) operandParameter(ctx context.Context, name string, savedStatus int) (string, bool) {
 	if reference, element := parseArrayReference(name); element {
 		elements, exists := r.elementsFor(ctx, reference)
 		return strings.Join(elements, " "), exists && len(elements) > 0
@@ -187,7 +187,7 @@ func (r Runtime) operandParameter(ctx context.Context, name string, savedStatus 
 // lookupParameter reads a name the way an expansion sees it: a positional
 // parameter by number, a special parameter by symbol, and anything else from
 // the shell variables.
-func (r Runtime) lookupParameter(ctx context.Context, name string, savedStatus int) (string, bool) {
+func (r *Runtime) lookupParameter(ctx context.Context, name string, savedStatus int) (string, bool) {
 	if number, ok := positionalNumber(name); ok {
 		if number <= len(r.params.values) {
 			return r.params.values[number-1], true
@@ -234,7 +234,7 @@ func mayBeNumber(name string) bool {
 	return digit(0) || len(name) > 0 && (name[0] == '+' || name[0] == '-') && digit(1)
 }
 
-func (r Runtime) expandScalarParameterText(ctx context.Context, text string, savedStatus int) string {
+func (r *Runtime) expandScalarParameterText(ctx context.Context, text string, savedStatus int) string {
 	if !strings.ContainsRune(text, '$') {
 		return text
 	}

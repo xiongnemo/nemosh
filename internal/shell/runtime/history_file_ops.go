@@ -31,7 +31,7 @@ func (r Runtime) NoteHistoryFile(lines int) {
 
 // printHistoryExpansions is -p: each word expanded and printed, and none of it kept. The
 // `history -p` itself goes too, so that `!!` is the command before it.
-func (r Runtime) printHistoryExpansions(words []string) int {
+func (r *Runtime) printHistoryExpansions(words []string) int {
 	r.history.takeBackLine()
 	status := 0
 	for _, word := range words {
@@ -51,7 +51,7 @@ func (r Runtime) printHistoryExpansions(words []string) int {
 
 // historyFileRequest is -a, -n, -r and -w, on the FILE given or on HISTFILE. A file that
 // cannot be read or written fails quietly, status 1, as bash's does.
-func (r Runtime) historyFileRequest(request historyRequest, operands []string) int {
+func (r *Runtime) historyFileRequest(request historyRequest, operands []string) int {
 	name, given := r.vars["HISTFILE"], len(operands) > 0
 	if given {
 		name = operands[0]
@@ -84,7 +84,7 @@ func (r Runtime) historyFileRequest(request historyRequest, operands []string) i
 
 // appendHistoryFile is -a: the entries the file does not have yet. With none, a file that
 // is not there is not made. Under HISTTIMEFORMAT each goes with its time, as bash writes it.
-func (r Runtime) appendHistoryFile(name, path string) int {
+func (r *Runtime) appendHistoryFile(name, path string) int {
 	entries := r.history.unsavedEntries()
 	if len(entries) == 0 {
 		return 0
@@ -109,7 +109,7 @@ func (r Runtime) appendHistoryFile(name, path string) int {
 
 // historyFileText is entries as the history file keeps them, with their times under
 // HISTTIMEFORMAT.
-func (r Runtime) historyFileText(entries []historyEntry) string {
+func (r *Runtime) historyFileText(entries []historyEntry) string {
 	_, stamped := r.vars["HISTTIMEFORMAT"]
 	var text strings.Builder
 	for _, entry := range entries {
@@ -119,7 +119,7 @@ func (r Runtime) historyFileText(entries []historyEntry) string {
 }
 
 // writeHistoryFile is -w: the whole list, in place of what the file held.
-func (r Runtime) writeHistoryFile(path string) int {
+func (r *Runtime) writeHistoryFile(path string) int {
 	entries := r.history.snapshotEntries()
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, r.createMode(0o600))
 	if err != nil {
@@ -139,7 +139,7 @@ func (r Runtime) writeHistoryFile(path string) int {
 // readHistoryFile is -r, every entry of the file added to the list, and -n, only the entries
 // past those the list has read or written. -n's count as this session's, which -a then
 // writes, as bash counts them. The file is read in bash's format; see ParseHistoryFile.
-func (r Runtime) readHistoryFile(path string, onlyNew bool) int {
+func (r *Runtime) readHistoryFile(path string, onlyNew bool) int {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return 1

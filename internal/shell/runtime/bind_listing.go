@@ -35,7 +35,7 @@ func quotedKeys(keys []string) string {
 }
 
 // bindListFunctions is -p, or with readable false -P: every function and the keys it is on.
-func (r Runtime) bindListFunctions(keymap string, readable bool) {
+func (r *Runtime) bindListFunctions(keymap string, readable bool) {
 	bound := r.bindings.bound(keymap)
 	for _, name := range strings.Fields(readlineFunctionNames) {
 		keys := keysBound(bound, functionBound(name))
@@ -55,7 +55,7 @@ func (r Runtime) bindListFunctions(keymap string, readable bool) {
 }
 
 // bindQuery is -q: what keys a function is on, status 1 when none or no such function.
-func (r Runtime) bindQuery(keymap, name string) int {
+func (r *Runtime) bindQuery(keymap, name string) int {
 	if !readlineHas(name) {
 		fmt.Fprintf(r.streams.Stderr, "%sbind: `%s': unknown function name\n", r.diagnosticPrefix(), name)
 		return 1
@@ -70,7 +70,7 @@ func (r Runtime) bindQuery(keymap, name string) int {
 }
 
 // bindListTexts is -s, -S and -X: what each macro types, or each -x command runs.
-func (r Runtime) bindListTexts(keymap string, kind BindingKind, readable bool) {
+func (r *Runtime) bindListTexts(keymap string, kind BindingKind, readable bool) {
 	bound := r.bindings.bound(keymap)
 	keys := make([]string, 0, len(bound))
 	for sequence, binding := range bound {
@@ -93,7 +93,7 @@ func (r Runtime) bindListTexts(keymap string, kind BindingKind, readable bool) {
 }
 
 // bindListVariables is -v, or with readable false -V.
-func (r Runtime) bindListVariables(keymap string, readable bool) {
+func (r *Runtime) bindListVariables(keymap string, readable bool) {
 	for _, line := range strings.Split(strings.TrimSpace(readlineVariableDefaults), "\n") {
 		name, _, _ := strings.Cut(line, " ")
 		value := r.ReadlineVariable(name)

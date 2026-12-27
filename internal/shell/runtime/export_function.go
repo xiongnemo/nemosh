@@ -19,7 +19,7 @@ const (
 // exportFunctions is `export -f name...`, and `export -fn`: each function named given the
 // attribute, or with -n has it taken away. A name that is no function is said, status 1, as
 // bash says it. With no names the exported functions are listed.
-func (r Runtime) exportFunctions(names []string, unexport bool) int {
+func (r *Runtime) exportFunctions(names []string, unexport bool) int {
 	if len(names) == 0 {
 		for _, name := range r.sortedFunctionNames() {
 			if definition := r.functions[functionName{value: name}]; definition.exported {
@@ -40,7 +40,7 @@ func (r Runtime) exportFunctions(names []string, unexport bool) int {
 
 // exportFunction gives a function the attribute or takes it away, which `declare -fx` and
 // `declare -f +x` do too, saying nothing of a name that is no function, as bash's declare does.
-func (r Runtime) exportFunction(name string, exported bool) int {
+func (r *Runtime) exportFunction(name string, exported bool) int {
 	parsed, ok := newFunctionName(name)
 	definition, found := r.functions[parsed]
 	if !ok || !found {
@@ -53,7 +53,7 @@ func (r Runtime) exportFunction(name string, exported bool) int {
 
 // withExportedFunctions is environment with each exported function in it, written from the
 // definition as it is when a program starts, so one defined again is passed on as it is now.
-func (r Runtime) withExportedFunctions(environment []string) []string {
+func (r *Runtime) withExportedFunctions(environment []string) []string {
 	for _, name := range r.sortedFunctionNames() {
 		if definition := r.functions[functionName{value: name}]; definition.exported {
 			environment = append(environment, exportedFunctionPrefix+name+exportedFunctionSuffix+"="+exportedFunctionText(definition))
@@ -79,7 +79,7 @@ func exportedFunctionText(definition functionDefinition) string {
 // nothing more. One that reads as anything else -- a command after the brace was shellshock --
 // is said and left out, and stays in the environment as it came, as bash leaves it. One taken
 // is exported, and passed on from the function rather than from the variable.
-func (r Runtime) importFunctions() {
+func (r *Runtime) importFunctions() {
 	for _, entry := range r.env.Environ() {
 		key, value, _ := strings.Cut(entry, "=")
 		name, prefixed := strings.CutPrefix(key, exportedFunctionPrefix)

@@ -14,7 +14,7 @@ package runtime
 // failure when it is not special. declare and typeset, bash's alone, keep the status bash gives,
 // 1; the rest take busybox's 2. bash's discard is left to take the rest of the line, as it does
 // after any command: `declare -a m=([-1]=x); echo no` says nothing more.
-func (r Runtime) containedError(name string, status int) int {
+func (r *Runtime) containedError(name string, status int) int {
 	// bash contains no unbound variable and no `${x?}`, which end its script wherever they
 	// happen; left raised for the checkpoint after the command.
 	if errorEndsShell(name) || r.expansion.discard || r.expansion.fatal || !r.shellErrorRaised() {
@@ -40,7 +40,7 @@ func errorEndsShell(name string) bool {
 //
 // Bash mode's special builtins end no script outside bash's POSIX mode, so what still ends one
 // there -- set -u, `${x?}` -- is a shell error `command` does not contain, as in bash.
-func (r Runtime) plainResult(plain bool, result lineResult) lineResult {
+func (r *Runtime) plainResult(plain bool, result lineResult) lineResult {
 	if plain && result.control == flowAbort && r.specialErrorsEndScript() {
 		r.shellErrorRaised()
 		result.control = flowNone

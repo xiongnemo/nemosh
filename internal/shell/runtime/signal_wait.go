@@ -54,7 +54,7 @@ var errTrapEnded = errors.New("a trap ended the script")
 
 // throughSignals runs wait, which returns ctx's error if ctx ends. A CHLD's trap runs and wait goes
 // on; any other signal's ends it, and is the error, and the trap runs once the builtin has answered.
-func (r Runtime) throughSignals(ctx context.Context, wait func(context.Context) error) error {
+func (r *Runtime) throughSignals(ctx context.Context, wait func(context.Context) error) error {
 	for {
 		waiting, stop := r.signals.interrupted(ctx)
 		err := wait(waiting)
@@ -86,7 +86,7 @@ func waitStatus(ctx context.Context, err error) int {
 // runArrived runs, in the middle of a builtin, the traps of the signals that have arrived. It
 // reports whether one ended the script, or left the loop or function around the builtin: the
 // builtin then answers 0 at once and the boundary after it takes that ending.
-func (r Runtime) runArrived(ctx context.Context) bool {
+func (r *Runtime) runArrived(ctx context.Context) bool {
 	result := r.deliverSignals(ctx, lineResult{})
 	if result.control == flowNone {
 		return false

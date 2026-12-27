@@ -22,7 +22,7 @@ func (j *jobRecord) text() string {
 
 // jobReport is one job's line: busybox's, or where a command is shown, bash's in bash mode, with the
 // status an `Exit N`, and an & after what is still running.
-func (r Runtime) jobReport(record *jobRecord, marker byte, long bool) (string, bool) {
+func (r *Runtime) jobReport(record *jobRecord, marker byte, long bool) (string, bool) {
 	line, finished := jobLine(record, marker, long)
 	if !r.BashMode() && !r.interactive.session {
 		return line, finished
@@ -65,7 +65,7 @@ func (s *jobScope) jobNamed(name string) jobID {
 
 // holdsExit is checkjobs: an exit at a prompt with jobs running lists them and does not end the session,
 // but for one that follows it at once.
-func (r Runtime) holdsExit() bool {
+func (r *Runtime) holdsExit() bool {
 	if !r.options.checkJobs || !r.interactive.session || r.subshellDepth > 0 || r.options.exitWarnedAt == r.interactive.linesRead-1 && r.options.exitWarnedAt > 0 {
 		return false
 	}

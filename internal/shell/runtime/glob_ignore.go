@@ -13,12 +13,12 @@ import "strings"
 // foo/two.txt, where `foo/*.txt` and `foo*` and `*` all leave it out.
 
 // globIgnoring reports GLOBIGNORE set to something.
-func (r Runtime) globIgnoring() bool {
+func (r *Runtime) globIgnoring() bool {
 	return r.vars["GLOBIGNORE"] != ""
 }
 
 // withoutIgnored is the pathnames GLOBIGNORE leaves.
-func (r Runtime) withoutIgnored(matches []string) []string {
+func (r *Runtime) withoutIgnored(matches []string) []string {
 	if !r.globIgnoring() {
 		return matches
 	}

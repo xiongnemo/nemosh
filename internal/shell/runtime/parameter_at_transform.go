@@ -38,7 +38,7 @@ func splitTransform(body string) (string, byte, bool) {
 
 // transformParameter answers one value's transformation. An unset parameter transforms to
 // nothing at all rather than to an empty pair of quotes, which is bash's answer.
-func (r Runtime) transformParameter(ctx context.Context, name string, operator byte, value string, set bool, savedStatus int) (string, error) {
+func (r *Runtime) transformParameter(ctx context.Context, name string, operator byte, value string, set bool, savedStatus int) (string, error) {
 	if operator == 'a' {
 		return r.attributeLetters(name), nil
 	}
@@ -75,7 +75,7 @@ func (r Runtime) transformParameter(ctx context.Context, name string, operator b
 }
 
 // attributeLetters is `${name@a}`: what the name was declared as, in bash's order.
-func (r Runtime) attributeLetters(name string) string {
+func (r *Runtime) attributeLetters(name string) string {
 	if reference, ok := parseArrayReference(name); ok {
 		name = reference.name
 	}
@@ -83,13 +83,13 @@ func (r Runtime) attributeLetters(name string) string {
 	return strings.TrimPrefix(r.declareFlags(name), "-")
 }
 
-func (r Runtime) hasIndexedArray(name string) bool {
+func (r *Runtime) hasIndexedArray(name string) bool {
 	return r.arrays.has(name)
 }
 
 // transformList answers `${a[@]@Q}` and `${@@Q}`: each element transformed, except `@A`
 // over an array, which is the one declaration that recreates the whole of it.
-func (r Runtime) transformList(ctx context.Context, name string, operator byte, savedStatus int) ([]string, bool, error) {
+func (r *Runtime) transformList(ctx context.Context, name string, operator byte, savedStatus int) ([]string, bool, error) {
 	elements, isList := r.parameterList(ctx, name)
 	if !isList {
 		return nil, false, nil

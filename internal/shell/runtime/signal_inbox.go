@@ -136,7 +136,7 @@ func (b *signalInbox) take() []int {
 }
 
 // setTrap arms or resets a trap. An action of "-" resets it.
-func (r Runtime) setTrap(name trapName, action string) {
+func (r *Runtime) setTrap(name trapName, action string) {
 	// A trap set or reset here is this shell's own from now on, and no longer the one a
 	// subshell lists for its parent; see trap_listed.go.
 	delete(r.listedTraps, name)
@@ -157,7 +157,7 @@ func (r Runtime) setTrap(name trapName, action string) {
 // deliverSignals runs the traps of the signals that arrived during the command that has
 // just finished. The command's status is what `$?` is inside each trap and after them all,
 // unless a trap ends the shell: `trap 'exit 3' TERM` is how a job says it was stopped.
-func (r Runtime) deliverSignals(ctx context.Context, result lineResult) lineResult {
+func (r *Runtime) deliverSignals(ctx context.Context, result lineResult) lineResult {
 	// SIGPIPE comes from the shell's own write, not from outside: see pipe_trap.go.
 	if r.pipeStage.takeCaught() {
 		if trapped := r.runTrap(ctx, trapPIPE, result.status); trapped.control != flowNone {

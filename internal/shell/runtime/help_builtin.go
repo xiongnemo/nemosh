@@ -20,7 +20,7 @@ import (
 // With operands it describes them, as bash's help does: busybox's takes none, and this one
 // refused them, so `help cd`, the first thing anyone types, was an error. A name there is no
 // help for is still an error, so a typo is not hidden.
-func (r Runtime) help(args []string) int {
+func (r *Runtime) help(args []string) int {
 	form, args, ok := r.parseHelpOptions(args)
 	if !ok {
 		return 2
@@ -77,7 +77,7 @@ func runtimeBuiltinNames() []string {
 // argument, so `NAME -- --help` and an operand that happens to be --help are left alone. `:`
 // takes its arguments as data. `NAME --version` is answered for the builtins that are programs
 // elsewhere, timeout and which and their like, as an applet's is.
-func (r Runtime) builtinHelp(args []string) (int, bool) {
+func (r *Runtime) builtinHelp(args []string) (int, bool) {
 	if len(args) == 2 && args[1] == "--version" && appletBuiltins(args[0]) {
 		fmt.Fprint(r.streams.Stdout, applets.VersionLine(args[0]))
 		return 0, true

@@ -14,7 +14,7 @@ import (
 // The children's half is accumulated as each external process is waited for,
 // because that is the only moment Go reports it. A child that was cancelled or
 // never started contributes nothing, which is also true of the shell it models.
-func (r Runtime) times() int {
+func (r *Runtime) times() int {
 	selfUser, selfSystem, err := processCPUTime()
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%stimes: %v\n", r.diagnosticPrefix(), err)
@@ -29,7 +29,7 @@ func (r Runtime) times() int {
 // recordChildCPU adds a finished child's CPU to the shell's running total. A
 // child that never started has no ProcessState and contributes nothing, which
 // is also true of the process it models.
-func (r Runtime) recordChildCPU(cmd *exec.Cmd) {
+func (r *Runtime) recordChildCPU(cmd *exec.Cmd) {
 	if cmd.ProcessState == nil || r.childCPU == nil {
 		return
 	}

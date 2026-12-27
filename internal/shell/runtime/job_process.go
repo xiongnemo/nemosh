@@ -34,7 +34,7 @@ func AllowJobProcesses() {
 // NEMOSH_JOBS does not ask for goroutines, and the applets are the ones a child of this
 // binary would have. A runtime given its own registry -- a test's applet that answers over
 // a channel -- cannot be reproduced in another process, so its jobs stay goroutines.
-func (r Runtime) processJobsEnabled() bool {
+func (r *Runtime) processJobsEnabled() bool {
 	value, _ := r.env.LookupEnv("NEMOSH_JOBS")
 	return processJobsAllowed.Load() && jobsAreProcesses(value) && r.registry.IsDefault()
 }
@@ -125,7 +125,7 @@ func (r Runtime) launchProcessJob(node, written programNode) lineResult {
 
 // startJobProcess starts command as `nemosh --job <handle>`, the handle an inherited pipe
 // the state is then written to.
-func (r Runtime) startJobProcess(command *exec.Cmd, handoff *jobHandoff, executable string, state jobState) error {
+func (r *Runtime) startJobProcess(command *exec.Cmd, handoff *jobHandoff, executable string, state jobState) error {
 	data := encodeJobState(state)
 	reader, writer, err := os.Pipe()
 	if err != nil {
@@ -166,7 +166,7 @@ func (s *jobScope) lookupPID(pid int) (jobID, bool) {
 	return 0, false
 }
 
-func (r Runtime) jobLaunchFailure(err error) lineResult {
+func (r *Runtime) jobLaunchFailure(err error) lineResult {
 	fmt.Fprintf(r.streams.Stderr, "%sstarting a background job: %v\n", r.diagnosticPrefix(), err)
 	return lineResult{status: 1}
 }

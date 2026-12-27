@@ -19,7 +19,7 @@ import (
 //
 // The status is the job's own, as bash answers; busybox-w32 answers 0 here even for a job
 // that exited 3, which reads as a fault rather than a choice.
-func (r Runtime) waitNext(ctx context.Context, operands []string, options waitOptions) int {
+func (r *Runtime) waitNext(ctx context.Context, operands []string, options waitOptions) int {
 	records, status := r.nextCandidates(operands)
 	if status != 0 {
 		return status
@@ -55,7 +55,7 @@ func (r Runtime) waitNext(ctx context.Context, operands []string, options waitOp
 // other `wait` is holding. An operand the shell does not know is passed over, so that `wait
 // -n %1 %2` still waits for whichever of the two exists; a job spec is said, and a pid that is
 // no child is not, as busybox's says nothing of it.
-func (r Runtime) nextCandidates(operands []string) ([]*jobRecord, int) {
+func (r *Runtime) nextCandidates(operands []string) ([]*jobRecord, int) {
 	if len(operands) == 0 {
 		return r.jobScope.claimUnclaimed(), 0
 	}

@@ -21,7 +21,7 @@ type contextReader interface {
 // input -- and the names are still assigned in that case, because
 // `printf a | read x` leaves x holding `a` and reports failure. A timeout is
 // 128 + SIGALRM, which is 142, the number a script tests for.
-func (r Runtime) read(ctx context.Context, args []string) int {
+func (r *Runtime) read(ctx context.Context, args []string) int {
 	options, err := parseReadOptions(args, r.BashMode())
 	if err != nil {
 		return r.refuseReadOptions(err)
@@ -80,7 +80,7 @@ func (r Runtime) read(ctx context.Context, args []string) int {
 //
 // To stderr, so that `read -p 'name: ' v` inside `$(...)` does not put the prompt
 // into the value being captured -- bash writes it to stderr for the same reason.
-func (r Runtime) writeReadPrompt(options readOptions, input io.Reader) {
+func (r *Runtime) writeReadPrompt(options readOptions, input io.Reader) {
 	if options.prompt == "" {
 		return
 	}
@@ -103,7 +103,7 @@ const readEndedByTrap = -1
 // read on an arbitrary reader cannot be taken back, and holding the shell until it
 // returns would make `read -t` the one thing it must not be, a wait with no upper
 // bound.
-func (r Runtime) collectWithTimeout(ctx context.Context, input io.Reader, options readOptions) (readLineResult, int) {
+func (r *Runtime) collectWithTimeout(ctx context.Context, input io.Reader, options readOptions) (readLineResult, int) {
 	if !options.hasTimeout && !r.signals.running() {
 		line, err := collectReadLine(ctx, input, options, nil)
 		if err != nil && ctx.Err() == nil {
@@ -161,7 +161,7 @@ func (r Runtime) collectWithTimeout(ctx context.Context, input io.Reader, option
 // With no names at all the whole line goes to REPLY *unmodified* -- no field
 // splitting and no trimming. bash's documentation spells that out and it was
 // measured: `read` over `  a  b  ` leaves REPLY holding both runs of blanks.
-func (r Runtime) assignReadResult(options readOptions, line readLineResult) int {
+func (r *Runtime) assignReadResult(options readOptions, line readLineResult) int {
 	separators := r.fieldSeparators()
 	if options.arrayName != "" {
 		if r.isReadonly(options.arrayName) {

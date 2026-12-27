@@ -12,9 +12,9 @@ patch number is the commits since that tag.
 
 ### Added
 
-- **Smaller, and quicker at running commands.** The binary is 426 KB smaller, mostly `--help`'s text,
-  which is now kept compressed. A loop runs a sixth to a fifth faster than before, and about a tenth
-  faster than v1.9.0, allocating less than a third of what it did.
+- **Smaller, and quicker at running commands.** The binary is 630 KB smaller, 271 KB of
+  it from `--help`'s text, which is now kept compressed. A loop runs more than a quarter faster than
+  before, allocating less than a third of what it did.
 - **`httpd` says what a file is from its own table**, busybox's and a web page's types, rather than
   from the registry, where a program that has been installed may have said that `.js` is plain text,
   which no browser will run. A type only the registry knew is now `application/octet-stream`, or

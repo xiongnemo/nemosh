@@ -50,7 +50,7 @@ var knownDebugChannels = []debugChannel{debugPath, debugExec, debugFD, debugPani
 // line -- `build.sh: line 3: `, and `nemosh: line 1: ` for a command string. At a prompt it
 // is the name alone, the line being the one just typed. It was `nemosh: ` everywhere, so a
 // script's message did not say which script, or where in it.
-func (r Runtime) diagnosticPrefix() string {
+func (r *Runtime) diagnosticPrefix() string {
 	if r.interactive.session {
 		return r.diagnosticName() + ": "
 	}
@@ -59,7 +59,7 @@ func (r Runtime) diagnosticPrefix() string {
 
 // diagnosticName is bash's get_name_for_error: $BASH_SOURCE's first element, then $0, then
 // the shell's own name; and the shell's name at a prompt.
-func (r Runtime) diagnosticName() string {
+func (r *Runtime) diagnosticName() string {
 	if r.interactive.session {
 		return "nemosh"
 	}
@@ -74,7 +74,7 @@ func (r Runtime) diagnosticName() string {
 
 // report writes a diagnostic in its layers, after diagnosticPrefix. The prefix is the
 // command's name where there is one and `nemosh` where the shell itself is speaking.
-func (r Runtime) report(prefix string, diagnostic shellDiagnostic) {
+func (r *Runtime) report(prefix string, diagnostic shellDiagnostic) {
 	if prefix == "nemosh" {
 		prefix = ""
 	} else {
@@ -98,7 +98,7 @@ func (r Runtime) report(prefix string, diagnostic shellDiagnostic) {
 // An unrecognised name is reported once rather than ignored: a misspelled
 // channel that silently produced nothing looks exactly like a shell that had
 // nothing to say, which is the failure this whole contract exists to avoid.
-func (r Runtime) debugEnabled(channel debugChannel) bool {
+func (r *Runtime) debugEnabled(channel debugChannel) bool {
 	setting, ok := r.vars["NEMOSH_DEBUG"]
 	if !ok || setting == "" {
 		return false
@@ -134,7 +134,7 @@ func knownDebugChannel(name string) bool {
 // warnUnknownDebugChannel complains once per shell. The set of names is
 // checked every time a diagnostic is written, and repeating the complaint would
 // bury the diagnostics it is attached to.
-func (r Runtime) warnUnknownDebugChannel(name string) {
+func (r *Runtime) warnUnknownDebugChannel(name string) {
 	if r.expansion == nil || r.expansion.warnedDebugChannels == nil {
 		return
 	}
@@ -147,7 +147,7 @@ func (r Runtime) warnUnknownDebugChannel(name string) {
 
 // debugDetails builds the detail lines only when the channel is on, so a
 // diagnostic never pays for detail nobody will read.
-func (r Runtime) debugDetails(channel debugChannel, build func() []string) []string {
+func (r *Runtime) debugDetails(channel debugChannel, build func() []string) []string {
 	if !r.debugEnabled(channel) {
 		return nil
 	}

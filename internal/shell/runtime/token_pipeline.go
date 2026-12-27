@@ -85,7 +85,7 @@ func newPipelineEndpoints(reader, writer *os.File, readTurn, writeTurn *traceTur
 	return read, write
 }
 
-func (r Runtime) prepareTokenPipeline(ctx context.Context, commands [][]shellToken) (tokenPipeline, error) {
+func (r *Runtime) prepareTokenPipeline(ctx context.Context, commands [][]shellToken) (tokenPipeline, error) {
 	runs := make([]pipelineStageRun, len(commands))
 	for index, command := range commands {
 		command := command
@@ -96,7 +96,7 @@ func (r Runtime) prepareTokenPipeline(ctx context.Context, commands [][]shellTok
 	return r.preparePipeline(ctx, runs)
 }
 
-func (r Runtime) preparePipeline(ctx context.Context, runs []pipelineStageRun) (tokenPipeline, error) {
+func (r *Runtime) preparePipeline(ctx context.Context, runs []pipelineStageRun) (tokenPipeline, error) {
 	stages := make([]tokenPipelineStage, len(runs))
 	for index, run := range runs {
 		stage, inShell, err := r.stageRuntime(ctx, index == len(runs)-1)

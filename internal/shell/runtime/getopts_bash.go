@@ -16,7 +16,7 @@ import (
 // Assigning OPTIND starts the parse again at the word it names, in both.
 
 // getoptsAsBash is one call of getopts in bash mode.
-func (r Runtime) getoptsAsBash(optstring, name string, words []string) int {
+func (r *Runtime) getoptsAsBash(optstring, name string, words []string) int {
 	next, sub := r.params.getopts.word(), r.params.getopts.sub
 	if next > len(words) {
 		r.unsetName("OPTARG")
@@ -66,7 +66,7 @@ func (r Runtime) getoptsAsBash(optstring, name string, words []string) int {
 // getoptsProblemAsBash is an option getopts has not got or an argument missing, as bash's
 // dogetopts answers it: silent, through the name, `?` or `:`, with the letter in OPTARG;
 // otherwise `?`, OPTARG unset, and bash's words on stderr after $0 unless OPTERR is 0.
-func (r Runtime) getoptsProblemAsBash(silent, quiet bool, silentName string, letter byte, what string) string {
+func (r *Runtime) getoptsProblemAsBash(silent, quiet bool, silentName string, letter byte, what string) string {
 	if silent {
 		_ = r.assignVar("OPTARG", string(letter))
 		return silentName
@@ -80,7 +80,7 @@ func (r Runtime) getoptsProblemAsBash(silent, quiet bool, silentName string, let
 
 // reportGetoptsAsBash sets OPTIND and then the name, as bash's dogetopts does: a name that is no
 // variable's is said, status 1, the place kept.
-func (r Runtime) reportGetoptsAsBash(name, value string, place getoptsState, status int) int {
+func (r *Runtime) reportGetoptsAsBash(name, value string, place getoptsState, status int) int {
 	_ = r.assignVar("OPTIND", strconv.Itoa(place.next))
 	r.params.getopts = place
 	if !isValidVariableName(name) {

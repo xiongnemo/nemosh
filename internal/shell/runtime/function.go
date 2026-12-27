@@ -30,7 +30,7 @@ const maxFunctionCallDepth = 10000
 // skips it. Prefix assignments are the function's for the call and restored after it -- both
 // references restore `x` after `x=2 f` even when f assigned x itself -- and whatever else the
 // body changed stays changed.
-func (r Runtime) functionCommand(ctx context.Context, args []string, assignments []assignment, operations []redirectOperation, savedStatus int) (lineResult, bool) {
+func (r *Runtime) functionCommand(ctx context.Context, args []string, assignments []assignment, operations []redirectOperation, savedStatus int) (lineResult, bool) {
 	if len(args) == 0 {
 		return lineResult{}, false
 	}
@@ -50,7 +50,7 @@ func (r Runtime) functionCommand(ctx context.Context, args []string, assignments
 		}
 		bound = append(bound, binding)
 	}
-	caller := r
+	caller := *r
 	var temporary *Runtime
 	if len(assignments) > 0 {
 		if temporary = r.withLocalAssignments(assignments); temporary == nil {
@@ -81,14 +81,14 @@ type prefixBinding struct {
 	below *savedVariable
 }
 
-func (r Runtime) callFunction(ctx context.Context, definition functionDefinition, args []string) int {
+func (r *Runtime) callFunction(ctx context.Context, definition functionDefinition, args []string) int {
 	return r.callFunctionResult(ctx, definition, args, 0).status
 }
 
 // callFunctionResult runs the body with `$?` as the caller had it, as both references do, so
 // a bare `return` first thing returns it and an ERR trap's handler sees the status that fired
 // it. It started at 0, and `err() { echo $?; }; trap err ERR` said 0 for every failure.
-func (r Runtime) callFunctionResult(ctx context.Context, definition functionDefinition, args []string, savedStatus int) lineResult {
+func (r *Runtime) callFunctionResult(ctx context.Context, definition functionDefinition, args []string, savedStatus int) lineResult {
 	return r.callFunctionWith(ctx, definition, args, savedStatus, nil)
 }
 
@@ -165,7 +165,7 @@ func (r Runtime) callFunctionWith(ctx context.Context, definition functionDefini
 // calledFunction is the function a command word calls, if one is defined by that name. A
 // word with a slash is a path, and calls no function though one may be defined by it --
 // busybox-w32's answer; bash calls the function, as bash mode does.
-func (r Runtime) calledFunction(word string) (functionDefinition, bool) {
+func (r *Runtime) calledFunction(word string) (functionDefinition, bool) {
 	if strings.Contains(word, "/") && !r.BashMode() {
 		return functionDefinition{}, false
 	}

@@ -43,7 +43,7 @@ func newCompletionTable() *completionTable {
 }
 
 // completionBuiltin runs compgen, complete or compopt.
-func (r Runtime) completionBuiltin(ctx context.Context, args []string) int {
+func (r *Runtime) completionBuiltin(ctx context.Context, args []string) int {
 	switch args[0] {
 	case "complete":
 		return r.complete(args[1:])
@@ -68,7 +68,7 @@ func completionTarget(flags string) string {
 
 // complete is complete_builtin: with -p, or with nothing to define, the specifications
 // printed; with -r, removed; otherwise one made from the options for each name.
-func (r Runtime) complete(args []string) int {
+func (r *Runtime) complete(args []string) int {
 	options, index, ok := r.parseCompletionOptions("complete", args, "prDEI", "oAGWFCXPS")
 	if !ok {
 		return 2
@@ -93,7 +93,7 @@ func (r Runtime) complete(args []string) int {
 }
 
 // printCompletions prints the named specifications, or every one, as complete reads them back.
-func (r Runtime) printCompletions(names []string) int {
+func (r *Runtime) printCompletions(names []string) int {
 	if len(names) == 0 {
 		names = slices.Sorted(maps.Keys(r.completions.specs))
 	}
@@ -111,7 +111,7 @@ func (r Runtime) printCompletions(names []string) int {
 }
 
 // removeCompletions removes the named specifications, or every one.
-func (r Runtime) removeCompletions(names []string) int {
+func (r *Runtime) removeCompletions(names []string) int {
 	if len(names) == 0 {
 		clear(r.completions.specs)
 		return 0

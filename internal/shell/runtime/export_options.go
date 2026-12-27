@@ -31,7 +31,7 @@ type exportFlags struct {
 // bash's: a name is exported as any is, and with none the exported arrays of that kind are
 // listed (listExportedArrays); -f is bash's too. busybox's illegal option stays the answer for
 // all three as nemosh or sh.
-func (r Runtime) exportOptions(args []string) (flags exportFlags, operands []string, status int, done bool) {
+func (r *Runtime) exportOptions(args []string) (flags exportFlags, operands []string, status int, done bool) {
 	for len(args) > 0 && len(args[0]) > 1 && args[0][0] == '-' {
 		if args[0] == "--" {
 			return flags, args[1:], 0, false
@@ -58,7 +58,7 @@ func (r Runtime) exportOptions(args []string) (flags exportFlags, operands []str
 
 // readonlyOptions reads readonly's leading options: -p to list, -a and -A for an array, as
 // `declare -ar` and `declare -Ar` have it.
-func (r Runtime) readonlyOptions(args []string) (declareOptions, []string, bool) {
+func (r *Runtime) readonlyOptions(args []string) (declareOptions, []string, bool) {
 	options := declareOptions{readonly: true}
 	for len(args) > 0 && len(args[0]) > 1 && args[0][0] == '-' {
 		if args[0] == "--" {
@@ -84,7 +84,7 @@ func (r Runtime) readonlyOptions(args []string) (declareOptions, []string, bool)
 
 // listReadonly writes every read-only name as busybox does: `readonly NAME='value'`, or
 // `readonly NAME` for one with no value; an array in declare's form.
-func (r Runtime) listReadonly() int {
+func (r *Runtime) listReadonly() int {
 	// Bash mode's is bash's; see attribute_listing_bash.go.
 	if r.BashMode() {
 		return r.bashAttributeListing("readonly", slices.Sorted(maps.Keys(r.readonly)))
@@ -112,7 +112,7 @@ func (r Runtime) listReadonly() int {
 
 // readonlyArrays is `readonly -a name=(...)` and `-A`: each operand declared as declare -ar
 // or -Ar declares it.
-func (r Runtime) readonlyArrays(ctx context.Context, options declareOptions, operands []string) int {
+func (r *Runtime) readonlyArrays(ctx context.Context, options declareOptions, operands []string) int {
 	for _, operand := range operands {
 		target, _, _ := cutAssignment(operand)
 		if name, _ := splitAssignmentTarget(target); !isValidVariableName(name) {

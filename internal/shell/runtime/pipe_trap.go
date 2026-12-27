@@ -40,7 +40,7 @@ func dispositionOf(action string) pipeDisposition {
 
 // pipeDispositionFor is SIGPIPE's disposition in a shell that starts with r's traps, the
 // shell itself or a subshell, which keeps it ignored and drops a trap for it.
-func (r Runtime) pipeDispositionFor(top bool) pipeDisposition {
+func (r *Runtime) pipeDispositionFor(top bool) pipeDisposition {
 	action, set := r.traps[trapPIPE]
 	switch {
 	case !set:
@@ -79,7 +79,7 @@ func (s *pipeStage) takeCaught() bool {
 // brokenPipe is the status of a builtin or a program whose write found no reader: SIGPIPE's,
 // or 1 with the write error said, when the shell ignores SIGPIPE, or catches it and the write
 // was a builtin's, the shell's own.
-func (r Runtime) brokenPipe(name string) int {
+func (r *Runtime) brokenPipe(name string) int {
 	disposition := r.pipeStage.current()
 	if disposition == pipeDefault || disposition == pipeCaught && !ashBuiltinApplets(name) {
 		return brokenPipeStatus

@@ -487,10 +487,23 @@ that in the profile, the rest of what a command allocates was gone through:
 | arithmetic | 4.63 ms, 1,200 KB | 4.75 ms, 1,328 KB | **3.83 ms, 271 KB** |
 | assignment | 7.68 ms, 1,560 KB | 8.03 ms, 1,817 KB | **6.67 ms, 440 KB** |
 
-`Runtime` is 288 bytes and is passed by value down the whole of that path, which is a cost, and
-deliberate: what a command sets on its copy -- its line's aliases, that it is a condition, that its
-expansion is not split -- is gone when it returns. Only what reads it and nothing else takes a
-pointer.
+### `Runtime`, 288 bytes copied for every method, 2026-12-27
+
+`Runtime` is passed by value, and deliberately: what a command sets on its copy -- its line's
+aliases, that it is a condition, that its expansion is not split -- is gone when it returns. But 690
+of its methods only read it, and each call of one copied all 288 bytes. They take a pointer now, and
+those that set a field, or hold it in a closure or a goroutine, still take the value.
+`TestRuntime_whatTakesAPointerSetsNoFieldOfIt` holds that: one that took a pointer and set a field
+would set its caller's, and nothing would say so.
+
+| `BenchmarkLoop`, median of seven | value | pointer |
+| --- | --- | --- |
+| function call | 5.97 ms | **5.02 ms** |
+| inline | 4.54 ms | **3.97 ms** |
+| arithmetic | 3.79 ms | **3.28 ms** |
+| assignment | 6.67 ms | **5.81 ms** |
+
+The binary is 203 KB smaller, the copying being code at every call.
 
 ### The applet dispatch, seven allocations to one or none
 

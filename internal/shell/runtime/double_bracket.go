@@ -37,7 +37,7 @@ func isDoubleBracket(command []word) bool {
 
 // runDoubleBracket runs a conditional whose expression was not read with the script -- one a
 // command built from words -- by reading it now. A syntax error is 2, as the parse's is.
-func (r Runtime) runDoubleBracket(ctx context.Context, command []word, operations []redirectOperation, savedStatus int) lineResult {
+func (r *Runtime) runDoubleBracket(ctx context.Context, command []word, operations []redirectOperation, savedStatus int) lineResult {
 	condition, err := parseDoubleBracket(command)
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%s%v\n", r.diagnosticPrefix(), err)
@@ -49,7 +49,7 @@ func (r Runtime) runDoubleBracket(ctx context.Context, command []word, operation
 // runConditionCommand runs a `[[ ]]` command: its redirections, made as any command's are --
 // `[[ -r $f ]] 2>/dev/null` and `[[ $x ]] > log` create their files in both references --
 // and then its expression.
-func (r Runtime) runConditionCommand(ctx context.Context, condition *conditionNode, operations []redirectOperation, savedStatus int) lineResult {
+func (r *Runtime) runConditionCommand(ctx context.Context, condition *conditionNode, operations []redirectOperation, savedStatus int) lineResult {
 	// A `<(command)` in an operand keeps its file until the test is done; see runParsedWords.
 	defer r.releaseSubstitutions(r.expansion.held())
 	expanded, ok := r.expandRedirectOperations(ctx, operations, savedStatus)
@@ -66,7 +66,7 @@ func (r Runtime) runConditionCommand(ctx context.Context, condition *conditionNo
 
 // runCondition answers the expression: 0 for true, 1 for false, and 2 when a test cannot be
 // made -- which is bash's, and keeps "the answer is no" apart from "that was no answer".
-func (r Runtime) runCondition(ctx context.Context, condition *conditionNode, savedStatus int) lineResult {
+func (r *Runtime) runCondition(ctx context.Context, condition *conditionNode, savedStatus int) lineResult {
 	value, err := r.evaluateCondition(ctx, condition, savedStatus)
 	if r.shellErrorRaised() {
 		return r.shellErrorResult()
@@ -83,7 +83,7 @@ func (r Runtime) runCondition(ctx context.Context, condition *conditionNode, sav
 
 // evaluateCondition is execute_cond_node: `&&` and `||` take their right side only when the
 // left has not decided the answer, so an operand there is expanded only when it is wanted.
-func (r Runtime) evaluateCondition(ctx context.Context, node *conditionNode, savedStatus int) (bool, error) {
+func (r *Runtime) evaluateCondition(ctx context.Context, node *conditionNode, savedStatus int) (bool, error) {
 	var value bool
 	var err error
 	switch node.kind {
@@ -125,7 +125,7 @@ func isPatternOperator(operator string) bool {
 // pattern where it is unquoted and a literal where it is quoted, part by part, as a case
 // arm's is -- so `[[ abc == "$p"* ]]` asks whether abc begins with what p holds. The word
 // was compared literally as a whole, and that was false. Each part is expanded once.
-func (r Runtime) patternOperandTerm(ctx context.Context, item word, savedStatus int) conditionTerm {
+func (r *Runtime) patternOperandTerm(ctx context.Context, item word, savedStatus int) conditionTerm {
 	expander := r.expandingAssignment()
 	var text, pattern, written strings.Builder
 	for _, part := range item.parts {
@@ -148,7 +148,7 @@ func (r Runtime) patternOperandTerm(ctx context.Context, item word, savedStatus 
 // The quoting matters for exactly one thing and it is not cosmetic: `[[ abc ==
 // a* ]]` is a pattern match and `[[ abc == "a*" ]]` is a string comparison.
 // Measured -- the second is false in bash.
-func (r Runtime) expandConditionWord(ctx context.Context, item word, savedStatus int) (string, bool) {
+func (r *Runtime) expandConditionWord(ctx context.Context, item word, savedStatus int) (string, bool) {
 	// Not split, so a value keeps its blanks: with x="a  b", `[[ $x == "a  b" ]]` is true. It
 	// was split and joined again with one blank, and false. "$@" is its fields, joined.
 	fields := r.expandingAssignment().expandWord(ctx, item, savedStatus)

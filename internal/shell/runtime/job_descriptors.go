@@ -41,7 +41,7 @@ type jobHandoff struct {
 // the child binds itself. 0 is not among them: a job's stdin is /dev/null, as POSIX gives an
 // asynchronous list without job control and as the goroutine's worker has it. 1 and 2 are
 // the child's own standard handles.
-func (r Runtime) handOffDescriptors(command *exec.Cmd) (*jobHandoff, []jobDescriptor, error) {
+func (r *Runtime) handOffDescriptors(command *exec.Cmd) (*jobHandoff, []jobDescriptor, error) {
 	table, err := r.fds.clone()
 	if err != nil {
 		return nil, nil, err
@@ -170,7 +170,7 @@ func (h *jobHandoff) abandon() error {
 
 // bindJobDescriptors is the child's side: each descriptor the job was given, bound under
 // the number the job knows it by.
-func (r Runtime) bindJobDescriptors(descriptors []jobDescriptor) error {
+func (r *Runtime) bindJobDescriptors(descriptors []jobDescriptor) error {
 	for _, descriptor := range descriptors {
 		if descriptor.Handle == "" {
 			if err := r.fds.close(descriptor.FD); err != nil {

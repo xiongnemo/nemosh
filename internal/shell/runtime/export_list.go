@@ -18,7 +18,7 @@ import (
 //
 // Sorted by name, so two runs of the same script produce the same output and a
 // difference between them means something.
-func (r Runtime) listExported() int {
+func (r *Runtime) listExported() int {
 	// Bash mode's is bash's; see attribute_listing_bash.go.
 	if r.BashMode() {
 		return r.bashAttributeListing("export", r.bashExportedNames())
@@ -40,7 +40,7 @@ func (r Runtime) listExported() int {
 
 // listExportedArrays is bash's `export -a` or `export -A` with no names: each exported array of
 // the kind, in declare's form. An array never reaches the environment, in bash or here.
-func (r Runtime) listExportedArrays(kind rune) int {
+func (r *Runtime) listExportedArrays(kind rune) int {
 	var names []string
 	if kind == 'A' {
 		names = slices.Sorted(maps.Keys(r.arrays.associative))

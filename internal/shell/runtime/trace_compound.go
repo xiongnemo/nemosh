@@ -12,7 +12,7 @@ import (
 // traceArithmetic is `(( expression ))` as bash traces it: the expression expanded, with a
 // blank between it and each pair of parentheses, so `(( a = 42 ))` is `((  a = 42  ))`.
 // busybox has no `(( ))`.
-func (r Runtime) traceArithmetic(ctx context.Context, expression string, savedStatus int) {
+func (r *Runtime) traceArithmetic(ctx context.Context, expression string, savedStatus int) {
 	r.traceLine(ctx, "(( "+expression+" ))", savedStatus)
 }
 
@@ -22,7 +22,7 @@ func (r Runtime) traceArithmetic(ctx context.Context, expression string, savedSt
 // expanded first; they are expanded as they are wanted now, so a test that is never made is
 // not traced either. Each operand is quoted as any traced word is, but in bash mode, where bash
 // leaves them bare.
-func (r Runtime) traceConditionTest(ctx context.Context, node *conditionNode, left string, right conditionTerm, savedStatus int) {
+func (r *Runtime) traceConditionTest(ctx context.Context, node *conditionNode, left string, right conditionTerm, savedStatus int) {
 	if !r.options.xtrace {
 		return
 	}
@@ -45,7 +45,7 @@ func (r Runtime) traceConditionTest(ctx context.Context, node *conditionNode, le
 // traceArrayAssignment is an array assignment as bash traces it, busybox having no arrays: a
 // list as written, its words one blank apart, `a=(1 "2 3")`; an element with its value
 // expanded and quoted as an assignment's is, and its subscript as written, `a[$i]='x y'`.
-func (r Runtime) traceArrayAssignment(ctx context.Context, assignment arrayAssignment, value string, savedStatus int) {
+func (r *Runtime) traceArrayAssignment(ctx context.Context, assignment arrayAssignment, value string, savedStatus int) {
 	if !r.options.xtrace {
 		return
 	}

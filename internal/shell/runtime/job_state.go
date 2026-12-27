@@ -95,7 +95,7 @@ type jobFrame struct {
 }
 
 // captureJobState is the state a job running program would start with.
-func (r Runtime) captureJobState(program programNode) jobState {
+func (r *Runtime) captureJobState(program programNode) jobState {
 	var printer scriptPrinter
 	printer.statement(program)
 	state := jobState{

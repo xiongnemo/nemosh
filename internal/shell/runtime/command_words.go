@@ -30,7 +30,7 @@ func assignmentPrefix(command []word) int {
 // expandCommandArguments expands the command name and its arguments, the words after the
 // assignments in front of them: a declaration utility's assignment operands unsplit. With them is
 // which of those operands were written as array literals; see arrayOperands.
-func (r Runtime) expandCommandArguments(ctx context.Context, words []word, savedStatus int) ([]string, map[string]bool) {
+func (r *Runtime) expandCommandArguments(ctx context.Context, words []word, savedStatus int) ([]string, map[string]bool) {
 	// A word to an argument, as nearly every word is, so the list is made once.
 	arguments := make([]string, 0, len(words))
 	var literals map[string]bool

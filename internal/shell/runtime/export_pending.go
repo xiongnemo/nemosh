@@ -9,7 +9,7 @@ import "sort"
 
 // markExported is `export NAME` with no value: into the environment now if NAME has one,
 // and otherwise when it is assigned.
-func (r Runtime) markExported(name string) {
+func (r *Runtime) markExported(name string) {
 	// An array is marked, and goes into no environment, as in bash: `a=(x); export a` gave
 	// a child a=x, its element 0.
 	if value, set := r.vars[name]; set && !r.isArrayName(name) {
@@ -25,7 +25,7 @@ func (r Runtime) markExported(name string) {
 }
 
 // isExported reports a name whose assignments go to the environment.
-func (r Runtime) isExported(name string) bool {
+func (r *Runtime) isExported(name string) bool {
 	if _, in := r.env.LookupEnv(name); in {
 		return true
 	}
@@ -33,7 +33,7 @@ func (r Runtime) isExported(name string) bool {
 }
 
 // unexport is `declare +x`: out of the environment, and no longer waiting to go in.
-func (r Runtime) unexport(name string) {
+func (r *Runtime) unexport(name string) {
 	r.env.Unset(name)
 	if attributes, ok := r.attributes[name]; ok {
 		attributes.exported = false
@@ -42,7 +42,7 @@ func (r Runtime) unexport(name string) {
 }
 
 // pendingExports are the names marked for export that have no value yet, for `export -p`.
-func (r Runtime) pendingExports() []string {
+func (r *Runtime) pendingExports() []string {
 	var names []string
 	for name, attributes := range r.attributes {
 		if _, in := r.env.LookupEnv(name); attributes.exported && !in {
@@ -56,7 +56,7 @@ func (r Runtime) pendingExports() []string {
 // unsetName removes a whole name: its value, its array, its place in the environment and
 // its attributes. The attributes stayed, so after `declare -i n; unset n` the next `n=2+3`
 // was still evaluated -- 5, where bash gives 2+3.
-func (r Runtime) unsetName(name string) {
+func (r *Runtime) unsetName(name string) {
 	delete(r.vars, name)
 	r.arrays.unset(name)
 	r.env.Unset(name)

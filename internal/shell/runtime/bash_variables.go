@@ -14,7 +14,7 @@ import (
 
 // computedArray is a computed variable that is an array: the call stack's three, DIRSTACK, what
 // dirs prints, and GROUPS, the groups' numbers, of which Windows' answer here is id -g's one.
-func (r Runtime) computedArray(name string) ([]string, bool) {
+func (r *Runtime) computedArray(name string) ([]string, bool) {
 	switch name {
 	case "DIRSTACK":
 		return append([]string{r.WorkingDirectory()}, r.dirStack.below...), true
@@ -31,7 +31,7 @@ func (r Runtime) computedArray(name string) ([]string, bool) {
 }
 
 // bashParameter is one that is computed and no array.
-func (r Runtime) bashParameter(name string) (string, bool) {
+func (r *Runtime) bashParameter(name string) (string, bool) {
 	switch name {
 	case "DIRSTACK", "GROUPS":
 		values, _ := r.computedArray(name)
@@ -52,7 +52,7 @@ func (r Runtime) bashParameter(name string) (string, bool) {
 }
 
 // setMachineVariables is HOSTTYPE and MACHTYPE, in the words OSTYPE and BASH_VERSINFO have.
-func (r Runtime) setMachineVariables() {
+func (r *Runtime) setMachineVariables() {
 	for name, value := range map[string]string{"HOSTTYPE": bashMachine(), "MACHTYPE": bashMachine() + "-pc-msys"} {
 		if _, set := r.vars[name]; !set {
 			r.vars[name] = value
@@ -62,7 +62,7 @@ func (r Runtime) setMachineVariables() {
 
 // setBashPath is $BASH, this program's file, in bash mode alone: a script asks after it to know
 // that it is bash which runs it. A command that is $BASH is run as bash; see runsAsBash.
-func (r Runtime) setBashPath() {
+func (r *Runtime) setBashPath() {
 	if self, err := os.Executable(); err == nil {
 		r.vars["BASH"] = filepath.ToSlash(self)
 	}
@@ -70,6 +70,6 @@ func (r Runtime) setBashPath() {
 
 // runsAsBash is whether a command names this shell by $BASH, `"$BASH" script`, which means bash
 // whatever the file is called.
-func (r Runtime) runsAsBash(name string) bool {
+func (r *Runtime) runsAsBash(name string) bool {
 	return r.BashMode() && name != "" && name == r.vars["BASH"]
 }

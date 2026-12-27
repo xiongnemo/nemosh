@@ -17,7 +17,7 @@ const maxNamerefDepth = 16
 
 // namerefTarget is the name name leads to through namerefs, name itself when it is not one.
 // looped is true when the chain goes round.
-func (r Runtime) namerefTarget(name string) (target string, looped bool) {
+func (r *Runtime) namerefTarget(name string) (target string, looped bool) {
 	for range maxNamerefDepth {
 		if !r.attributes[name].nameref {
 			return name, false
@@ -43,7 +43,7 @@ func isNamerefValue(value string) bool {
 // namerefText rewrites a parameter reference through a nameref: `$ref` and `${ref...}` read
 // the target instead, with `#` and `!` in front left as they are. `$ref` leading to an
 // element is braced, since `$a[2]` would be a[2]'s text.
-func (r Runtime) namerefText(text string) string {
+func (r *Runtime) namerefText(text string) string {
 	body, braced := strings.TrimPrefix(text, "$"), false
 	if strings.HasPrefix(body, "{") && strings.HasSuffix(body, "}") {
 		body, braced = body[1:len(body)-1], true
@@ -72,7 +72,7 @@ func (r Runtime) namerefText(text string) string {
 
 // namerefIndirection is `${!ref}` of a nameref, which bash turns round: the name ref leads
 // to, where of any other name it is the value of the variable its value names.
-func (r Runtime) namerefIndirection(text string) (string, bool) {
+func (r *Runtime) namerefIndirection(text string) (string, bool) {
 	name, ok := strings.CutPrefix(text, "${!")
 	name, closed := strings.CutSuffix(name, "}")
 	if !ok || !closed || !r.attributes[name].nameref {
@@ -83,7 +83,7 @@ func (r Runtime) namerefIndirection(text string) (string, bool) {
 
 // namerefAssignment is where an assignment to name goes: the target of a nameref, or name.
 // A nameref with no value yet takes the value as its target instead, which handled reports.
-func (r Runtime) namerefAssignment(name, value string) (target string, handled bool, err error) {
+func (r *Runtime) namerefAssignment(name, value string) (target string, handled bool, err error) {
 	if !r.attributes[name].nameref {
 		return name, false, nil
 	}
@@ -103,7 +103,7 @@ func (r Runtime) namerefAssignment(name, value string) (target string, handled b
 
 // namerefElement is name with the array of an element, `ref[1]`, taken through a nameref:
 // `local -n a=$1; a[1]=x` writes the caller's array.
-func (r Runtime) namerefElement(name string) (string, error) {
+func (r *Runtime) namerefElement(name string) (string, error) {
 	reference, ok := parseArrayReference(name)
 	if !ok || !r.attributes[reference.name].nameref {
 		return name, nil
@@ -117,7 +117,7 @@ func (r Runtime) namerefElement(name string) (string, error) {
 
 // namerefBase is the array a subscripted name writes to through a nameref. A nameref that
 // leads to an element cannot take a subscript of its own.
-func (r Runtime) namerefBase(name string) (string, error) {
+func (r *Runtime) namerefBase(name string) (string, error) {
 	target, looped := r.namerefTarget(name)
 	switch {
 	case looped:
@@ -130,7 +130,7 @@ func (r Runtime) namerefBase(name string) (string, error) {
 
 // unsetTargets are the names `unset` removes: through a nameref, what it leads to, its
 // element included -- `unset ref` unsets the target, as in bash. A loop is left as it is.
-func (r Runtime) unsetTargets(names []string) []string {
+func (r *Runtime) unsetTargets(names []string) []string {
 	targets := make([]string, 0, len(names))
 	for _, name := range names {
 		base, subscript, element := splitSubscriptedName(name)

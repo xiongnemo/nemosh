@@ -50,7 +50,7 @@ func (o redirectOperation) streamedSubstitution() *Script {
 }
 
 // startInputSubstitution starts script writing into a new pipe and answers with its other end.
-func (r Runtime) startInputSubstitution(ctx context.Context, script Script, savedStatus int) (*inputSubstitution, error) {
+func (r *Runtime) startInputSubstitution(ctx context.Context, script Script, savedStatus int) (*inputSubstitution, error) {
 	lifetime, cancel := context.WithCancelCause(context.WithoutCancel(ctx))
 	child, err := r.subshellSnapshot(lifetime)
 	if err != nil {
@@ -100,7 +100,7 @@ func (r Runtime) startInputSubstitution(ctx context.Context, script Script, save
 }
 
 // streamRedirect starts the command of a `< <(cmd)`, answering false when it could not, said.
-func (r Runtime) streamRedirect(ctx context.Context, operation *redirectOperation, script Script, savedStatus int) bool {
+func (r *Runtime) streamRedirect(ctx context.Context, operation *redirectOperation, script Script, savedStatus int) bool {
 	made, err := r.startInputSubstitution(ctx, script, savedStatus)
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%sprocess substitution: %v\n", r.diagnosticPrefix(), err)

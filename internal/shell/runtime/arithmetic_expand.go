@@ -29,7 +29,7 @@ import (
 // blanks: the result goes to the arithmetic lexer, which has its own idea of what a
 // token is, and rewriting anything but the references would be this function
 // guessing at that.
-func (r Runtime) expandArithmeticText(ctx context.Context, text string, savedStatus int) string {
+func (r *Runtime) expandArithmeticText(ctx context.Context, text string, savedStatus int) string {
 	return r.expandEmbeddedParameters(ctx, text, savedStatus)
 }
 
@@ -37,7 +37,7 @@ func (r Runtime) expandArithmeticText(ctx context.Context, text string, savedSta
 // double quotes are removed first, as bash removes them -- $(("1+2"*3)) is 7 -- where busybox
 // calls any quote there a syntax error, which nemosh and sh keep. (( )), for (( )) and a
 // subscript are bash's alone and remove them under every name (withoutArithmeticQuotes).
-func (r Runtime) arithmeticExpansionText(ctx context.Context, text string, savedStatus int) string {
+func (r *Runtime) arithmeticExpansionText(ctx context.Context, text string, savedStatus int) string {
 	if r.BashMode() {
 		text = withoutArithmeticQuotes(text)
 	}
@@ -51,7 +51,7 @@ func (r Runtime) arithmeticExpansionText(ctx context.Context, text string, saved
 // same thing: `$(( $i + 1 ))` and `${x:-${y}}` are both text with references in it,
 // and the operand path used to look the whole word up as a variable name -- so
 // `${x:-${y}}` asked for a variable called `{y}` and found nothing.
-func (r Runtime) expandEmbeddedParameters(ctx context.Context, text string, savedStatus int) string {
+func (r *Runtime) expandEmbeddedParameters(ctx context.Context, text string, savedStatus int) string {
 	return r.expandEmbeddedParametersIn(ctx, text, savedStatus, quoteUnquoted)
 }
 
@@ -61,7 +61,7 @@ func (r Runtime) expandEmbeddedParameters(ctx context.Context, text string, save
 // `"${y#"${x+'q'}"}"` and the replacement of `"${x/a/"${x+'q'}"}"` are the three characters
 // 'q', quotes and all, in both references. The embedded one was read as unquoted and its
 // quotes removed.
-func (r Runtime) expandEmbeddedParametersIn(ctx context.Context, text string, savedStatus int, quote quoteContext) string {
+func (r *Runtime) expandEmbeddedParametersIn(ctx context.Context, text string, savedStatus int, quote quoteContext) string {
 	if !strings.ContainsRune(text, '$') {
 		return text
 	}
@@ -122,7 +122,7 @@ func (r Runtime) expandEmbeddedParametersIn(ctx context.Context, text string, sa
 // that will not parse yields the empty string rather than a diagnostic, because this
 // runs while a word is being built and there is nowhere here to report to -- the same
 // arrangement expandBracedParameter's callers already live with.
-func (r Runtime) runEmbeddedSubstitution(ctx context.Context, script string, savedStatus int) string {
+func (r *Runtime) runEmbeddedSubstitution(ctx context.Context, script string, savedStatus int) string {
 	parsed, err := r.parseHere(script)
 	if err != nil {
 		return ""

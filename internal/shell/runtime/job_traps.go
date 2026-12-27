@@ -13,7 +13,7 @@ package runtime
 // trap_listed.go), and under `set -E` runs its ERR trap, for the commands inside the job but not
 // for the job's own failure (jobTop): `{ false; } &` runs it, `false &` does not. busybox's job
 // lists only what it ignores and runs no ERR trap, as nemosh and sh go on doing.
-func (r Runtime) jobTraps() (traps, listed map[trapName]string) {
+func (r *Runtime) jobTraps() (traps, listed map[trapName]string) {
 	traps = map[trapName]string{}
 	for name, action := range r.traps {
 		if action == "" {

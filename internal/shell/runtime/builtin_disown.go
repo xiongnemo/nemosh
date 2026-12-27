@@ -11,7 +11,7 @@ import (
 // bashrc calls both. Each answer is bash 5.3's, measured.
 
 // bashOnlyBuiltin runs disown or enable.
-func (r Runtime) bashOnlyBuiltin(args []string) int {
+func (r *Runtime) bashOnlyBuiltin(args []string) int {
 	if args[0] == "enable" {
 		return r.enable(args[1:])
 	}
@@ -26,7 +26,7 @@ const disownUsage = "disown: usage: disown [-h] [-ar] [jobspec ... | pid ...]"
 // hangup when it exits -- which is all -h asks, so -h keeps the job and does nothing more.
 // Closing the console window is another matter: Windows ends every process attached to it,
 // a disowned job too.
-func (r Runtime) disown(args []string) int {
+func (r *Runtime) disown(args []string) int {
 	var all, running, keep bool
 	for len(args) > 0 && len(args[0]) > 1 && args[0][0] == '-' {
 		if args[0] == "--" {
@@ -56,7 +56,7 @@ func (r Runtime) disown(args []string) int {
 }
 
 // disownedJobs are the records disown names, and the status to answer, 1 when one named no job.
-func (r Runtime) disownedJobs(operands []string, all, running bool) ([]*jobRecord, int) {
+func (r *Runtime) disownedJobs(operands []string, all, running bool) ([]*jobRecord, int) {
 	scope := r.jobScope
 	if len(operands) == 0 && (all || running) {
 		var records []*jobRecord
@@ -124,7 +124,7 @@ func enableRefusal(letter rune) string {
 
 // enable lists the builtins as bash lists them, `enable NAME` a line each, or with -s only the
 // special ones; and with names, says of each that is not one that it is not.
-func (r Runtime) enable(args []string) int {
+func (r *Runtime) enable(args []string) int {
 	special := false
 	for len(args) > 0 && len(args[0]) > 1 && args[0][0] == '-' {
 		if args[0] == "--" {

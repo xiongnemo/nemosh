@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-func (r Runtime) executeTypedScript(ctx context.Context, script Script) (int, flowControl) {
+func (r *Runtime) executeTypedScript(ctx context.Context, script Script) (int, flowControl) {
 	return r.executeProgram(ctx, script.program, 0)
 }
 
@@ -24,21 +24,21 @@ func (r Runtime) executeTypedScriptFrom(ctx context.Context, script Script, save
 	return r.executeProgram(ctx, script.program, savedStatus)
 }
 
-func (r Runtime) executeProgram(ctx context.Context, program []programNode, savedStatus int) (int, flowControl) {
+func (r *Runtime) executeProgram(ctx context.Context, program []programNode, savedStatus int) (int, flowControl) {
 	return r.executeStatements(ctx, program, savedStatus, false, false)
 }
 
 // executeRead is executeProgram for text read as it runs -- eval's, a sourced file's, a trap's,
 // a line at a prompt -- each of whose lines takes the aliases as they are when it begins; see
 // alias_view.go.
-func (r Runtime) executeRead(ctx context.Context, program []programNode, savedStatus int) (int, flowControl) {
+func (r *Runtime) executeRead(ctx context.Context, program []programNode, savedStatus int) (int, flowControl) {
 	return r.executeStatements(ctx, program, savedStatus, false, true)
 }
 
 // executeTopLevel is executeRead for a script's own commands. A pattern that matched
 // nothing under failglob abandons the one it was in, and the script goes on with the next,
 // unless `set -e`; see failglob.go.
-func (r Runtime) executeTopLevel(ctx context.Context, program []programNode) (int, flowControl) {
+func (r *Runtime) executeTopLevel(ctx context.Context, program []programNode) (int, flowControl) {
 	return r.executeStatements(ctx, program, 0, true, true)
 }
 
@@ -89,7 +89,7 @@ func (r Runtime) executeStatements(ctx context.Context, program []programNode, s
 // to run too. Both references go on reading instead and skip each command, which comes to the
 // same everywhere but a loop: there they skip its commands for ever. A session ignores it, as
 // bash's does. It was refused, as needing input still unread, and the script went on.
-func (r Runtime) readsWithoutExecuting() bool {
+func (r *Runtime) readsWithoutExecuting() bool {
 	return r.options != nil && r.options.noExec && !strings.Contains(r.options.invocation, "i")
 }
 
@@ -160,7 +160,7 @@ func (r Runtime) executeTypedList(ctx context.Context, item list, savedStatus in
 
 // launchListItem starts one item of a list as a job. By itself, so that what a job is made of is
 // made for a job: every command of a loop had the list its job would have been listed as.
-func (r Runtime) launchListItem(item andOr, savedStatus int) lineResult {
+func (r *Runtime) launchListItem(item andOr, savedStatus int) lineResult {
 	written := listNode{value: list{items: []listItem{{value: item}}}}
 	value := jobAndOr(item)
 	if r.processJobsEnabled() {
@@ -194,7 +194,7 @@ func jobAndOr(item andOr) andOr {
 	return andOr{pipelines: []pipeline{{commands: []commandNode{group}}}}
 }
 
-func (r Runtime) launchBackground(node programNode, run func(Runtime) lineResult) lineResult {
+func (r *Runtime) launchBackground(node programNode, run func(Runtime) lineResult) lineResult {
 	worker, err := r.subshellSnapshot(r.jobScope.ctx)
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%s%v\n", r.diagnosticPrefix(), err)
@@ -272,7 +272,7 @@ func (r Runtime) launchBackgroundSnapshot(worker Runtime, node programNode, run 
 	return lineResult{status: 0}
 }
 
-func (r Runtime) executeTypedAndOr(ctx context.Context, item andOr, savedStatus int) lineResult {
+func (r *Runtime) executeTypedAndOr(ctx context.Context, item andOr, savedStatus int) lineResult {
 	status := savedStatus
 	for index, pipeline := range item.pipelines {
 		if index > 0 {
@@ -283,7 +283,7 @@ func (r Runtime) executeTypedAndOr(ctx context.Context, item andOr, savedStatus 
 		}
 		// Only the last command of an and-or list answers to `set -e`; the
 		// earlier ones are what the operators are there to test.
-		stage := r
+		stage := *r
 		if index < len(item.pipelines)-1 {
 			stage = r.suppressingErrExit()
 		}

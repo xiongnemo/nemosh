@@ -7,7 +7,7 @@ func platformPath(path string) string {
 	return path
 }
 
-func (r Runtime) resolvePath(path string) string {
+func (r *Runtime) resolvePath(path string) string {
 	resolved, err := r.ResolveNemoshPath(path)
 	if err != nil {
 		return ""

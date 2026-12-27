@@ -27,7 +27,7 @@ var (
 	errExternalIsDevice    = errors.New("a device")
 )
 
-func (r Runtime) runExternal(ctx context.Context, args []string) int {
+func (r *Runtime) runExternal(ctx context.Context, args []string) int {
 	workingDirectory, err := r.nativeWorkingDirectory()
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%s%s: %v\n", r.diagnosticPrefix(), args[0], err)
@@ -132,7 +132,7 @@ func (r Runtime) runExternal(ctx context.Context, args []string) int {
 // a job ended a nemosh with 0x0F000000, and the nemosh waiting for it had that for $?; and on
 // Linux and macOS the status of one a signal ended was -1. The signal is said on stderr, as
 // busybox says it of the command it waited for, but for INT and PIPE: `Terminated`.
-func (r Runtime) programStatus(state *os.ProcessState) int {
+func (r *Runtime) programStatus(state *os.ProcessState) int {
 	status, signal := processOutcome(state)
 	if signal != 0 && signal != 2 && signal != 13 {
 		fmt.Fprintln(r.streams.Stderr, proc.SignalWord(signal))

@@ -21,7 +21,7 @@ func (e parameterAbsent) Error() string { return string(e) }
 // reportExpansionErrorAsBash is reportExpansionError in bash mode: bash's words for a bad
 // substitution, `${x!y}: bad substitution`, and the line abandoned, status 1, unless the error
 // is `${x?}`'s, which ends the script with 1.
-func (r Runtime) reportExpansionErrorAsBash(err error) {
+func (r *Runtime) reportExpansionErrorAsBash(err error) {
 	text := err.Error()
 	if rest, ok := strings.CutPrefix(text, "bad substitution: "); ok && strings.HasPrefix(rest, "${") {
 		text = rest + ": bad substitution"
@@ -41,7 +41,7 @@ func (r Runtime) reportExpansionErrorAsBash(err error) {
 // 1, and 127 when it is a `-c` command string's own, outside any subshell, as bash 5.3 exits
 // from its command string, and from a function it calls, where a script, standard input, a
 // subshell and a `$(...)` end with 1.
-func (r Runtime) bashFatalStatus() int {
+func (r *Runtime) bashFatalStatus() int {
 	if r.inBashCommandString() {
 		return 127
 	}
@@ -51,7 +51,7 @@ func (r Runtime) bashFatalStatus() int {
 // arithmeticExpansionFailed is the error of a `$((...))` being expanded: in bash mode the rest of
 // the line is abandoned, status 1, `set -e` or not, as bash recovers from it; a read-only name it
 // assigned, and every error under the other names, as reportExpansionError has it.
-func (r Runtime) arithmeticExpansionFailed(err error) {
+func (r *Runtime) arithmeticExpansionFailed(err error) {
 	if r.BashMode() && !errors.Is(err, errReadonlyTarget) {
 		r.skipLineFor(err)
 		return

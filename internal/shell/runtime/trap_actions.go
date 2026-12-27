@@ -6,7 +6,7 @@ import "fmt"
 // nothing else, a line each, and no line for one without a trap -- the form to capture in a
 // variable, where -p's is the form to eval. busybox has neither. It was taken for an action,
 // so `trap -P INT` armed INT with a command named -P.
-func (r Runtime) printTrapActions(conditions []string) int {
+func (r *Runtime) printTrapActions(conditions []string) int {
 	if len(conditions) == 0 {
 		fmt.Fprintln(r.streams.Stderr, r.diagnosticPrefix()+"trap: -P requires at least one signal name")
 		return 2

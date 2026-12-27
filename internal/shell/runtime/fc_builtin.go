@@ -33,8 +33,8 @@ const (
 // fcCommand is fc, a regular builtin whose assignments are its own -- `FCEDIT=vim fc` --
 // run among the builtins that answer with a control transfer, because what it runs again
 // may: an `exit` that `fc -s` runs leaves the shell.
-func (r Runtime) fcCommand(ctx context.Context, args []string, assignments []assignment, operations []redirectOperation, savedStatus int) lineResult {
-	runner := r
+func (r *Runtime) fcCommand(ctx context.Context, args []string, assignments []assignment, operations []redirectOperation, savedStatus int) lineResult {
+	runner := *r
 	if len(assignments) > 0 {
 		temporary := r.withLocalAssignments(assignments)
 		if temporary == nil {
@@ -51,7 +51,7 @@ func (r Runtime) fcCommand(ctx context.Context, args []string, assignments []ass
 	return result
 }
 
-func (r Runtime) fcResult(ctx context.Context, args []string, savedStatus int) lineResult {
+func (r *Runtime) fcResult(ctx context.Context, args []string, savedStatus int) lineResult {
 	request, operands, status := r.parseFcOptions(args)
 	if status != 0 {
 		return lineResult{status: status}
@@ -107,7 +107,7 @@ func fcIndices(first, last int, reverse bool, length int) []int {
 
 // parseFcOptions reads the options as bash's internal_getopt reads ":e:lnrs", stopping at
 // a word that is a number, so that `fc -l -3` lists from three back.
-func (r Runtime) parseFcOptions(args []string) (fcRequest, []string, int) {
+func (r *Runtime) parseFcOptions(args []string) (fcRequest, []string, int) {
 	var request fcRequest
 	for len(args) > 0 && !fcNumberWord(args[0]) && len(args[0]) > 1 && args[0][0] == '-' {
 		word := args[0]
@@ -148,7 +148,7 @@ func fcNumberWord(word string) bool {
 	return ok
 }
 
-func (r Runtime) fcMisuse(why string) int {
+func (r *Runtime) fcMisuse(why string) int {
 	fmt.Fprintf(r.streams.Stderr, "%sfc: %s\n%s\n", r.diagnosticPrefix(), why, fcUsage)
 	return 2
 }
@@ -156,7 +156,7 @@ func (r Runtime) fcMisuse(why string) int {
 // fcSpan is the entries FIRST and LAST name, counted from 0, as fc_builtin reads them: the
 // newest sixteen to list when neither is given, the newest one to edit, and from FIRST to
 // the newest, or FIRST alone, when only it is.
-func (r Runtime) fcSpan(entries []string, operands []string, listing bool) (int, int, bool) {
+func (r *Runtime) fcSpan(entries []string, operands []string, listing bool) (int, int, bool) {
 	newest := r.fcNewest(len(entries))
 	realLast := len(entries) - 1
 	builtinLast := max(newest, 0)
@@ -196,7 +196,7 @@ func (r Runtime) fcSpan(entries []string, operands []string, listing bool) (int,
 // fcNewest is bash's last_hist: the newest entry fc deals in, the one before the fc now
 // running when that was recorded. It can be -1, when the fc is all there is. In a bind -x
 // command no line was recorded for it, and fc deals in the newest, as fzf's Ctrl-R needs.
-func (r Runtime) fcNewest(count int) int {
+func (r *Runtime) fcNewest(count int) int {
 	newest := count
 	if r.options.history && !r.interactive.keyCommand {
 		newest--
@@ -278,7 +278,7 @@ func leadingNumber(digits string) int {
 
 // fcList is -l: each entry with its number and a tab, or with a tab alone under -n, and a
 // blank after the tab where bash marks an entry it has changed, which this list never is.
-func (r Runtime) fcList(entries []string, indices []int, bare bool) {
+func (r *Runtime) fcList(entries []string, indices []int, bare bool) {
 	separator := "\t "
 	if r.options.posix {
 		separator = "\t"

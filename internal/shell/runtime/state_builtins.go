@@ -7,9 +7,9 @@ import (
 	"strings"
 )
 
-func (r Runtime) pwd() int { return r.printDirectory(r.WorkingDirectory()) }
+func (r *Runtime) pwd() int { return r.printDirectory(r.WorkingDirectory()) }
 
-func (r Runtime) printDirectory(directory string) int {
+func (r *Runtime) printDirectory(directory string) int {
 	_, err := fmt.Fprintln(r.streams.Stdout, directory)
 	// A reader that has gone -- `... | head -1` -- ends the output quietly, as every other
 	// writer here takes it and busybox does; this said `pwd: pipeline downstream closed`.
@@ -23,7 +23,7 @@ func (r Runtime) printDirectory(directory string) int {
 	return 0
 }
 
-func (r Runtime) export(args []string) int {
+func (r *Runtime) export(args []string) int {
 	// No operands, or -p, lists what is exported. POSIX specifies the -p form;
 	// busybox lists for both, and a shell that prints nothing leaves a user no
 	// way to see the environment at all (nemosh issue #10).
@@ -99,7 +99,7 @@ func (r Runtime) export(args []string) int {
 // There was no option parsing at all, so `unset -f f` looked for a variable named `-f`, left
 // the function defined, and succeeded. A plain `unset f` does not reach a function either,
 // which is busybox's reading of POSIX; bash falls back to one.
-func (r Runtime) unset(ctx context.Context, args []string) int {
+func (r *Runtime) unset(ctx context.Context, args []string) int {
 	functions, variables, nameref := false, false, false
 	for len(args) > 0 && len(args[0]) > 1 && args[0][0] == '-' {
 		if args[0] == "--" {
@@ -208,7 +208,7 @@ func (r Runtime) unset(ctx context.Context, args []string) int {
 
 // unsetFallingBackToFunction unsets a variable, and in bash mode, given no -v, the function of
 // the name where no variable has it, as bash's unset does; busybox's reaches no function.
-func (r Runtime) unsetFallingBackToFunction(name string, variables bool) {
+func (r *Runtime) unsetFallingBackToFunction(name string, variables bool) {
 	_, set := r.vars[name]
 	if r.BashMode() && !variables && !set && !r.isArrayName(name) {
 		if parsed, ok := newFunctionName(name); ok {

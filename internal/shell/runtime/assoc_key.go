@@ -10,7 +10,7 @@ import (
 // expands it. Only `$name` and `${name}` were expanded, so `${m[$2]}` was the empty key and
 // `m["$k"]` the literal text $k. Text with nothing to expand is the key as it stands, blanks
 // and all.
-func (r Runtime) resolveKey(ctx context.Context, subscript string) string {
+func (r *Runtime) resolveKey(ctx context.Context, subscript string) string {
 	text := strings.TrimSpace(subscript)
 	if !strings.ContainsAny(text, "$`'\"\\") {
 		return text

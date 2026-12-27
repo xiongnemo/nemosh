@@ -51,7 +51,7 @@ func (r Runtime) mapfileCalling(ctx context.Context, name string, options mapfil
 }
 
 // mapfileCalls is whether a command is the builtin, no function of its name, and has a callback.
-func (r Runtime) mapfileCalls(args []string) bool {
+func (r *Runtime) mapfileCalls(args []string) bool {
 	if _, found := r.calledFunction(args[0]); found {
 		return false
 	}

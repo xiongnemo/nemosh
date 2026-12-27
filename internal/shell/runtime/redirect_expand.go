@@ -7,7 +7,7 @@ import (
 )
 
 // expandRedirectOperations expands each redirection's word, answering false when one failed.
-func (r Runtime) expandRedirectOperations(ctx context.Context, operations []redirectOperation, savedStatus int) ([]redirectOperation, bool) {
+func (r *Runtime) expandRedirectOperations(ctx context.Context, operations []redirectOperation, savedStatus int) ([]redirectOperation, bool) {
 	for index, operation := range operations {
 		if operation.duplicate {
 			resolved, err := r.resolveDuplication(ctx, operation, savedStatus)

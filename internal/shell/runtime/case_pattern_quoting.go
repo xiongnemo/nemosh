@@ -11,7 +11,7 @@ import (
 // `a"*"` against ab. Here all three matched, because the expansion lost which characters
 // had been quoted before the matcher saw them. An unquoted expansion stays a pattern, as
 // in both: `case x in $p)` matches.
-func (r Runtime) casePattern(ctx context.Context, candidate word, savedStatus int) string {
+func (r *Runtime) casePattern(ctx context.Context, candidate word, savedStatus int) string {
 	expander := r.expandingAssignment()
 	if !wordHasQuotedPart(candidate) {
 		return strings.Join(expander.expandWord(ctx, candidate, savedStatus), "")

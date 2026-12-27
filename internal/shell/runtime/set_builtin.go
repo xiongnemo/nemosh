@@ -31,7 +31,7 @@ const shellOptionLine = "%-12s\t%s\n"
 // ash_msg_and_raise_error, shell/ash.c:1803). Accepting one silently is worse
 // than failing: a script asking for a flag this shell does not have would
 // otherwise run on believing it had the protection.
-func (r Runtime) set(args []string) int {
+func (r *Runtime) set(args []string) int {
 	if len(args) == 0 {
 		return r.listShellVariables()
 	}
@@ -54,7 +54,7 @@ func (r Runtime) set(args []string) int {
 // operands start, whether the positional parameters must be replaced even when
 // there are none, and any failure. `set -e` alone must leave $1... alone, which
 // is why the second answer is not just "are there operands".
-func (r Runtime) applySetOptions(args []string) (int, bool, int) {
+func (r *Runtime) applySetOptions(args []string) (int, bool, int) {
 	for index := 0; index < len(args); index++ {
 		arg := args[index]
 		if arg == "--" {
@@ -104,7 +104,7 @@ func (r Runtime) applySetOptions(args []string) (int, bool, int) {
 // setUsage is bash's line after an option set has not got, which bash mode says.
 const setUsage = "set: usage: set [-abefhkmnptuvxBCEHPT] [-o option-name] [--] [-] [arg ...]"
 
-func (r Runtime) setLetterOptions(letters string, enable bool) int {
+func (r *Runtime) setLetterOptions(letters string, enable bool) int {
 	for index := 0; index < len(letters); index++ {
 		if err := r.setOptionLetter(letters[index], enable); err != nil {
 			// In bash mode, bash's: the letter and the usage, status 2, and the line goes on.
@@ -129,7 +129,7 @@ func (r Runtime) setLetterOptions(letters string, enable bool) int {
 	return 0
 }
 
-func (r Runtime) setNamedOption(name string, enable bool) int {
+func (r *Runtime) setNamedOption(name string, enable bool) int {
 	if err := r.setOptionName(name, enable); err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%sset: %v\n", r.diagnosticPrefix(), err)
 		// A name set has not got is 1, as busybox's minus_o answers it, and the script goes on.
@@ -144,7 +144,7 @@ func (r Runtime) setNamedOption(name string, enable bool) int {
 // setOptionLetter and setOptionName are `set` without its diagnostics, which is what
 // nemosh's own command line uses too (invocation_options.go): the error says what was
 // wrong, and each caller says who it was.
-func (r Runtime) setOptionLetter(letter byte, enable bool) error {
+func (r *Runtime) setOptionLetter(letter byte, enable bool) error {
 	spec, ok := shellOptionSpecByLetter(letter)
 	if !ok {
 		return fmt.Errorf("%w %c%c", ErrUnknownOption, optionSign(enable), letter)
@@ -159,7 +159,7 @@ func (r Runtime) setOptionLetter(letter byte, enable bool) error {
 	return nil
 }
 
-func (r Runtime) setOptionName(name string, enable bool) error {
+func (r *Runtime) setOptionName(name string, enable bool) error {
 	spec, ok := shellOptionSpecByName(name)
 	if !ok {
 		return fmt.Errorf("%w %co %s", ErrUnknownOption, optionSign(enable), name)
@@ -236,7 +236,7 @@ func optionSign(enable bool) byte {
 // `set -o` reports the states for a reader; `set +o` reports them as commands
 // that recreate the same state when read back as input, which is what POSIX
 // asks the `+o` form for.
-func (r Runtime) listShellOptions(long bool) {
+func (r *Runtime) listShellOptions(long bool) {
 	specs, line := shellOptionSpecs, setOptionLine
 	if r.BashMode() {
 		specs, line = bashListedOptions(), "%-15s\t%s\n"
@@ -264,7 +264,7 @@ func (r Runtime) listShellOptions(long bool) {
 // has not got, is its compound value, as bash lists it: an indexed one was its
 // element 0, and an associative one was left out. One declared and never given a
 // key is left out, as bash leaves out a variable with no value.
-func (r Runtime) listShellVariables() int {
+func (r *Runtime) listShellVariables() int {
 	names := slices.Collect(maps.Keys(r.vars))
 	if r.arrays != nil {
 		for _, name := range r.arrays.associativeNames() {

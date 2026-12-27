@@ -11,7 +11,7 @@ import "context"
 // Each word is expanded whole, as in bash, with a tilde at its start: `($list x)` is the key
 // `a b` when list is `a b`, `(*.sh v)` the key `*.sh`, and `("$@")` one key. They were split,
 // globbed and brace-expanded into as many words as they made.
-func (r Runtime) keyValueElements(ctx context.Context, words []shellToken, savedStatus int) []arrayElement {
+func (r *Runtime) keyValueElements(ctx context.Context, words []shellToken, savedStatus int) []arrayElement {
 	var elements []arrayElement
 	for index := 0; index < len(words); index += 2 {
 		element := arrayElement{key: r.expandUnsplit(ctx, *words[index].parsed, savedStatus), keyed: true, pair: true, text: words[index].raw}

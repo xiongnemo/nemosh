@@ -20,7 +20,7 @@ import "maps"
 // command -v go on reading the aliases as they are now, as in both references.
 
 // aliasesInForce is the aliases a command is substituted from.
-func (r Runtime) aliasesInForce() map[string]string {
+func (r *Runtime) aliasesInForce() map[string]string {
 	if r.aliasView != nil {
 		return r.aliasView
 	}
@@ -28,7 +28,7 @@ func (r Runtime) aliasesInForce() map[string]string {
 }
 
 // aliasSnapshot is a copy of the aliases for a line that begins now.
-func (r Runtime) aliasSnapshot() map[string]string {
+func (r *Runtime) aliasSnapshot() map[string]string {
 	if copied := maps.Clone(r.aliases); copied != nil {
 		return copied
 	}

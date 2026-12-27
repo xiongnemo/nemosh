@@ -29,7 +29,7 @@ const maxAliasSubstitutions = 16
 // Any value is taken, as both references take it. It is read as shell text where the alias is
 // used (alias_expand.go), so one that does not parse is a syntax error there. It was refused
 // here unless it was a list of words, `alias x='echo one; echo two'` among them.
-func (r Runtime) alias(args []string) int {
+func (r *Runtime) alias(args []string) int {
 	reusable := false
 	for len(args) > 0 && isAliasOption(args[0]) {
 		option := args[0]
@@ -76,7 +76,7 @@ func isAliasOption(arg string) bool {
 // printAlias lists one alias; reusable is bash's -p form, with `--` before a name that would
 // read as an option. Bash mode lists every alias so, quoted as bash quotes, a single quote
 // in the value closing the quotes, escaped with a backslash, and opening them again.
-func (r Runtime) printAlias(name string, reusable bool) {
+func (r *Runtime) printAlias(name string, reusable bool) {
 	quote := shellquote.Ash
 	if r.BashMode() {
 		reusable, quote = true, shellquote.SingleQuoted
@@ -98,7 +98,7 @@ func (r Runtime) printAlias(name string, reusable bool) {
 // a name: `unalias -a b` and `unalias -- a` said -a and -- were not found.
 //
 // Nothing to remove is bash's usage error, where busybox answers 0 and says nothing.
-func (r Runtime) unalias(args []string) int {
+func (r *Runtime) unalias(args []string) int {
 	for len(args) > 0 && len(args[0]) > 1 && args[0][0] == '-' {
 		option := args[0]
 		args = args[1:]
@@ -130,7 +130,7 @@ func (r Runtime) unalias(args []string) int {
 
 // notFoundColon is what comes between a name alias or unalias does not know and `not found`:
 // nothing, busybox's `alias: x not found`, or bash's colon in bash mode, `alias: x: not found`.
-func (r Runtime) notFoundColon() string {
+func (r *Runtime) notFoundColon() string {
 	if r.BashMode() {
 		return ":"
 	}

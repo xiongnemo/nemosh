@@ -43,7 +43,7 @@ func (r *Runtime) shadowArray(name string) {
 }
 
 // restoreShadowed puts back what a command's temporary assignments took out of the store.
-func (r Runtime) restoreShadowed(commandRuntime Runtime) {
+func (r *Runtime) restoreShadowed(commandRuntime Runtime) {
 	for _, saved := range commandRuntime.shadowed {
 		r.arrays.restore(saved)
 	}

@@ -21,7 +21,7 @@ import (
 //
 // The second result says whether it took over, so the caller can report the ordinary
 // not-found failure when it did not.
-func (r Runtime) autoChangeDirectory(args []string, lookupErr error) (int, bool) {
+func (r *Runtime) autoChangeDirectory(args []string, lookupErr error) (int, bool) {
 	if !r.options.autoCD || len(args) != 1 || !errors.Is(lookupErr, errExternalNotFound) {
 		return 0, false
 	}
@@ -47,7 +47,7 @@ func (r Runtime) autoChangeDirectory(args []string, lookupErr error) (int, bool)
 //
 // An empty entry, and a CDPATH that is unset, both mean the current directory, so the
 // ordinary behaviour survives being at the front or the back of the list.
-func (r Runtime) cdPathTargets(target string) []string {
+func (r *Runtime) cdPathTargets(target string) []string {
 	value := r.vars["CDPATH"]
 	if value == "" || isExplicitCDTarget(target) {
 		return []string{target}

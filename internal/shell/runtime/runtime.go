@@ -120,7 +120,7 @@ func NewRuntime(registry applets.Registry, streams Streams) (Runtime, error) {
 	return NewRuntimeWithState(registry, streams, hostState())
 }
 
-func (r Runtime) runCommandWithRedirects(ctx context.Context, args []string) int {
+func (r *Runtime) runCommandWithRedirects(ctx context.Context, args []string) int {
 	commandArgs, streams, cleanup, err := r.applyRedirects(args)
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%s%v\n", r.diagnosticPrefix(), err)
@@ -152,7 +152,7 @@ func (r Runtime) runCommandWithRedirects(ctx context.Context, args []string) int
 	return status
 }
 
-func (r Runtime) runCommand(ctx context.Context, args []string) int {
+func (r *Runtime) runCommand(ctx context.Context, args []string) int {
 	status := r.runCommandResolved(ctx, args, true)
 	if ctx.Err() != nil {
 		return contextStatus(ctx)
@@ -160,7 +160,7 @@ func (r Runtime) runCommand(ctx context.Context, args []string) int {
 	return status
 }
 
-func (r Runtime) runCommandResolved(ctx context.Context, args []string, allowFunctions bool) int {
+func (r *Runtime) runCommandResolved(ctx context.Context, args []string, allowFunctions bool) int {
 	name := args[0]
 	args, allowFunctions = r.unixPathCommand(args, allowFunctions)
 	if allowFunctions && !isSpecialBuiltin(args[0]) {
@@ -172,7 +172,7 @@ func (r Runtime) runCommandResolved(ctx context.Context, args []string, allowFun
 	return r.containedError(args[0], r.runBuiltinOrProgram(ctx, args))
 }
 
-func (r Runtime) runBuiltinOrProgram(ctx context.Context, args []string) int {
+func (r *Runtime) runBuiltinOrProgram(ctx context.Context, args []string) int {
 	if status, answered := r.builtinHelp(args); answered {
 		return status
 	}

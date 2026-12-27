@@ -14,7 +14,7 @@ import "context"
 
 // hideReturnTrap takes the trap away from a call that does not inherit it, and answers
 // with what to put back. traced is a function with the trace attribute, which inherits it.
-func (r Runtime) hideReturnTrap(traced bool) (string, bool) {
+func (r *Runtime) hideReturnTrap(traced bool) (string, bool) {
 	if r.options.funcTrace || traced {
 		return "", false
 	}
@@ -25,7 +25,7 @@ func (r Runtime) hideReturnTrap(traced bool) (string, bool) {
 
 // finishReturnTrap runs the trap the call set, with the call's status as $?, or puts back
 // the one it hid. Not after `exit` or an aborted script, where bash does not run it.
-func (r Runtime) finishReturnTrap(ctx context.Context, hidden string, wasSet bool, result lineResult) {
+func (r *Runtime) finishReturnTrap(ctx context.Context, hidden string, wasSet bool, result lineResult) {
 	if _, set := r.traps[trapRETURN]; set {
 		if result.control == flowNone || result.control == flowReturn {
 			r.runTrap(ctx, trapRETURN, result.status)

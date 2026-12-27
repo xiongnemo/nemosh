@@ -26,7 +26,7 @@ func doubleBracketBinaryOperators(key string) bool {
 // evaluateConditionTest is one test: its operands expanded, traced as bash traces a test, and
 // answered. The unary tests and the numeric comparisons are `[`'s own code; -v and -o ask of
 // the shell, and -a is -e, as it is inside `[[ ]]` in bash, where it cannot mean "and".
-func (r Runtime) evaluateConditionTest(ctx context.Context, node *conditionNode, savedStatus int) (bool, error) {
+func (r *Runtime) evaluateConditionTest(ctx context.Context, node *conditionNode, savedStatus int) (bool, error) {
 	if node.kind == conditionUnary {
 		operand, _ := r.expandConditionWord(ctx, node.operands[0], savedStatus)
 		if r.shellErrorRaised() {
@@ -39,9 +39,9 @@ func (r Runtime) evaluateConditionTest(ctx context.Context, node *conditionNode,
 		case "-o":
 			return r.ShellOptionIsOn(operand), nil
 		case "-a":
-			return applets.EvaluateConditionPrimary(r, r.conditionStreams(), "-e", operand, "")
+			return applets.EvaluateConditionPrimary(*r, r.conditionStreams(), "-e", operand, "")
 		}
-		return applets.EvaluateConditionPrimary(r, r.conditionStreams(), node.operator, operand, "")
+		return applets.EvaluateConditionPrimary(*r, r.conditionStreams(), node.operator, operand, "")
 	}
 	left := conditionTerm{}
 	left.text, left.quoted = r.expandConditionWord(ctx, node.operands[0], savedStatus)
@@ -56,7 +56,7 @@ func (r Runtime) evaluateConditionTest(ctx context.Context, node *conditionNode,
 // conditionOperandTerm is a binary test's right side: a regular expression after `=~`, a
 // pattern with literal parts after `==` or `!=` when some of it is quoted, and otherwise a
 // word expanded whole.
-func (r Runtime) conditionOperandTerm(ctx context.Context, operator string, item word, savedStatus int) conditionTerm {
+func (r *Runtime) conditionOperandTerm(ctx context.Context, operator string, item word, savedStatus int) conditionTerm {
 	switch {
 	case operator == "=~":
 		return r.regexOperandTerm(ctx, item, savedStatus)
@@ -69,7 +69,7 @@ func (r Runtime) conditionOperandTerm(ctx context.Context, operator string, item
 
 // matchesOperand is `==`'s answer: a pattern match against a right side that is unquoted,
 // or partly quoted, and a comparison against one that is quoted whole.
-func (r Runtime) matchesOperand(left, right conditionTerm) bool {
+func (r *Runtime) matchesOperand(left, right conditionTerm) bool {
 	switch {
 	case right.hasPattern:
 		return r.matchWordPattern(right.pattern, left.text)
@@ -81,7 +81,7 @@ func (r Runtime) matchesOperand(left, right conditionTerm) bool {
 
 // evaluateBinaryCondition is where `[[ ]]` differs from `[` rather than merely
 // looking different.
-func (r Runtime) evaluateBinaryCondition(operator string, left, right conditionTerm) (bool, error) {
+func (r *Runtime) evaluateBinaryCondition(operator string, left, right conditionTerm) (bool, error) {
 	switch operator {
 	case "==", "=":
 		// The right side is a *pattern* unless it was quoted. Measured:
@@ -120,13 +120,13 @@ func (r Runtime) evaluateBinaryCondition(operator string, left, right conditionT
 // number was said of the operator, `[[: -lt: integer expression expected`, where `[` names
 // the operand, `x: bad number`, as busybox's [[ does; and `[[ " 3" -eq 3 ]]`, which `[` and
 // both references take, was refused.
-func (r Runtime) evaluateConditionComparison(operator, left, right string) (bool, error) {
+func (r *Runtime) evaluateConditionComparison(operator, left, right string) (bool, error) {
 	if r.BashMode() {
 		if compare, numeric := arithmeticComparisons(operator); numeric {
 			return r.compareArithmetic(compare, left, right)
 		}
 	}
-	return applets.EvaluateConditionPrimary(r, r.conditionStreams(), operator, left, right)
+	return applets.EvaluateConditionPrimary(*r, r.conditionStreams(), operator, left, right)
 }
 
 // arithmeticComparisons is the comparison a numeric operator of `[[ ]]` makes.
@@ -150,7 +150,7 @@ func arithmeticComparisons(operator string) (func(a, b int64) bool, bool) {
 
 // compareArithmetic is bash's numeric `[[ ]]`, which bash mode takes: each side evaluated as an
 // arithmetic expression, `[[ x+1 -eq 3 ]]`, where busybox's, as `[`'s, wants a number.
-func (r Runtime) compareArithmetic(compare func(a, b int64) bool, left, right string) (bool, error) {
+func (r *Runtime) compareArithmetic(compare func(a, b int64) bool, left, right string) (bool, error) {
 	a, err := r.evaluateArithmetic(left)
 	if err != nil {
 		return false, err
@@ -164,6 +164,6 @@ func (r Runtime) compareArithmetic(compare func(a, b int64) bool, left, right st
 
 // conditionStreams is what `-t` asks of: the shell's standard input, output and error, the
 // streams `[` is handed.
-func (r Runtime) conditionStreams() [3]any {
+func (r *Runtime) conditionStreams() [3]any {
 	return [3]any{r.streams.Stdin, r.streams.Stdout, r.streams.Stderr}
 }

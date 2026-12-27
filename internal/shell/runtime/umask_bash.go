@@ -24,7 +24,7 @@ import (
 //   - -S with an operand prints the new mask as it says one.
 
 // setBashUmask sets the mask from operand as bash does, and answers the status.
-func (r Runtime) setBashUmask(operand string, symbolic bool) int {
+func (r *Runtime) setBashUmask(operand string, symbolic bool) int {
 	var mask uint16
 	if operand != "" && operand[0] >= '0' && operand[0] <= '9' {
 		value, err := strconv.ParseUint(operand, 8, 16)

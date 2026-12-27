@@ -16,7 +16,7 @@ import (
 // called in their place.
 
 // completionHelper runs one of the helpers.
-func (r Runtime) completionHelper(args []string) int {
+func (r *Runtime) completionHelper(args []string) int {
 	switch args[0] {
 	case "_get_comp_words_by_ref":
 		return r.getCompWordsByRef(args[1:])
@@ -31,7 +31,7 @@ func (r Runtime) completionHelper(args []string) int {
 // getCompWordsByRef is _comp_get_words: cur, prev, words and cword, each into the variable named
 // for it -- by -c, -p, -w and -i, or by its own name given as an operand -- with the characters of
 // -n read as no word break, so `-n =:` makes `--repo=cli/c` one word where COMP_WORDS has three.
-func (r Runtime) getCompWordsByRef(args []string) int {
+func (r *Runtime) getCompWordsByRef(args []string) int {
 	exclude, targets := "", map[string]string{}
 	for index := 0; index < len(args); index++ {
 		arg := args[index]
@@ -62,7 +62,7 @@ func (r Runtime) getCompWordsByRef(args []string) int {
 }
 
 // setCompletionWords sets the variables targets names for each of cur, prev, words and cword.
-func (r Runtime) setCompletionWords(targets map[string]string, words []string, cword int, cur string) {
+func (r *Runtime) setCompletionWords(targets map[string]string, words []string, cword int, cur string) {
 	previous := ""
 	if cword >= 1 && cword <= len(words) {
 		previous = words[cword-1]
@@ -81,7 +81,7 @@ func (r Runtime) setCompletionWords(targets map[string]string, words []string, c
 // completionWordsAtCursor is _comp__get_cword_at_cursor: COMP_WORDS with the excluded break
 // characters joined back into their words, the index of the cursor's, and the word up to the
 // cursor.
-func (r Runtime) completionWordsAtCursor(exclude string) ([]string, int, string) {
+func (r *Runtime) completionWordsAtCursor(exclude string) ([]string, int, string) {
 	compWords := r.arrays.liveValues("COMP_WORDS")
 	compCword, _ := strconv.Atoi(r.vars["COMP_CWORD"])
 	breaks := r.vars["COMP_WORDBREAKS"]
@@ -177,7 +177,7 @@ func afterFirst(line, word string) string {
 // ltrimColonCompletions is __ltrim_colon_completions: with a colon in the word and in
 // COMP_WORDBREAKS, the word up to its last colon taken off the front of each COMPREPLY, since
 // the word the line editor replaces begins after it.
-func (r Runtime) ltrimColonCompletions(args []string) int {
+func (r *Runtime) ltrimColonCompletions(args []string) int {
 	cur := ""
 	if len(args) > 0 {
 		cur = args[0]

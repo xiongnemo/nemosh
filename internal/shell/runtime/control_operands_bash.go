@@ -41,7 +41,7 @@ func bashLegalNumber(text string) (int64, bool) {
 // bashTooMany says a control builtin's second operand as bash says it, and abandons the line --
 // or, from a `-c` command string outside a subshell, ends the shell, status 1, as bash's
 // parse_and_execute ends the string it is told to discard from.
-func (r Runtime) bashTooMany(name string) lineResult {
+func (r *Runtime) bashTooMany(name string) lineResult {
 	fmt.Fprintf(r.streams.Stderr, "%s%s: too many arguments\n", r.diagnosticPrefix(), name)
 	if r.inBashCommandString() {
 		return lineResult{status: 1, control: flowAbort}
@@ -50,13 +50,13 @@ func (r Runtime) bashTooMany(name string) lineResult {
 }
 
 // inBashCommandString is whether what runs is a `-c` command string's own, outside a subshell.
-func (r Runtime) inBashCommandString() bool {
+func (r *Runtime) inBashCommandString() bool {
 	return strings.ContainsRune(r.options.invocation, 'c') && r.subshellDepth == 0
 }
 
 // bashLoopControl is break or continue in bash mode. Outside a loop it is bash's note, status 0,
 // whatever its operands are, as bash looks at the loop first.
-func (r Runtime) bashLoopControl(name string, args []string) lineResult {
+func (r *Runtime) bashLoopControl(name string, args []string) lineResult {
 	if r.loops.depth == 0 {
 		fmt.Fprintf(r.streams.Stderr, "%s%s: only meaningful in a `for', `while', or `until' loop\n", r.diagnosticPrefix(), name)
 		return lineResult{status: 0}
@@ -89,7 +89,7 @@ func (r Runtime) bashLoopControl(name string, args []string) lineResult {
 // bashStatusOperand is exit's or return's operand in bash mode: the status, and the result to
 // answer instead when the operands are bash's error. A status that is no number is said, and is
 // 2, exit going on with the line and return returning, as bash 5.3 has them.
-func (r Runtime) bashStatusOperand(args []string, savedStatus int) (int, *lineResult) {
+func (r *Runtime) bashStatusOperand(args []string, savedStatus int) (int, *lineResult) {
 	operands := bashControlOperands(args)
 	if len(operands) == 0 {
 		return savedStatus, nil
@@ -112,7 +112,7 @@ func (r Runtime) bashStatusOperand(args []string, savedStatus int) (int, *lineRe
 // bashShiftCount is shift's count in bash mode, or, when its operands are bash's error, the
 // status to answer and true. A count past the parameters is one past them, which is enough to
 // be out of range without holding a 64-bit number in an int.
-func (r Runtime) bashShiftCount(args []string) (int, int, bool) {
+func (r *Runtime) bashShiftCount(args []string) (int, int, bool) {
 	operands := bashControlOperands(append([]string{"shift"}, args...))
 	if len(operands) == 0 {
 		return 1, 0, false

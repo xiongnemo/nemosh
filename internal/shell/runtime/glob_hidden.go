@@ -7,7 +7,7 @@ import "io/fs"
 // nohidsysglob one with both Hidden and System -- the pair Windows puts on desktop.ini and
 // its kind, which a `*` otherwise hands to every command. Both are off by default, as in
 // busybox, and elsewhere no file carries the attributes.
-func (r Runtime) hiddenFromGlob(entry fs.DirEntry) bool {
+func (r *Runtime) hiddenFromGlob(entry fs.DirEntry) bool {
 	if r.options == nil || !r.options.noHiddenGlob && !r.options.noHidSysGlob {
 		return false
 	}

@@ -17,7 +17,7 @@ import (
 //
 // Sorted by name, with the arrays among the rest. Each of the three printed every variable
 // as declare -p writes it, whatever was asked for, and the associative arrays first.
-func (r Runtime) listDeclarations(options declareOptions) int {
+func (r *Runtime) listDeclarations(options declareOptions) int {
 	wanted := options.attributeLetters()
 	bare := !options.print && wanted == ""
 	for _, name := range r.declaredNames() {
@@ -57,7 +57,7 @@ func (o declareOptions) attributeLetters() string {
 
 // declaredNames is every variable the shell has, sorted: those with values, arrays of both
 // kinds, and names declared with attributes and no value yet.
-func (r Runtime) declaredNames() []string {
+func (r *Runtime) declaredNames() []string {
 	seen := map[string]bool{}
 	for name := range r.vars {
 		seen[name] = true
@@ -79,7 +79,7 @@ func (r Runtime) declaredNames() []string {
 // printBareDeclaration is one variable of the bare listing, as bash writes it: `name=value`,
 // quoted only as much as it needs, and an array as the list declare -p gives it. A name
 // with no value, and an array with no element, are not listed.
-func (r Runtime) printBareDeclaration(name string) {
+func (r *Runtime) printBareDeclaration(name string) {
 	switch {
 	case r.arrays.isAssociative(name):
 		if len(r.arrays.keysOf(name)) == 0 {
@@ -104,7 +104,7 @@ func (r Runtime) printBareDeclaration(name string) {
 
 // arrayLiteralText is an array as the compound value that recreates it, `([0]="a" [2]="c")`
 // or `([k]="v" )`: what declare -p writes after the name, and a bare `set` after the `=`.
-func (r Runtime) arrayLiteralText(name string) (string, bool) {
+func (r *Runtime) arrayLiteralText(name string) (string, bool) {
 	if r.arrays == nil {
 		return "", false
 	}

@@ -23,7 +23,7 @@ type parameters struct {
 // SetArguments seeds $0 and the positional parameters. POSIX gives the name and
 // the arguments separate lives: set -- and a function call replace $1... while
 // $0 keeps naming the script for the whole run.
-func (r Runtime) SetArguments(name string, positional []string) {
+func (r *Runtime) SetArguments(name string, positional []string) {
 	r.params.name = name
 	r.params.values = append(r.params.values[:0], positional...)
 	r.params.getopts = getoptsState{}
@@ -32,7 +32,7 @@ func (r Runtime) SetArguments(name string, positional []string) {
 	}
 }
 
-func (r Runtime) shift(args []string) int {
+func (r *Runtime) shift(args []string) int {
 	count := 1
 	if r.BashMode() {
 		// bash's reading of the operands; see control_operands_bash.go.

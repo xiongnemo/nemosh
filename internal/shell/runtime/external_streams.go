@@ -13,7 +13,7 @@ import "io"
 // passed on one machine and failed on the next. exec gives the child a single pipe when the
 // two are the same writer, and its writes then arrive as it made them, as in both
 // references.
-func (r Runtime) externalStreams() (io.Writer, io.Writer) {
+func (r *Runtime) externalStreams() (io.Writer, io.Writer) {
 	stdout, stderr := r.streams.Stdout, r.streams.Stderr
 	if native := nativeWriter(stdout); native != nil {
 		stdout = native

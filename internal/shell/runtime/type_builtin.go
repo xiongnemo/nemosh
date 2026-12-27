@@ -19,7 +19,7 @@ import (
 // `[ "$(type -t f)" = function ]` failed, and a keyword was `not found`. `-f` leaves
 // functions out, as command does, so `type -f f` asks what f would be without its
 // function; it was an invalid option.
-func (r Runtime) typeBuiltin(args []string) int {
+func (r *Runtime) typeBuiltin(args []string) int {
 	mode, noFunctions, names, err := parseTypeOptions(args)
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%stype: %v\n", r.diagnosticPrefix(), err)
@@ -42,7 +42,7 @@ func (r Runtime) typeBuiltin(args []string) int {
 
 // busyboxNotFound is whether a name type finds nothing for is answered as busybox answers it, on
 // stdout and 127: with no option, and not in bash mode.
-func (r Runtime) busyboxNotFound(mode byte, noFunctions bool) bool {
+func (r *Runtime) busyboxNotFound(mode byte, noFunctions bool) bool {
 	return mode == 0 && !noFunctions && !r.BashMode()
 }
 
@@ -71,7 +71,7 @@ func parseTypeOptions(args []string) (byte, bool, []string, error) {
 }
 
 // describeFor answers one name in the given mode and reports whether it was found.
-func (r Runtime) describeFor(mode byte, noFunctions bool, name string) bool {
+func (r *Runtime) describeFor(mode byte, noFunctions bool, name string) bool {
 	if mode == 'P' {
 		resolved, err := r.externalCommandPath(name)
 		if err != nil {
@@ -144,7 +144,7 @@ type commandKind struct {
 // PATH. A function comes before an ordinary builtin, as runCommandResolved has it; this
 // used to put every builtin first, so after `cd() { ...; }` it said `cd` was a builtin
 // while running `cd` ran the function.
-func (r Runtime) commandKinds(name string) []commandKind {
+func (r *Runtime) commandKinds(name string) []commandKind {
 	var kinds []commandKind
 	if value, ok := r.aliases[name]; ok {
 		description := fmt.Sprintf("%s is an alias for %s", name, value)

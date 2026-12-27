@@ -22,12 +22,12 @@ func foldASCII(text string) string {
 	}, text)
 }
 
-func (r Runtime) noCaseMatch() bool {
+func (r *Runtime) noCaseMatch() bool {
 	return r.options != nil && r.options.noCaseMatch
 }
 
 // matchWordPattern is a `case` arm or a `[[ == ]]` pattern against a word.
-func (r Runtime) matchWordPattern(pattern, value string) bool {
+func (r *Runtime) matchWordPattern(pattern, value string) bool {
 	if r.noCaseMatch() {
 		return matchShellPattern(foldASCII(pattern), foldASCII(value))
 	}
@@ -36,7 +36,7 @@ func (r Runtime) matchWordPattern(pattern, value string) bool {
 
 // equalWords is `[[ a == "b" ]]`, where the quoted right side is a string rather than a
 // pattern -- folded too, as bash folds it.
-func (r Runtime) equalWords(left, right string) bool {
+func (r *Runtime) equalWords(left, right string) bool {
 	if r.noCaseMatch() {
 		return foldASCII(left) == foldASCII(right)
 	}

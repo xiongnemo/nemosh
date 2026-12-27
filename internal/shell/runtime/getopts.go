@@ -22,7 +22,7 @@ import (
 // Where it is in the words is its own, as busybox keeps it, and OPTIND reports it; see
 // getoptsState. It was read back from OPTIND, so a parse after `set --` or `shift` carried
 // on from where the last one ended, and an OPTIND past the words stayed there.
-func (r Runtime) getopts(args []string) int {
+func (r *Runtime) getopts(args []string) int {
 	if len(args) < 2 {
 		usage := "getopts: usage: getopts optstring var [arg]"
 		if r.BashMode() {
@@ -131,7 +131,7 @@ func getoptsLetter(optstring string, letter byte) (known, takesArgument bool) {
 // getoptsProblem is an unknown option or a missing argument, and answers with what the name
 // is given. Silent mode reports it through the name -- `?` or `:` -- with the letter in
 // OPTARG; otherwise it is said on stderr, OPTARG is unset, and the name is `?`.
-func (r Runtime) getoptsProblem(silent bool, silentName string, letter byte, message string) string {
+func (r *Runtime) getoptsProblem(silent bool, silentName string, letter byte, message string) string {
 	if silent {
 		_ = r.assignVar("OPTARG", string(letter))
 		return silentName
@@ -143,7 +143,7 @@ func (r Runtime) getoptsProblem(silent bool, silentName string, letter byte, mes
 
 // endGetopts is the end of the options: status 1, OPTARG unset, the name `?`, and OPTIND at
 // the first operand -- past a `--`, which both references step over.
-func (r Runtime) endGetopts(name string, next int) int {
+func (r *Runtime) endGetopts(name string, next int) int {
 	r.unsetName("OPTARG")
 	return r.reportGetopts(name, "?", getoptsState{next: next}, 1)
 }
@@ -152,7 +152,7 @@ func (r Runtime) endGetopts(name string, next int) int {
 // assigned -- not a variable's, or readonly -- is status 2 with OPTARG and OPTIND already
 // set, and the next call starts from the first word again, as busybox's does. It was
 // assigned anyway, and the call answered 0.
-func (r Runtime) reportGetopts(name, value string, place getoptsState, status int) int {
+func (r *Runtime) reportGetopts(name, value string, place getoptsState, status int) int {
 	_ = r.assignVar("OPTIND", strconv.Itoa(place.next))
 	switch {
 	case !isValidVariableName(name):

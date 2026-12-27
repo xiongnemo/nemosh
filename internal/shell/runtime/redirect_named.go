@@ -49,7 +49,7 @@ func descriptorElement(name string) (string, int64, bool) {
 }
 
 // descriptorVariable is the number a `{name}` or `{name[n]}` holds.
-func (r Runtime) descriptorVariable(name string) string {
+func (r *Runtime) descriptorVariable(name string) string {
 	base, index, element := descriptorElement(name)
 	if !element {
 		return r.vars[name]
@@ -71,7 +71,7 @@ func splitDescriptorName(value string) (string, string) {
 // expansion, and "$@" joined. The word was split and globbed, so `>& 1*` duplicated the
 // descriptor a file named 10 matched, and `>& $x` with a blank in x was ambiguous; busybox
 // writes both streams to a file of that name.
-func (r Runtime) resolveDuplication(ctx context.Context, operation redirectOperation, savedStatus int) (redirectOperation, error) {
+func (r *Runtime) resolveDuplication(ctx context.Context, operation redirectOperation, savedStatus int) (redirectOperation, error) {
 	word := strings.Join(r.expandingAssignment().expandWord(ctx, operation.operand, savedStatus), " ")
 	if word == "" {
 		return operation, errors.New("bad fd number")
@@ -90,7 +90,7 @@ func (r Runtime) resolveDuplication(ctx context.Context, operation redirectOpera
 
 // namedTarget is the descriptor a `{name}` redirection works on: for a close, the one name
 // holds; otherwise the lowest free one from 10, which name is then set to.
-func (r Runtime) namedTarget(table *fdTable, operation redirectOperation) (int, error) {
+func (r *Runtime) namedTarget(table *fdTable, operation redirectOperation) (int, error) {
 	if operation.kind == redirectClose {
 		fd, err := strconv.Atoi(r.descriptorVariable(operation.name))
 		if err != nil {
@@ -128,7 +128,7 @@ func (t *fdTable) lowestFree(floor int) int {
 // keepNamed has a `{name}` redirection outlive the command it is on, as bash's does: `: {fd}>log`
 // opens a log for the commands after it, and `: {fd}>&-` closes it. table is the command's own, and
 // for exec's the shell's, which needs nothing. `shopt -s varredir_close` leaves it the command's.
-func (r Runtime) keepNamed(table *fdTable, operation redirectOperation) error {
+func (r *Runtime) keepNamed(table *fdTable, operation redirectOperation) error {
 	if table == r.fds || r.options.varRedirClose {
 		return nil
 	}

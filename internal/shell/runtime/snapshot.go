@@ -6,7 +6,7 @@ import (
 	"maps"
 )
 
-func (r Runtime) snapshot(ctx context.Context) (Runtime, error) {
+func (r *Runtime) snapshot(ctx context.Context) (Runtime, error) {
 	return r.clone(ctx, true)
 }
 
@@ -14,19 +14,19 @@ func (r Runtime) snapshot(ctx context.Context) (Runtime, error) {
 // substitution, a background job. Each is one deeper in $BASH_SUBSHELL, as bash counts
 // them; a pipeline's stages are snapshots too, and bash does not count those. Each is a
 // fork to `set -x` in a pipeline's stage; see trace_turn.go.
-func (r Runtime) subshellSnapshot(ctx context.Context) (Runtime, error) {
+func (r *Runtime) subshellSnapshot(ctx context.Context) (Runtime, error) {
 	return r.subshellSnapshotTracing(ctx, r.traceTurn.fork())
 }
 
 // subshellSnapshotTracing is a subshellSnapshot whose trace lines take the turn given.
-func (r Runtime) subshellSnapshotTracing(ctx context.Context, turn *traceTurn) (Runtime, error) {
+func (r *Runtime) subshellSnapshotTracing(ctx context.Context, turn *traceTurn) (Runtime, error) {
 	child, err := r.snapshot(ctx)
 	child.subshellDepth++
 	child.traceTurn = turn
 	return child, err
 }
 
-func (r Runtime) snapshotShared() (Runtime, error) {
+func (r *Runtime) snapshotShared() (Runtime, error) {
 	return r.clone(context.Background(), false)
 }
 
@@ -37,7 +37,7 @@ func (r Runtime) snapshotShared() (Runtime, error) {
 // save-and-restore idiom `saved=$(trap)` sees them -- a command substitution started with an
 // empty table, and that idiom saved nothing. It answers the status the subshell ends with,
 // which an `exit` in the trap decides; see runExitTrap.
-func (r Runtime) runOwnExitTrap(ctx context.Context, inherited string, status int) int {
+func (r *Runtime) runOwnExitTrap(ctx context.Context, inherited string, status int) int {
 	if own := r.traps[trapExit]; own != "" && own != inherited {
 		return r.runExitTrap(context.WithoutCancel(ctx), status)
 	}
@@ -48,7 +48,7 @@ func (r Runtime) runOwnExitTrap(ctx context.Context, inherited string, status in
 // `set -E` asks for it. In both references `(false)` fires the trap once, in the parent,
 // for the subshell's status -- not a second time inside it. Nor DEBUG unless `set -T`, as in
 // bash; see debug_trap.go.
-func (r Runtime) inheritedTraps() map[trapName]string {
+func (r *Runtime) inheritedTraps() map[trapName]string {
 	traps := cloneMap(r.traps)
 	if !r.options.errTrace {
 		delete(traps, trapERR)
@@ -59,7 +59,7 @@ func (r Runtime) inheritedTraps() map[trapName]string {
 	return traps
 }
 
-func (r Runtime) clone(ctx context.Context, privateJobs bool) (Runtime, error) {
+func (r *Runtime) clone(ctx context.Context, privateJobs bool) (Runtime, error) {
 	paths := *r.paths
 	table, err := r.fds.clone()
 	if err != nil {
@@ -159,15 +159,15 @@ func (r Runtime) withFDTable(table *fdTable) Runtime {
 	return r
 }
 
-func (r Runtime) withStreams(streams Streams) (Runtime, error) {
+func (r *Runtime) withStreams(streams Streams) (Runtime, error) {
 	if err := r.fds.bindBorrowedReader(0, streams.Stdin); err != nil {
-		return r, errors.Join(err, r.fds.closeAll())
+		return *r, errors.Join(err, r.fds.closeAll())
 	}
 	if err := r.fds.bindBorrowedWriter(1, streams.Stdout); err != nil {
-		return r, errors.Join(err, r.fds.closeAll())
+		return *r, errors.Join(err, r.fds.closeAll())
 	}
 	if err := r.fds.bindBorrowedWriter(2, streams.Stderr); err != nil {
-		return r, errors.Join(err, r.fds.closeAll())
+		return *r, errors.Join(err, r.fds.closeAll())
 	}
 	return r.withFDTable(r.fds), nil
 }

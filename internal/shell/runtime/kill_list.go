@@ -16,7 +16,7 @@ import (
 // is TERM, the signal that ended it. Busybox's rules throughout: 0 is EXIT, a number with no
 // name here is given back as itself, and an unknown name is status 1. The operands were
 // ignored, and the whole table printed for each.
-func (r Runtime) listKillSignals(operands []string) int {
+func (r *Runtime) listKillSignals(operands []string) int {
 	if len(operands) == 0 {
 		for _, signal := range proc.Signals() {
 			fmt.Fprintf(r.streams.Stdout, "%2d) %s\n", signal.Number, signal.Name)

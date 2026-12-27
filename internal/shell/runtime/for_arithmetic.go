@@ -71,7 +71,7 @@ func splitArithmeticForParts(text string) []string {
 // The step runs after the body on every iteration including one cut short by
 // `continue`, which is what C does and what stops `for ((i=0;i<3;i++)); do
 // continue; done` from spinning forever.
-func (r Runtime) executeArithmeticFor(ctx context.Context, node loopNode, savedStatus int) lineResult {
+func (r *Runtime) executeArithmeticFor(ctx context.Context, node loopNode, savedStatus int) lineResult {
 	r.loops.enter()
 	defer r.loops.leave()
 	// Each of the three parts is a command of its own to the DEBUG trap, on the loop's line.
@@ -136,7 +136,7 @@ func (r Runtime) executeArithmeticFor(ctx context.Context, node loopNode, savedS
 // arithmeticForPart is one of the loop's parts as it is evaluated: expanded, its double
 // quotes removed as `(( ))` removes them, an empty one being 1, as bash has it, and traced
 // under `set -x` as `(( ))` is. `for ((i=0; i<"$n"; i++))` was a syntax error at the quote.
-func (r Runtime) arithmeticForPart(ctx context.Context, part string, savedStatus int) string {
+func (r *Runtime) arithmeticForPart(ctx context.Context, part string, savedStatus int) string {
 	expanded := "1"
 	if part != "" {
 		expanded = r.expandArithmeticText(ctx, withoutArithmeticQuotes(part), savedStatus)
@@ -148,7 +148,7 @@ func (r Runtime) arithmeticForPart(ctx context.Context, part string, savedStatus
 // arithmeticForFailure ends the loop over an error in its header. A counter that
 // is readonly has been reported already, by assignVar, and is a shell error. bash puts `((`
 // before its words, as it does an arithmetic command's.
-func (r Runtime) arithmeticForFailure(err error) lineResult {
+func (r *Runtime) arithmeticForFailure(err error) lineResult {
 	if r.shellErrorRaised() {
 		return r.shellErrorResult()
 	}
@@ -162,7 +162,7 @@ func (r Runtime) arithmeticForFailure(err error) lineResult {
 
 // arithmeticLoopCondition evaluates the middle part. An empty one is true, which is
 // what makes `for ((;;))` a loop forever rather than a loop that never runs.
-func (r Runtime) arithmeticLoopCondition(expression string) (bool, error) {
+func (r *Runtime) arithmeticLoopCondition(expression string) (bool, error) {
 	if expression == "" {
 		return true, nil
 	}

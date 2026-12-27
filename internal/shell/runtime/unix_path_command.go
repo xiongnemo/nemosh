@@ -11,7 +11,7 @@ import (
 // `/usr/bin/true` and `/bin/cat file`, written for a Unix machine, run where they were not found.
 // A function is passed over, as busybox passes it over, unless the name is a builtin and no
 // applet: `/bin/echo` is never an `echo` function. A file that is there runs as written.
-func (r Runtime) unixPathCommand(args []string, allowFunctions bool) ([]string, bool) {
+func (r *Runtime) unixPathCommand(args []string, allowFunctions bool) ([]string, bool) {
 	if !unixInterpreterPath(args[0]) {
 		return args, allowFunctions
 	}

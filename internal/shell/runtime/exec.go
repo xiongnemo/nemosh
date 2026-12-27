@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-func (r Runtime) execBuiltin(ctx context.Context, args []string) int {
+func (r *Runtime) execBuiltin(ctx context.Context, args []string) int {
 	if len(args) == 0 {
 		return 0
 	}
@@ -21,7 +21,7 @@ func (r Runtime) execBuiltin(ctx context.Context, args []string) int {
 // The shell's own table is rebound in place rather than cloned, because the
 // streams are descriptor views that read the table at write time -- rebinding
 // fd 1 here is exactly what makes every later command follow it.
-func (r Runtime) execRedirect(operations []redirectOperation) int {
+func (r *Runtime) execRedirect(operations []redirectOperation) int {
 	if len(operations) == 0 {
 		return 0
 	}
@@ -43,12 +43,12 @@ func (r Runtime) execRedirect(operations []redirectOperation) int {
 //
 // A command that is not there ends a script, with its EXIT trap run, as both references end one, but
 // not a session, nor under bash's execfail a script.
-func (r Runtime) execCommand(ctx context.Context, command []string, request execRequest, assignments []assignment) lineResult {
+func (r *Runtime) execCommand(ctx context.Context, command []string, request execRequest, assignments []assignment) lineResult {
 	missing := len(r.commandKinds(command[0])) == 0
 	// A prefix assignment is in the environment of the command exec runs, as it is for
 	// any command: `pre=x exec printenv pre` says x in both references. It was made in
 	// the shell alone, and the command never saw it.
-	runner := r
+	runner := *r
 	if temporary := r.withLocalAssignments(assignments); temporary != nil {
 		runner = *temporary
 	}

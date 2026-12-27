@@ -23,7 +23,7 @@ import (
 // the function it called and the loop it was in, status 1, and the shell goes on with the
 // next, as failglob's error does; see shellErrorResult. It ended the script, status 2, as
 // busybox's bad substitution does; busybox has no indirection.
-func (r Runtime) reportIndirectError(err error) {
+func (r *Runtime) reportIndirectError(err error) {
 	if r.expansion.shellError {
 		return
 	}
@@ -34,7 +34,7 @@ func (r Runtime) reportIndirectError(err error) {
 // indirectText is `${!ref...}` rewritten as the expansion of the parameter ref names, and
 // whether the text was an indirection at all. The text is empty when ref names nothing
 // without that being an error; see indirectTarget.
-func (r Runtime) indirectText(ctx context.Context, text string, savedStatus int) (string, bool, error) {
+func (r *Runtime) indirectText(ctx context.Context, text string, savedStatus int) (string, bool, error) {
 	body, ok := indirectBody(text)
 	if !ok {
 		return "", false, nil
@@ -73,7 +73,7 @@ func indirectBody(text string) (string, bool) {
 //
 // An array whose element zero is not set names nothing, and that is not an error: bash gives
 // `${!A}` of a map with no key 0 as empty and goes on. Any other ref that is not set is.
-func (r Runtime) indirectTarget(ctx context.Context, body string, savedStatus int) (string, string, error) {
+func (r *Runtime) indirectTarget(ctx context.Context, body string, savedStatus int) (string, string, error) {
 	end := referenceEnd(body)
 	if end == 0 {
 		return "", "", fmt.Errorf("bad substitution: ${!%s}", body)

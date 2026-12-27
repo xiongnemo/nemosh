@@ -91,7 +91,7 @@ func parseLoopLevel(word string, name string) (int, error) {
 
 // loopControlResult turns `break`/`continue` and their operand into the result the
 // dispatcher returns, as busybox reads them; bash mode's are bashLoopControl's.
-func (r Runtime) loopControlResult(name string, args []string) lineResult {
+func (r *Runtime) loopControlResult(name string, args []string) lineResult {
 	operand := ""
 	if len(args) > 0 {
 		operand = args[0]

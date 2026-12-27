@@ -17,7 +17,7 @@ import (
 // before in reverse video, as GNU's watch does (watchHighlight); busybox takes it and does
 // nothing with it. It runs until it is interrupted, and answers as an interrupted command
 // does. It was not here, and Windows has no program of the name.
-func (r Runtime) watchBuiltin(ctx context.Context, args []string) int {
+func (r *Runtime) watchBuiltin(ctx context.Context, args []string) int {
 	options, words, status := r.parseWatchArgs(args)
 	if status != 0 {
 		return status
@@ -38,7 +38,7 @@ func (r Runtime) watchBuiltin(ctx context.Context, args []string) int {
 			fmt.Fprintf(r.streams.Stdout, "%s\n\n", watchHeading(options.period, command, width, r.now()))
 		}
 		if !options.differences {
-			run(r)
+			run(*r)
 		} else if output := r.watchCapture(ctx, run); previous == nil {
 			fmt.Fprint(r.streams.Stdout, output)
 			previous = &output
@@ -62,7 +62,7 @@ type watchOptions struct {
 
 // parseWatchArgs reads watch's options, up to the first word that is not one, as busybox's "+"
 // stops there.
-func (r Runtime) parseWatchArgs(args []string) (watchOptions, []string, int) {
+func (r *Runtime) parseWatchArgs(args []string) (watchOptions, []string, int) {
 	options := watchOptions{period: 2 * time.Second, heading: true}
 	for len(args) > 0 && len(args[0]) > 1 && args[0][0] == '-' {
 		option := args[0]

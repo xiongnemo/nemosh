@@ -30,7 +30,7 @@ import (
 // follows it, and `LONE_DASH(action)` clears the entry rather than storing a
 // command named `-`. Storing it was the old behaviour, so `trap - EXIT` left
 // the handler armed and printed `-: not found` when the shell exited.
-func (r Runtime) trap(args []string) int {
+func (r *Runtime) trap(args []string) int {
 	switch {
 	case len(args) > 0 && args[0] == "--":
 		args = args[1:]
@@ -89,7 +89,7 @@ func (r Runtime) trap(args []string) int {
 // printTraps is bash's `trap -p [condition...]`: the armed handlers, re-readable, all of
 // them or the ones named. busybox refuses the option; here it was taken for an action, so
 // `trap -p RETURN` armed RETURN with a command named -p.
-func (r Runtime) printTraps(conditions []string) int {
+func (r *Runtime) printTraps(conditions []string) int {
 	if len(conditions) == 0 {
 		return r.writeTraps(true)
 	}
@@ -107,9 +107,9 @@ func (r Runtime) printTraps(conditions []string) int {
 // listTraps lists the armed handlers as both references order them: EXIT, the signals by
 // number, then bash's DEBUG, ERR and RETURN, of which busybox has ERR, last. They were in
 // the order of their names, ERR before EXIT. Bash mode lists them as bash's trap does, as -p.
-func (r Runtime) listTraps() int { return r.writeTraps(r.BashMode()) }
+func (r *Runtime) listTraps() int { return r.writeTraps(r.BashMode()) }
 
-func (r Runtime) writeTraps(bash bool) int {
+func (r *Runtime) writeTraps(bash bool) int {
 	shown := r.shownTraps()
 	names := slices.SortedFunc(maps.Keys(shown), func(a, b trapName) int { return trapRank(a) - trapRank(b) })
 	for _, name := range names {
@@ -121,7 +121,7 @@ func (r Runtime) writeTraps(bash bool) int {
 // writeTrap writes one handler as busybox's `trap` lists it, or with bash set as bash's `trap
 // -p` does: a signal with SIG in front, `trap -- 'echo INT' SIGINT`, and the action quoted as
 // `${x@Q}` quotes it. -p wrote busybox's bare names, which neither reference does for it.
-func (r Runtime) writeTrap(name trapName, command string, bash bool) {
+func (r *Runtime) writeTrap(name trapName, command string, bash bool) {
 	action, label := shellquote.Ash(command), string(name)
 	if bash {
 		action = shellquote.SingleQuoted(command)

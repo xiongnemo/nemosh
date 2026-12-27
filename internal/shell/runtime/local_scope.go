@@ -49,7 +49,7 @@ type callRecord struct {
 // them too, so nothing the subshell does reaches the caller's; the options target is dropped,
 // a subshell's `local -` having no call of the caller's to give options back to. nil outside a
 // function, and outside bash mode, where busybox's subshell is in no function.
-func (r Runtime) copyLocals() *localScope {
+func (r *Runtime) copyLocals() *localScope {
 	if !r.BashMode() || r.locals == nil {
 		return nil
 	}
@@ -89,7 +89,7 @@ func (s *localScope) save(name string, saved savedVariable) {
 // then nothing does. A name the call has already made local is left as it is, as both
 // references leave it: `local x=1; local x` keeps 1. The call's own scope is the one, under any
 // layer of prefix assignments, and in bash mode such a binding counts; see bashLocal.
-func (r Runtime) makeLocal(name string) {
+func (r *Runtime) makeLocal(name string) {
 	call := r.callScope()
 	if r.BashMode() && r.bashLocal(call, name) {
 		return
@@ -101,7 +101,7 @@ func (r Runtime) makeLocal(name string) {
 }
 
 // newLocal saves what name is in the call's scope and clears it.
-func (r Runtime) newLocal(call *localScope, name string) {
+func (r *Runtime) newLocal(call *localScope, name string) {
 	saved := r.variableAsItIs(name)
 	call.save(name, saved)
 	exported := r.isExported(name)
@@ -119,7 +119,7 @@ func (r Runtime) newLocal(call *localScope, name string) {
 }
 
 // variableAsItIs is all of a name as it stands, for a scope to put back.
-func (r Runtime) variableAsItIs(name string) savedVariable {
+func (r *Runtime) variableAsItIs(name string) savedVariable {
 	saved := savedVariable{attributes: r.attributes[name]}
 	saved.value, saved.set = r.vars[name]
 	saved.env, saved.inEnv = r.env.LookupEnv(name)
@@ -141,7 +141,7 @@ func (s *localScope) restore(r Runtime) {
 	}
 }
 
-func (r Runtime) restoreVariable(name string, saved savedVariable) {
+func (r *Runtime) restoreVariable(name string, saved savedVariable) {
 	delete(r.vars, name)
 	if saved.set {
 		r.vars[name] = saved.value

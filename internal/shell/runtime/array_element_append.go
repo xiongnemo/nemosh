@@ -10,7 +10,7 @@ import (
 // `((b[i++]++))` -- so that what the subscript does happens once, as in bash. It happened for
 // the read and again for the write, which stepped i twice and wrote the next element. An
 // associative key, `@` and `*` are left as written. The error is an arithmetic one, and said.
-func (r Runtime) subscriptOnce(ctx context.Context, reference arrayReference) (arrayReference, error) {
+func (r *Runtime) subscriptOnce(ctx context.Context, reference arrayReference) (arrayReference, error) {
 	base, err := r.namerefBase(reference.name)
 	if err != nil || r.arrays.isAssociative(base) || reference.subscript == "@" || reference.subscript == "*" {
 		return reference, nil
@@ -25,7 +25,7 @@ func (r Runtime) subscriptOnce(ctx context.Context, reference arrayReference) (a
 
 // appendedElement is what `name[subscript]+=value` writes, and the element to write it to; see
 // subscriptOnce. false is a subscript that was an arithmetic error.
-func (r Runtime) appendedElement(ctx context.Context, reference arrayReference, value string) (arrayReference, string, bool) {
+func (r *Runtime) appendedElement(ctx context.Context, reference arrayReference, value string) (arrayReference, string, bool) {
 	reference, err := r.subscriptOnce(ctx, reference)
 	if err != nil {
 		return reference, "", false

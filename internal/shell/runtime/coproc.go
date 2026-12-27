@@ -116,7 +116,7 @@ func coprocName(rest string) (string, string) {
 	return "COPROC", rest
 }
 
-func (r Runtime) executeCoproc(ctx context.Context, node coprocNode, savedStatus int) lineResult {
+func (r *Runtime) executeCoproc(ctx context.Context, node coprocNode, savedStatus int) lineResult {
 	fromJob, toShell, err := os.Pipe()
 	if err != nil {
 		return r.coprocFailure(err)
@@ -182,13 +182,13 @@ func (s *jobScope) newest() (*jobRecord, bool) {
 	return nil, false
 }
 
-func (r Runtime) coprocFailure(err error) lineResult {
+func (r *Runtime) coprocFailure(err error) lineResult {
 	fmt.Fprintf(r.streams.Stderr, "%scoproc: %v\n", r.diagnosticPrefix(), err)
 	return lineResult{status: 1}
 }
 
 // disposeCoprocs is a reaped coprocess's end: its descriptors closed and its names unset.
-func (r Runtime) disposeCoprocs(records []*jobRecord) {
+func (r *Runtime) disposeCoprocs(records []*jobRecord) {
 	for _, record := range records {
 		if state := record.coproc; state != nil {
 			_ = state.table.close(state.read)

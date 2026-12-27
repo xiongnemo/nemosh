@@ -91,7 +91,7 @@ func timedCompound(node programNode, form string) programNode {
 }
 
 // runTimed runs a timed pipeline and reports what it used on stderr, as time does.
-func (r Runtime) runTimed(form string, run func() lineResult) lineResult {
+func (r *Runtime) runTimed(form string, run func() lineResult) lineResult {
 	var result lineResult
 	usage := r.measure(func() int {
 		result = run()

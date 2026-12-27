@@ -34,7 +34,7 @@ type callFrame struct {
 func (r *Runtime) SetScriptFile(path string) { r.scriptFile = path }
 
 // currentFile is the file the running code is in.
-func (r Runtime) currentFile() string {
+func (r *Runtime) currentFile() string {
 	if r.frames != nil {
 		return r.frames.file
 	}
@@ -50,7 +50,7 @@ func (r Runtime) enterFrame(name, file string) Runtime {
 // callStack is the three arrays, innermost first. The script's own level is last, when
 // there is a script, as `main`. FUNCNAME is empty outside a function, as bash has it:
 // a sourced file at the top level is a level of BASH_SOURCE and not of FUNCNAME.
-func (r Runtime) callStack() (names, files, lines []string) {
+func (r *Runtime) callStack() (names, files, lines []string) {
 	inFunction := false
 	for frame := r.frames; frame != nil; frame = frame.outer {
 		names = append(names, frame.name)
@@ -68,7 +68,7 @@ func (r Runtime) callStack() (names, files, lines []string) {
 }
 
 // callStackArray answers FUNCNAME, BASH_SOURCE and BASH_LINENO as arrays.
-func (r Runtime) callStackArray(name string) ([]string, bool) {
+func (r *Runtime) callStackArray(name string) ([]string, bool) {
 	names, files, lines := r.callStack()
 	switch name {
 	case "FUNCNAME":
@@ -84,7 +84,7 @@ func (r Runtime) callStackArray(name string) ([]string, bool) {
 // caller is bash's: `caller` says the line and file a function was called from, and
 // `caller N` the line, function and file N levels out -- what a die() uses to say where it
 // was called. Past the outermost level it says nothing and fails.
-func (r Runtime) caller(args []string) int {
+func (r *Runtime) caller(args []string) int {
 	_, files, lines := r.callStack()
 	names := r.frameNames()
 	if len(args) == 0 {
@@ -109,7 +109,7 @@ func (r Runtime) caller(args []string) int {
 
 // frameNames is FUNCNAME whether or not a function is running, which caller needs for a
 // sourced file's levels.
-func (r Runtime) frameNames() []string {
+func (r *Runtime) frameNames() []string {
 	var names []string
 	for frame := r.frames; frame != nil; frame = frame.outer {
 		names = append(names, frame.name)

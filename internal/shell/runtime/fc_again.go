@@ -11,7 +11,7 @@ import (
 // that COMMAND names, with each pat replaced by its rep wherever it stands, said on standard
 // error and run. It takes the newest entry's place in the list, as bash's fc_replhist has it
 // do, which at a prompt is the `fc -s` itself.
-func (r Runtime) fcAgain(ctx context.Context, operands []string, savedStatus int) lineResult {
+func (r *Runtime) fcAgain(ctx context.Context, operands []string, savedStatus int) lineResult {
 	var replacements [][2]string
 	for len(operands) > 0 && strings.Contains(operands[0], "=") {
 		pattern, replacement, _ := strings.Cut(operands[0], "=")
@@ -39,14 +39,14 @@ func (r Runtime) fcAgain(ctx context.Context, operands []string, savedStatus int
 		}
 	}
 	fmt.Fprintln(r.streams.Stderr, command)
-	r.history.replaceNewest(r, command)
+	r.history.replaceNewest(*r, command)
 	return r.fcRun(ctx, command, savedStatus)
 }
 
 // fcEdit writes lines to a file, runs the editor on it -- -e's, or FCEDIT's, or EDITOR's,
 // or vi -- and when the editor succeeds says what the file holds then and runs it, kept in
 // the list as one entry. The file is removed either way.
-func (r Runtime) fcEdit(ctx context.Context, lines []string, editor string, savedStatus int) lineResult {
+func (r *Runtime) fcEdit(ctx context.Context, lines []string, editor string, savedStatus int) lineResult {
 	file, err := os.CreateTemp("", "nemosh-fc-*.sh")
 	if err != nil {
 		fmt.Fprintf(r.streams.Stderr, "%sfc: cannot open temp file: %v\n", r.diagnosticPrefix(), err)
@@ -83,7 +83,7 @@ func (r Runtime) fcEdit(ctx context.Context, lines []string, editor string, save
 
 // fcRun runs what fc took from history, as eval runs its words: a `return` or an `exit` in
 // it leaves what ran fc.
-func (r Runtime) fcRun(ctx context.Context, command string, savedStatus int) lineResult {
+func (r *Runtime) fcRun(ctx context.Context, command string, savedStatus int) lineResult {
 	status, control := r.runScriptResult(ctx, command, r.currentLine(), false, savedStatus)
 	return lineResult{status: status, control: control}
 }

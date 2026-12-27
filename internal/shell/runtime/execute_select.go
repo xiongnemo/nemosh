@@ -32,7 +32,7 @@ import (
 // selectPrompt is PS3, whose default bash prints when nothing has set it.
 const selectPrompt = "#? "
 
-func (r Runtime) executeSelect(ctx context.Context, node loopNode, savedStatus int) lineResult {
+func (r *Runtime) executeSelect(ctx context.Context, node loopNode, savedStatus int) lineResult {
 	r.loops.enter()
 	defer r.loops.leave()
 	// A `<(command)` in the list lasts the whole loop; see heldSubstitutions.
@@ -131,7 +131,7 @@ func (r Runtime) executeSelect(ctx context.Context, node loopNode, savedStatus i
 }
 
 // selectItems expands the word list, or the positional parameters when there is none.
-func (r Runtime) selectItems(ctx context.Context, node loopNode, savedStatus int) ([]string, bool) {
+func (r *Runtime) selectItems(ctx context.Context, node loopNode, savedStatus int) ([]string, bool) {
 	if node.overArguments {
 		// `select name` with no list is `select name in "$@"`, the same default `for`
 		// has and for the same reason.
@@ -154,7 +154,7 @@ func (r Runtime) selectItems(ctx context.Context, node loopNode, savedStatus int
 // more than nine items still lines up. One column here rather than bash's terminal-width
 // packing: the width is not known for a non-terminal stream, and a menu that reflows
 // depending on where it is piped is worse than one that is always a list.
-func (r Runtime) writeSelectMenu(items []string) {
+func (r *Runtime) writeSelectMenu(items []string) {
 	width := len(strconv.Itoa(len(items)))
 	for index, item := range items {
 		fmt.Fprintf(r.streams.Stderr, "%*d) %s\n", width, index+1, item)
@@ -162,7 +162,7 @@ func (r Runtime) writeSelectMenu(items []string) {
 }
 
 // selectPromptText is PS3, or bash's default when it is unset.
-func (r Runtime) selectPromptText() string {
+func (r *Runtime) selectPromptText() string {
 	if prompt, ok := r.vars["PS3"]; ok {
 		return prompt
 	}
