@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 151  |
+| works   | 152  |
 | partial | 11   |
 | refused | 8    |
 | missing | 10   |
@@ -85,7 +85,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `tar xpzf`, `tar rf a.tar f`, `tar uf a.tar .`, `--strip=1`, `--wildcards '*.txt'`, `--exclude-vcs`, `--transform 's,^,rel/,'`, `--sort=name --owner=0 --group=0 --mtime=@0`, `git ls-files -z \| tar cf a.tar --null -T -` | works | unknown options until 2026-12-27, `-p` with them |
 | `tar -I zstd` | refused | no zstd |
 | `ar rcs libx.a x.o y.o`, `ar r x.a new.o`, `ar d x.a old.o`, `ar t x.a` | works | the first by the compiler's ar on PATH; until 2026-12-27 refused, as was an archive that was there |
-| `find . \| cpio -pdm ../copy`, `find . \| cpio -o -H newc -R root:root > initrd`, `cpio -idmv < a.cpio` | works | GNU's -p, which busybox-w32's lacks |
+| `find . \| cpio -pdm ../copy`, `find . \| cpio -o -H newc -R root:root > initrd`, `cpio -idmv < a.cpio`, `ls \| cpio -o > a.cpio`'s from Debian | works | GNU's -p, and its binary format, which busybox-w32's lacks; `-o` here needs `-H` |
 | `sed -i`, `-i.bak`, `-n '10,20p'`, `-E`, `'/^#/d'` | works | |
 | `sed -z` | works | GNU's --null-data |
 | `sed 's/\b./\u&/g'`, `sed 's/.*/\U&/'`, `sed -n '1~2p'`, `sed '/x/I d'`, `sed 's/\x1b\[[0-9;]*m//g'`, `sed -s -n '$p' *.txt`, `sed 5q3`, `(sed -u 1q; sort)` | works | GNU's, which busybox's lacks; until 2026-12-27 the letters themselves, or an error |
@@ -132,6 +132,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 | `sha256sum -c --quiet`, `--status`, `--ignore-missing`, `sha256sum --check` | works | GNU's, which busybox's lacks; until 2026-12-27 unknown options |
 | `wget -qO- URL` | works | |
 | `wget --post-data=a=1 URL`, `--post-file`, `-t 3`, `-nc`, `--output-document=f`, `wget URL -O f` | works | busybox's; until 2026-12-27 unknown options |
+| `https_proxy=socks5://127.0.0.1:1080 wget URL`, `http_proxy=...`, `no_proxy=...` | works | SOCKS and https proxies refused until 2026-12-27 |
 | `wget --no-check-certificate` | refused | with the reason, and how to trust the server's CA |
 | `wget -c`, `wget -o log` | works | the rest asked for with a `Range`, as busybox's; until 2026-12-27 accepted and ignored |
 | `nc -zv HOST PORT` | works | netcat-openbsd's |
@@ -172,7 +173,7 @@ A name in this table that Windows has runs Windows' program today, with Windows'
 | `crontab -e`, `crontab -l`, `(crontab -l; echo '@daily cmd') \| crontab -`, `nohup crond &` | works | missing until 2026-12-27; Windows starts no crond, and crontab says when none is running |
 | `lsof -i :80`, `kill $(lsof -t -i:3000)`, `lsof -nP -iTCP -sTCP:LISTEN`, `lsof FILE` | works | who has a FILE by the Restart Manager, no administrator needed; until 2026-12-27 missing. `lsof -p PID` and `lsof` alone refused: every file of a process is told to an administrator only |
 | `column -t`, `-s,`, `-x`, `-N` | works | util-linux's |
-| `pstree`, `pstree -p`, `pstree PID` | works | psmisc's; threads folded |
+| `pstree`, `pstree -p`, `pstree PID`, `pstree USER` | works | psmisc's; threads folded |
 | `file NAME`, `file -i`, `file -b` | works | libmagic's words; past the first header fields left out |
 | `tput cols`, `tput setaf 1`, `tput sgr0` | works | xterm-256color's |
 | `tty`, `tty -s` | works | a terminal's name is `/dev/tty`, which opens it |

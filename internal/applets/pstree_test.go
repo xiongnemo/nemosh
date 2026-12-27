@@ -30,6 +30,10 @@ func TestPstree_drawsAsPsmiscDoes(t *testing.T) {
 		arguments: func(process proc.Process) string {
 			return map[int]string{10: "-D", 11: "-D", 14: "100"}[process.PID]
 		},
+		// Windows shows nobody the owner of another's process.
+		user: func(process proc.Process) string {
+			return map[int]string{11: "me", 12: "me", 13: "me", 14: "me", 21: "me"}[process.PID]
+		},
 	}
 	for _, test := range []struct {
 		args []string
@@ -58,6 +62,8 @@ func TestPstree_drawsAsPsmiscDoes(t *testing.T) {
 			"        `-sshd---sshd---bash-+-pstree\n" +
 			"                             `-sleep\n"},
 		{[]string{"12"}, "bash-+-pstree\n     `-sleep\n"},
+		// Each tree whose topmost process is the user's, apart, in the order of the whole.
+		{[]string{"ME"}, "agetty\n\nsshd---bash-+-pstree\n            `-sleep\n"},
 		{[]string{"-a"}, "systemd\n" +
 			"  |-ModemManager\n" +
 			"  |   `-2*[{ModemManager}]\n" +
@@ -84,8 +90,8 @@ func TestPstree_drawsAsPsmiscDoes(t *testing.T) {
 	if err := runPstree(context.Background(), []string{"99999"}, source, &stdout); err == nil || stdout.Len() != 0 {
 		t.Errorf("pstree of no such process = %q, %v", stdout.String(), err)
 	}
-	if err := runPstree(context.Background(), []string{"root"}, source, &stdout); err == nil || !strings.Contains(err.Error(), "ps -u") {
-		t.Errorf("pstree USER = %v; want it refused with a pointer to ps -u", err)
+	if err := runPstree(context.Background(), []string{"nobody"}, source, &stdout); err == nil || stdout.Len() != 0 {
+		t.Errorf("pstree of a user with nothing running = %q, %v", stdout.String(), err)
 	}
 }
 

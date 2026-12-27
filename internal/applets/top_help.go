@@ -82,7 +82,7 @@ func topHelpPanel(model topModel) string {
 	out.WriteString("  [red]red[white]     more than a third of the whole machine\n")
 	out.WriteString("  [teal]cyan[white]    a memory figure\n")
 	out.WriteString("  [black:aqua]header[white]  the columns; the one being sorted on is [black:green]green[white]\n")
-	out.WriteString("  [black:yellow]yellow row[white]  tagged with space, which is what a multiple action would act on\n")
+	out.WriteString("  [black:yellow]yellow row[white]  tagged with space, which F7, F8 and F9 act on together\n")
 
 	out.WriteString("\n[aqua]WHAT IS NOT HERE, AND WHY[white]\n")
 	for _, absent := range topAbsent {
@@ -134,7 +134,7 @@ var topKeyGroups = []struct{ keys, what string }{
 	{"Z", "pause: stop the list moving while you read it"},
 	{"r", "sample now rather than waiting for the tick"},
 	{"F7  F8", "step the priority down or up, on a process you own"},
-	{"F9  k", "terminate, after a confirmation"},
+	{"F9  k", "terminate it, or every tagged one, after a confirmation"},
 	{"F1  h  ?", "this panel"},
 	{"q  Esc", "quit"},
 }

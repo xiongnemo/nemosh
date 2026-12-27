@@ -131,16 +131,27 @@ func (r wgetRequest) exchange(ctx context.Context, method string, location *url.
 		// The handshake and the CONNECT are reads too, which -T bounds as it bounds the rest.
 		_ = plain.SetReadDeadline(time.Now().Add(r.timeout))
 	}
-	conn, target, fields := plain, location.RequestURI(), []string(nil)
+	line := plain
+	if proxy != nil {
+		opened, direct, err := r.openProxy(plain, proxy, host, port)
+		if err != nil {
+			return fail(err)
+		}
+		line = opened
+		if direct {
+			proxy = nil
+		}
+	}
+	conn, target, fields := line, location.RequestURI(), []string(nil)
 	if proxy != nil && location.Scheme == "https" {
-		if err := r.tunnel(plain, netio.JoinHostPort(host, port), proxyAuthorization(proxy)); err != nil {
+		if err := r.tunnel(line, netio.JoinHostPort(host, port), proxyAuthorization(proxy)); err != nil {
 			return fail(err)
 		}
 	} else if proxy != nil {
 		target, fields = absoluteForm(location), proxyAuthorization(proxy)
 	}
 	if location.Scheme == "https" {
-		secured, err := netio.Client(plain, host)
+		secured, err := netio.Client(line, host)
 		if err != nil {
 			return fail(err)
 		}

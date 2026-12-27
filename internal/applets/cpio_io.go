@@ -98,7 +98,7 @@ func (r cpioRequest) extract(reader io.Reader, entry cpioEntry, collisions *arch
 // finish is the tail every kind of entry shares: the data padding, the mtime and
 // the -v line.
 func (r cpioRequest) finish(reader io.Reader, entry cpioEntry, native, safe string, stderr io.Writer) error {
-	if err := skipCpioPadding(reader, entry.size); err != nil {
+	if err := entry.skipPadding(reader, entry.size); err != nil {
 		return err
 	}
 	if err := r.setTime(entry, native); err != nil {
@@ -124,7 +124,7 @@ func (r cpioRequest) readSymlinkTarget(reader io.Reader, entry cpioEntry) (strin
 	if _, err := io.ReadFull(reader, target); err != nil {
 		return "", fmt.Errorf("cannot read the link target of %s: %v", entry.name, err)
 	}
-	if err := skipCpioPadding(reader, entry.size); err != nil {
+	if err := entry.skipPadding(reader, entry.size); err != nil {
 		return "", err
 	}
 	return string(target), nil
@@ -211,7 +211,7 @@ func (r cpioRequest) createArchive(stdin io.Reader, stdout, stderr io.Writer) er
 			return err
 		}
 	}
-	if err := writeCpioTrailer(writer); err != nil {
+	if err := writeCpioTrailer(writer, r.odc); err != nil {
 		return err
 	}
 	return writer.Flush()
@@ -246,7 +246,7 @@ func (r cpioRequest) addOne(writer io.Writer, name string, serial int64, stderr 
 		if r.verbose {
 			fmt.Fprintln(stderr, entry.name)
 		}
-		return writeCpioEntry(writer, entry, nil)
+		return writeCpioEntry(writer, entry, nil, r.odc)
 	}
 	if info.Mode()&os.ModeSymlink != 0 {
 		target, err := readLinkTarget(native)
@@ -257,7 +257,7 @@ func (r cpioRequest) addOne(writer io.Writer, name string, serial int64, stderr 
 		if r.verbose {
 			fmt.Fprintln(stderr, entry.name)
 		}
-		return writeCpioEntry(writer, entry, strings.NewReader(target))
+		return writeCpioEntry(writer, entry, strings.NewReader(target), r.odc)
 	}
 	source, err := os.Open(native)
 	if err != nil {
@@ -268,7 +268,7 @@ func (r cpioRequest) addOne(writer io.Writer, name string, serial int64, stderr 
 	if r.verbose {
 		fmt.Fprintln(stderr, entry.name)
 	}
-	return writeCpioEntry(writer, entry, source)
+	return writeCpioEntry(writer, entry, source, r.odc)
 }
 
 // splitArchiveNames reads the name list. Blank lines are dropped, and a trailing

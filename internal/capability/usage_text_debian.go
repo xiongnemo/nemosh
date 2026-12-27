@@ -148,13 +148,13 @@ func appletUsageTextDebian() map[string]Usage {
 				"Debian's hostname, which takes the place of Windows' hostname.exe; that one prints the name alone, and runs as hostname.exe.",
 				"-i, -I and -A end each address with a space, as Debian's do.",
 			}},
-		"pstree": {Summary: "Draw the processes as a tree of who started whom.", Operands: "[PID]",
+		"pstree": {Summary: "Draw the processes as a tree of who started whom.", Operands: "[PID|USER]",
 			Options: map[string]string{"p": "show each pid, which stops identical branches being folded", "a": "show each command's arguments, a process a line",
 				"c": "fold no identical branches", "A": "draw with ASCII", "U": "draw with UTF-8", "l": "cut no line at the width",
 				"n": "order by pid rather than name", "T": "leave out the threads"},
 			Notes: []string{
 				"psmisc's pstree, parentage as Windows keeps it: a parent must be older than its child, for a pid is reused.",
-				"Threads are {name}, folded even under -p, Windows' having no tid to show here; a USER is refused, ps -u lists what a user runs.",
+				"Threads are {name}, folded even under -p, Windows' having no tid to show here. For a USER, each tree whose topmost process is that user's.",
 			}}}
 }
 

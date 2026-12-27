@@ -96,20 +96,14 @@ func TestCpio_requiresExactlyOneMode(t *testing.T) {
 	}
 }
 
-// Only newc is read. An older header is refused by its magic rather than misread,
-// because the octal and raw-binary layouts put different things in the same bytes.
+// A format nobody writes is refused by its magic rather than misread.
 func TestCpio_refusesAFormatItCannotRead(t *testing.T) {
 	root := t.TempDir()
-	// The POSIX portable format: a 76-byte octal ASCII header beginning 070707.
-	octal := "070707" + strings.Repeat("0", 70) + "a.txt\x00"
-	if err := os.WriteFile(filepath.Join(root, "old.cpio"), []byte(octal), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "old.cpio"), []byte("070703"+strings.Repeat("0", 120)), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	_, _, err := runSmall(t, root, "", "cpio", "-t", "-F", "old.cpio")
-	if err == nil {
-		t.Fatal("an odc archive was accepted")
-	}
-	if !strings.Contains(err.Error(), "070707") {
+	if err == nil || !strings.Contains(err.Error(), "070703") {
 		t.Fatalf("the refusal does not quote the magic it found: %v", err)
 	}
 }

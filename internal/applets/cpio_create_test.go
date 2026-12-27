@@ -360,14 +360,14 @@ func TestCpio_verboseWritesToStderrNotTheArchive(t *testing.T) {
 	}
 }
 
-// -H names the format, and anything but newc is refused rather than being written
+// -H names the format, and anything but newc and odc is refused rather than being written
 // as newc under another name.
 func TestCpio_refusesAFormatItCannotWrite(t *testing.T) {
 	root := t.TempDir()
 	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, format := range []string{"odc", "crc", "ustar", "bin", ""} {
+	for _, format := range []string{"crc", "ustar", "bin", "hpodc", ""} {
 		_, _, err := runSmall(t, root, "a.txt\n", "cpio", "-o", "-H", format, "-F", "out.cpio")
 		if err == nil {
 			t.Errorf("cpio -o -H %q was accepted", format)

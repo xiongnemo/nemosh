@@ -5,8 +5,6 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
-
-	"github.com/xiongnemo/nemosh/internal/proc"
 )
 
 // What a key press does, and the two things it can put on the screen instead of the table.
@@ -97,61 +95,6 @@ func (v *topView) rememberSelection() {
 	}
 }
 
-// confirmKill asks before terminating, because on Windows there is no gentler option.
-//
-// TerminateProcess gives the target no chance to close a handle or remove a lock file -- the same
-// thing `kill` in this shell already documents. A monitor that did that on one keypress would be
-// a trap, so the modal names the process.
-func (v *topView) confirmKill() {
-	v.rememberSelection()
-	row, found := v.selectedRow()
-	if !found {
-		return
-	}
-	message := fmt.Sprintf("Terminate %s (pid %d)?\n\nWindows has no gentle signal: the process gets\nno chance to close handles or remove lock files.",
-		row.Process.Name, row.Process.PID)
-	modal := tview.NewModal().SetText(message).AddButtons([]string{"Cancel", "Terminate"})
-	modal.SetDoneFunc(func(index int, label string) {
-		v.prompting = false
-		if label == "Terminate" {
-			if err := proc.Terminate(row.Process.PID, 15); err != nil {
-				// `cannot signal pid N: why`, which names the pid itself.
-				v.status.SetText(fmt.Sprintf("[red]%v", err))
-			} else {
-				v.status.SetText(fmt.Sprintf("[green]terminated %d", row.Process.PID))
-			}
-		}
-		v.application.SetRoot(v.root, true)
-		v.refresh()
-	})
-	// The modal owns the keyboard too, and for the sharper version of the same reason: without
-	// this, the `k` that opened it would be read again as another kill.
-	v.prompting = true
-	v.application.SetRoot(modal, true)
-}
-
-// adjustPriority moves the selected process one step along the priority ladder.
-//
-// One step, because that is what F7 and F8 mean in htop. The result goes to the status line either
-// way: most processes on a Windows machine cannot be opened for this at all -- they belong to
-// SYSTEM or to another user -- and a keypress that silently does nothing is the failure this whole
-// applet is written against.
-func (v *topView) adjustPriority(step int) {
-	v.rememberSelection()
-	row, found := v.selectedRow()
-	if !found {
-		return
-	}
-	name, err := proc.AdjustPriority(row.Process.PID, step)
-	if err != nil {
-		v.status.SetText(fmt.Sprintf("[red]%v", err))
-		return
-	}
-	v.status.SetText(fmt.Sprintf("[green]%s (pid %d) is now %s",
-		row.Process.Name, row.Process.PID, name))
-	v.refresh()
-}
-
 // promptFilter takes a filter interactively.
 func (v *topView) promptFilter() {
 	before := v.session.model.Filter
@@ -236,13 +179,4 @@ func (v *topView) hidePrompt(field *tview.InputField) {
 	v.root.RemoveItem(field)
 	v.root.AddItem(v.status, 1, 0, false)
 	v.application.SetFocus(v.table)
-}
-
-// selectedRow is the row under the cursor.
-func (v *topView) selectedRow() (topRow, bool) {
-	row, _ := v.table.GetSelection()
-	if row < 1 || row-1 >= len(v.rows) {
-		return topRow{}, false
-	}
-	return v.rows[row-1], true
 }

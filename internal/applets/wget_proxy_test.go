@@ -62,12 +62,12 @@ func TestWget_tunnelsHttpsThroughTheProxy(t *testing.T) {
 	}
 }
 
-// -Y off goes direct whatever the environment says, and a proxy that is not http:// is refused.
+// -Y off goes direct whatever the environment says, and a proxy of a kind not spoken to is refused.
 func TestWget_proxyOffAndAProxyNotSpoken(t *testing.T) {
-	environ := []string{"http_proxy=socks5://127.0.0.1:1"}
+	environ := []string{"http_proxy=socks4://127.0.0.1:1"}
 	if _, err := runWgetWith(t, environ, "-q", "-O", "-", "http://example.invalid/"); err == nil ||
-		!strings.Contains(err.Error(), "only an http:// proxy is supported") {
-		t.Errorf("a socks5 proxy: %v", err)
+		!strings.Contains(err.Error(), "an http://, https:// or socks5:// proxy is supported") {
+		t.Errorf("a socks4 proxy: %v", err)
 	}
 	for _, off := range [][]string{{"-Y", "off"}, {"--proxy=off"}, {"--proxy", "off"}} {
 		args := append(append([]string{"-q"}, off...), "-O", "-", "http://example.invalid/")

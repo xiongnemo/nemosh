@@ -12,6 +12,9 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`wget` goes through SOCKS 5 and https proxies**, `https_proxy=socks5://127.0.0.1:1080`; both were refused.
+- **`cpio` reads what Debian's `cpio -o` writes**, the old binary format, and `odc`, which `-H odc` writes too.
+- `top`'s F7, F8 and F9 act on every tagged process, and `pstree USER` draws that user's.
 - **`set -o vi` has counts, `u`, `.`, `f`, `t`, `y`, `~`, `/` and the rest of readline's keys**, as bash's prompt.
 - **`hash -t`, `-d`, `-l` and `-p`**, `help -s`, `-d`, `help if` and `help 'ha*'`, and `declare +a` are bash's.
 - **`while read l; do ...; done < <(cmd)` reads cmd while it runs**, as bash does. The loop waited for cmd to

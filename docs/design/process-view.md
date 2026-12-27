@@ -319,8 +319,7 @@ allowed to say there isn't one.
 
 ## What Is Not Done
 
-- `F7`/`F8`/`[`/`]` priority change is recognised and reports that it is not wired.
-- `/` search is recognised and says that it is not wired; F4 filtering works.
-- Tagging with `space` marks rows, and a multiple kill does not act on them yet.
-- No configuration file yet, so the column layout is the default one.
-- Per-thread rows are sampled under `-H` but not yet rendered as rows.
+- No configuration file, so a layout other than the default is `-o`'s, each time it is started.
+
+Done since this list was written: priority changes on `F7`, `F8`, `[` and `]`, search on `/`, a row a
+thread under `-H`, and `F7`, `F8` and `F9` over every tagged row.

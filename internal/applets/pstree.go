@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"slices"
 	"strconv"
@@ -25,11 +24,13 @@ import (
 // terminal and ASCII into a pipe as psmisc chooses; -n by pid rather than name; -T no threads; -c
 // no folding; a line cut at COLUMNS, the terminal's width or 132 with a + but with -l; and a PID
 // for that process's tree alone. Threads stay folded under -p: Windows' have no tid to show here,
-// and a process runs dozens. A USER is refused with a pointer to ps -u.
+// and a process runs dozens. A USER is each tree whose topmost process is that user's, a blank line
+// between them; one whose owner Windows will not show is nobody's.
 
 type pstreeSource struct {
 	processes func() ([]proc.Process, error)
 	arguments func(proc.Process) string
+	user      func(proc.Process) string
 }
 
 type pstreeNode struct {
@@ -55,6 +56,7 @@ func newPstreeApplet() Applet {
 				return snapshot.Processes, err
 			},
 			arguments: func(process proc.Process) string { return pstreeArguments(cache.Lookup(process).CommandLine) },
+			user:      func(process proc.Process) string { return cache.Lookup(process).User },
 		}
 		return runPstree(ctx, args, source, stdout)
 	}}
@@ -91,18 +93,25 @@ func runPstree(ctx context.Context, args []string, source pstreeSource, stdout i
 	if options.has('n') {
 		byName = func(a, b proc.Process) bool { return a.PID < b.PID }
 	}
-	roots := pstreeNodes(proc.Tree(processes, byName), !options.has('T'), options.has('a'), source.arguments)
+	tree, separator := proc.Tree(processes, byName), ""
+	pid, notPID := 0, error(nil)
 	if len(operands) > 0 {
-		pid, err := strconv.Atoi(operands[0])
-		if err != nil {
-			return fmt.Errorf("%s: pstree of a USER is not here; ps -u USER lists what a user runs", operands[0])
-		}
-		if roots = pstreeFind(roots, pid); roots == nil {
-			return ExitStatusMessage(1, errors.New("No processes found."))
+		if pid, notPID = strconv.Atoi(operands[0]); notPID != nil {
+			tree, separator = pstreeOf(tree, operands[0], source.user), "\n"
 		}
 	}
+	roots := pstreeNodes(tree, !options.has('T'), options.has('a'), source.arguments)
+	if len(operands) > 0 && notPID == nil {
+		roots = pstreeFind(roots, pid)
+	}
+	if len(roots) == 0 {
+		return ExitStatusMessage(1, errors.New("No processes found."))
+	}
 	run.out = bufio.NewWriter(stdout)
-	for _, root := range roots {
+	for index, root := range roots {
+		if index > 0 {
+			run.out.WriteString(separator)
+		}
 		run.dump(root, 0, 1, false, true, 0)
 	}
 	return run.out.Flush()
@@ -126,6 +135,19 @@ func pstreeNodes(nodes []*proc.Node, threads, arguments bool, argumentsOf func(p
 		out = append(out, found)
 	}
 	return out
+}
+
+// pstreeOf is the topmost of the nodes that are user's, psmisc's dump_by_user.
+func pstreeOf(nodes []*proc.Node, user string, userOf func(proc.Process) string) []*proc.Node {
+	var found []*proc.Node
+	for _, node := range nodes {
+		if strings.EqualFold(userOf(node.Process), user) {
+			found = append(found, node)
+			continue
+		}
+		found = append(found, pstreeOf(node.Children, user, userOf)...)
+	}
+	return found
 }
 
 func pstreeFind(nodes []*pstreeNode, pid int) []*pstreeNode {

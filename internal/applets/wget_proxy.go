@@ -17,8 +17,9 @@ import (
 // case, lower first, busybox's spelling, and no_proxy names hosts that go direct -- which
 // busybox does not read, and net/http, which fetched for wget until it had a client of its own,
 // did; so do loopback addresses, always. An https URL goes through a CONNECT tunnel, as
-// net/http sent it, where busybox would send the request in the clear to the proxy. Only an
-// http:// proxy is spoken to: an https:// or socks5:// one is refused by name.
+// net/http sent it, where busybox would send the request in the clear to the proxy. An https://
+// proxy is spoken to over TLS and a socks5:// one in SOCKS, which busybox knows neither of; see
+// wget_proxy_socks.go.
 
 // proxyFor answers the proxy a request for location goes through, or nil to go direct.
 func (r wgetRequest) proxyFor(ctx context.Context, location *url.URL) (*url.URL, error) {
@@ -37,10 +38,11 @@ func (r wgetRequest) proxyFor(ctx context.Context, location *url.URL) (*url.URL,
 	if err != nil || proxy.Hostname() == "" {
 		return nil, fmt.Errorf("bad proxy %q in %s_proxy", value, location.Scheme)
 	}
-	if proxy.Scheme != "http" {
-		return nil, fmt.Errorf("proxy %s: only an http:// proxy is supported", proxy.Redacted())
+	switch proxy.Scheme {
+	case "http", "https", "socks5", "socks5h":
+		return proxy, nil
 	}
-	return proxy, nil
+	return nil, fmt.Errorf("proxy %s: an http://, https:// or socks5:// proxy is supported", proxy.Redacted())
 }
 
 func lookupEitherCase(view ProcessView, name string) string {
@@ -102,8 +104,11 @@ func portOf(location *url.URL) string {
 	if port := location.Port(); port != "" {
 		return port
 	}
-	if location.Scheme == "https" {
+	switch location.Scheme {
+	case "https":
 		return "443"
+	case "socks5", "socks5h":
+		return "1080"
 	}
 	return "80"
 }

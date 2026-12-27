@@ -49,6 +49,7 @@ func newCpioApplet() Applet {
 			overwrite:   options.has('u'),
 			nulSplit:    options.has('0'),
 			quiet:       options.has('\x01'),
+			odc:         options.value('H') == "odc",
 			toStdout:    options.has('\x02'),
 			dereference: options.has('L'),
 			file:        options.value('F'),
@@ -86,8 +87,8 @@ func cpioMode(options appletOptions) error {
 		}
 	case options.has('o') && !options.has('H'):
 		return errors.New("-o requires -H newc")
-	case options.has('o') && options.value('H') != "newc":
-		return fmt.Errorf("only -H newc is written; %q is not a format this build produces", options.value('H'))
+	case options.has('o') && options.value('H') != "newc" && options.value('H') != "odc":
+		return fmt.Errorf("-H newc and -H odc are written; %q is not a format this build produces", options.value('H'))
 	case !options.has('o') && !options.has('t') && !options.has('i'):
 		return errors.New("one of -t, -i, -o or -p is required")
 	}
@@ -109,7 +110,9 @@ type cpioRequest struct {
 	// dereference is -L: what a link names is archived in its place.
 	dereference bool
 	// owner is -R's, the owner and group each member is written with, or nil for 0 and 0.
-	owner  *cpioOwner
+	owner *cpioOwner
+	// odc is -H odc: the octal format, and newc otherwise.
+	odc    bool
 	file   string
 	wanted []string
 	view   ProcessView
@@ -207,7 +210,7 @@ func (r cpioRequest) extractToStdout(reader io.Reader, entry cpioEntry, stdout i
 	if _, err := io.CopyN(stdout, reader, entry.size); err != nil {
 		return fmt.Errorf("cannot read %s: %v", entry.name, err)
 	}
-	return skipCpioPadding(reader, entry.size)
+	return entry.skipPadding(reader, entry.size)
 }
 
 // skipBody advances past an entry's data and its padding, which has to happen for
@@ -219,7 +222,7 @@ func (r cpioRequest) skipBody(reader io.Reader, entry cpioEntry) error {
 			return fmt.Errorf("cannot skip %s: %v", entry.name, err)
 		}
 	}
-	return skipCpioPadding(reader, entry.size)
+	return entry.skipPadding(reader, entry.size)
 }
 
 // selects is busybox's filter_accept_list: fnmatch(3) without FNM_PATHNAME, so `cpio -t
