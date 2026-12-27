@@ -99,6 +99,7 @@ func TestCrond_runsEachMinutesJobs(t *testing.T) {
 	clock := time.Date(2026, 12, 27, 12, 0, 30, 0, time.UTC)
 	var mu sync.Mutex
 	var ran []string
+	slowBegan := false
 	var log bytes.Buffer
 	minute, release := 0, make(chan struct{})
 	done := errors.New("the test is over")
@@ -106,6 +107,7 @@ func TestCrond_runsEachMinutesJobs(t *testing.T) {
 	daemon.run = func(_ context.Context, job cronJob) error {
 		mu.Lock()
 		ran = append(ran, clock.Format("15:04 ")+job.command)
+		slowBegan = slowBegan || job.command == "slow"
 		mu.Unlock()
 		if job.command == "slow" {
 			<-release
@@ -115,11 +117,16 @@ func TestCrond_runsEachMinutesJobs(t *testing.T) {
 		}
 		return nil
 	}
+	// The clock is moved once every job of the minute has ended, and slow, which does not, has begun:
+	// it was moved from under slow on a busy machine, which then ran a minute late.
 	settle := func() {
 		for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(time.Millisecond) {
+			mu.Lock()
+			began := slowBegan
+			mu.Unlock()
 			daemon.mu.Lock()
 			left := len(daemon.running)
-			if daemon.running["slow"] {
+			if daemon.running["slow"] && began {
 				left--
 			}
 			daemon.mu.Unlock()
