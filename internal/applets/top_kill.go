@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/rivo/tview"
-
 	"github.com/xiongnemo/nemosh/internal/proc"
 )
 
@@ -61,10 +59,10 @@ func (v *topView) confirmKill() {
 	if len(targets) == 0 {
 		return
 	}
-	modal := tview.NewModal().SetText(topKillQuestion(targets)).AddButtons([]string{"Cancel", "Terminate"})
-	modal.SetDoneFunc(func(index int, label string) {
+	modal := newTopConfirm(topKillQuestion(targets), "Cancel", "Terminate")
+	modal.done = func(yes bool) {
 		v.prompting = false
-		if label == "Terminate" {
+		if yes {
 			v.eachTarget(targets, "terminated", func(row topRow) (string, error) {
 				err := proc.Terminate(row.Process.PID, 15)
 				if err == nil {
@@ -75,7 +73,7 @@ func (v *topView) confirmKill() {
 		}
 		v.application.SetRoot(v.root, true)
 		v.refresh()
-	})
+	}
 	// The modal owns the keyboard too, and for the sharper version of the same reason: without
 	// this, the `k` that opened it would be read again as another kill.
 	v.prompting = true

@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/gdamore/tcell/v2"
-	"github.com/rivo/tview"
 )
 
 // What a key press does, and the two things it can put on the screen instead of the table.
@@ -98,16 +97,16 @@ func (v *topView) rememberSelection() {
 // promptFilter takes a filter interactively.
 func (v *topView) promptFilter() {
 	before := v.session.model.Filter
-	field := tview.NewInputField().SetLabel("filter: ").SetText(before)
-	field.SetDoneFunc(func(key tcell.Key) {
+	field := newTopPrompt("filter: ", before)
+	field.done = func(key tcell.Key) {
 		if key == tcell.KeyEnter {
-			v.session.model.Filter = field.GetText()
+			v.session.model.Filter = string(field.text)
 		} else {
 			v.session.model.Filter = before
 		}
 		v.hidePrompt(field)
 		v.refresh()
-	})
+	}
 	v.showPrompt(field)
 }
 
@@ -118,15 +117,15 @@ func (v *topView) promptFilter() {
 // neighbours, its parent, and its share of the machine still on screen.
 func (v *topView) promptSearch() {
 	before := v.session.model.Selected
-	field := tview.NewInputField().SetLabel("search: ").SetText(v.session.model.Search)
-	field.SetChangedFunc(func(text string) {
+	field := newTopPrompt("search: ", v.session.model.Search)
+	field.changed = func(text string) {
 		v.session.model.Search = text
 		// From the top on every keystroke, so the answer depends on what was typed and
 		// not on how it was typed. Searching onwards from the cursor as the word grew
 		// would walk forward through the table on every letter.
 		v.moveToMatch(findTopMatch(v.rows, text, -1))
-	})
-	field.SetDoneFunc(func(key tcell.Key) {
+	}
+	field.done = func(key tcell.Key) {
 		if key == tcell.KeyEscape {
 			// Escape puts the cursor back, which is what makes trying a search free.
 			v.session.model.Selected = before
@@ -134,7 +133,7 @@ func (v *topView) promptSearch() {
 		}
 		v.hidePrompt(field)
 		v.refresh()
-	})
+	}
 	v.showPrompt(field)
 }
 
@@ -166,7 +165,7 @@ func (v *topView) moveToMatch(index int, found bool) bool {
 // In the footer rather than over the whole screen, which is how this started: SetRoot on the field
 // replaced the table with a single line, so a filter or a search was typed blind. The point of a
 // search is to see where the cursor went.
-func (v *topView) showPrompt(field *tview.InputField) {
+func (v *topView) showPrompt(field *topPrompt) {
 	v.prompting = true
 	v.root.RemoveItem(v.status)
 	v.root.AddItem(field, 1, 0, true)
@@ -174,7 +173,7 @@ func (v *topView) showPrompt(field *tview.InputField) {
 }
 
 // hidePrompt puts the status line back.
-func (v *topView) hidePrompt(field *tview.InputField) {
+func (v *topView) hidePrompt(field *topPrompt) {
 	v.prompting = false
 	v.root.RemoveItem(field)
 	v.root.AddItem(v.status, 1, 0, false)
