@@ -68,8 +68,8 @@ func (r *Runtime) expandOneCommandWord(ctx context.Context, item word, savedStat
 
 // globFields is a word's fields with each that is a pattern replaced by the paths it matches.
 func (r *Runtime) globFields(fields, patterns []string) []string {
-	// One field that is no pattern, as $i is, is the list the builder made.
-	if len(fields) == 1 && (patterns[0] == "" || !isPathnamePattern(patterns[0])) {
+	// Fields none of which is a pattern, as $i is and "${a[@]}", are the list the builder made.
+	if patterns == nil || len(fields) == 1 && !isPathnamePattern(patterns[0]) {
 		return fields
 	}
 	var expanded []string
@@ -100,7 +100,9 @@ func (r *Runtime) globFields(fields, patterns []string) []string {
 }
 
 func (r Runtime) expandWord(ctx context.Context, item word, savedStatus int) []string {
-	fields, _ := r.expandWordFields(ctx, item, savedStatus)
+	build := r.newFieldBuilder()
+	build.textOnly = true
+	fields, _ := r.buildWordFields(ctx, item, savedStatus, &build)
 	return fields
 }
 
@@ -159,7 +161,7 @@ func (r *Runtime) buildWordFields(ctx context.Context, item word, savedStatus in
 		if !item.quotedEmpty {
 			return nil, nil
 		}
-		fields, patterns = []string{""}, []string{""}
+		fields, patterns = []string{""}, nil
 	}
 	return fields, patterns
 }

@@ -1,6 +1,9 @@
 package runtime
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // globEscaped is every character a quoted one is escaped from in a pattern; see escapeGlob.
 const globEscaped = `*?[]\-()|!^`
@@ -30,8 +33,11 @@ type fieldBuilder struct {
 	assignment bool
 	fields     []string
 	// patterns is each field as a pathname pattern, its quoted characters escaped, or the
-	// empty string for a field that is not one. See text.
+	// empty string for a field that is not one, and nil while none is. See text.
 	patterns []string
+	// textOnly is a word whose patterns nobody asks for, an assignment's value say: the value of
+	// `s=$s$i` was put together twice, once as itself and once as a pattern.
+	textOnly bool
 	// first is the field's text while it is one piece, as most fields are -- $i, a literal --
 	// which goes into the field as it is, with nothing copied; firstGlob is whether it went in
 	// unquoted, and pieces how many there are. A second piece starts the builders.
@@ -79,6 +85,9 @@ func (b *fieldBuilder) text(value string, glob bool) {
 	case 0:
 		b.first, b.firstGlob = value, glob
 	case 1:
+		// Room for the two, and for a little after them: a long value was copied again for each
+		// piece that followed it.
+		b.current.Grow(len(b.first) + len(value) + 32)
 		b.writePiece(b.first, b.firstGlob)
 		b.writePiece(value, glob)
 	default:
@@ -86,16 +95,18 @@ func (b *fieldBuilder) text(value string, glob bool) {
 	}
 	b.pieces++
 	b.open = true
-	b.glob = b.glob || glob && containsGlobMeta(value)
+	b.glob = b.glob || glob && !b.textOnly && containsGlobMeta(value)
 	b.delimiter = noDelimiter
 }
 
 // writePiece adds a piece to the builders, as itself and as a pattern.
 func (b *fieldBuilder) writePiece(value string, glob bool) {
 	b.current.WriteString(value)
-	if glob {
+	switch {
+	case b.textOnly:
+	case glob:
 		b.pattern.WriteString(value)
-	} else {
+	default:
 		b.pattern.WriteString(escapeGlob(value))
 	}
 }
@@ -153,6 +164,9 @@ func (b *fieldBuilder) expansion(value string, quote quoteContext) {
 // quotedList adds `"$@"` or `"${a[@]}"`: a field per element, the first joining what came
 // before it and the last what comes after. No elements is no field at all.
 func (b *fieldBuilder) quotedList(values []string) {
+	if len(values) > 1 {
+		b.fields = slices.Grow(b.fields, len(values))
+	}
 	for index, value := range values {
 		if index > 0 {
 			b.close()
@@ -185,32 +199,45 @@ func (b *fieldBuilder) unquotedList(values []string, joiner string, byIFS bool) 
 
 // close ends the field being built, empty or not.
 func (b *fieldBuilder) close() {
-	text, patternText := b.first, b.first
+	text, pattern := b.first, ""
 	if b.pieces > 1 {
-		text, patternText = b.current.String(), b.pattern.String()
+		text = b.current.String()
 		b.current.Reset()
-		b.pattern.Reset()
-	} else if !b.firstGlob {
-		patternText = escapeGlob(b.first)
 	}
-	if b.fields == nil {
-		// Most words come to one field, whose text and pattern are made together.
-		store := new([2]string)
-		b.fields, b.patterns = store[0:0:1], store[1:1:2]
+	if !b.textOnly {
+		pattern = b.closedPattern()
 	}
 	b.fields = append(b.fields, text)
-	pattern := ""
-	// An extended group is looked for in the whole field too, since it can arrive in pieces:
-	// a default's word is added a character at a time, so `${u:-@(a|b)}` never globbed.
-	if b.glob || hasExtendedPattern(patternText) {
-		pattern = patternText
+	if pattern != "" && b.patterns == nil {
+		b.patterns = make([]string, len(b.fields)-1, cap(b.fields))
 	}
-	b.patterns = append(b.patterns, pattern)
+	if b.patterns != nil {
+		b.patterns = append(b.patterns, pattern)
+	}
 	b.first, b.firstGlob, b.pieces = "", false, 0
 	b.open, b.glob = false, false
 }
 
-// finish is the word's fields, and each one's pattern, empty for a field that is not one. A
+// closedPattern is the field being ended as a pattern, or empty for one that is none.
+func (b *fieldBuilder) closedPattern() string {
+	pattern := b.first
+	if b.pieces > 1 {
+		pattern = b.pattern.String()
+		b.pattern.Reset()
+	} else if !b.firstGlob {
+		// Quoted whole, it has nothing in it that is not escaped.
+		return ""
+	}
+	// An extended group is looked for in the whole field too, since it can arrive in pieces:
+	// a default's word is added a character at a time, so `${u:-@(a|b)}` never globbed.
+	if b.glob || hasExtendedPattern(pattern) {
+		return pattern
+	}
+	return ""
+}
+
+// finish is the word's fields, and each one's pattern, empty for a field that is not one, or nil
+// where none is. A
 // delimiter at the end of the word leaves no empty field after it.
 func (b *fieldBuilder) finish() ([]string, []string) {
 	if b.open {

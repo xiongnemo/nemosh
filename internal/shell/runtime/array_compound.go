@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -83,6 +84,7 @@ func (r *Runtime) assignIndexedCompound(name string, elements []arrayElement, ex
 // `a=([5]=x [-1]=y)` is y at 5, and `a+=([-1]=z)` replaces the last element. It was refused.
 // `[i]+=v` appends to what is at i by then, so `a=([1]=x [1]+=y)` is xy.
 func (r *Runtime) writeIndexedElements(name string, elements []arrayElement, next int64) int {
+	r.arrays.indexedFor(name).makeRoom(len(elements))
 	for _, element := range elements {
 		index := next
 		if element.keyed {
@@ -210,7 +212,9 @@ func (r *Runtime) compoundElements(ctx context.Context, raw string, associative 
 		case associative:
 			return append(elements, arrayElement{text: token.raw})
 		default:
-			for _, field := range r.expandCommandWord(ctx, *token.parsed, savedStatus) {
+			fields := r.expandCommandWord(ctx, *token.parsed, savedStatus)
+			elements = slices.Grow(elements, len(fields))
+			for _, field := range fields {
 				elements = append(elements, arrayElement{value: field})
 			}
 		}

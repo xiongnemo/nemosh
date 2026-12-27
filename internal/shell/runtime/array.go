@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -52,11 +53,7 @@ func newShellArrays() *shellArrays {
 
 // set makes the array these elements, at indices 0 onwards.
 func (a *shellArrays) set(name string, elements []string) {
-	array := newIndexedArray()
-	for index, value := range elements {
-		array.elements[int64(index)] = value
-	}
-	a.put(name, array)
+	a.put(name, &indexedArray{values: slices.Clone(elements)})
 }
 
 // append adds elements after the highest index set, which is bash's `a+=(...)`.

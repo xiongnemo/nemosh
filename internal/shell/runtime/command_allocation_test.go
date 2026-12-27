@@ -22,16 +22,16 @@ func TestAllocations_pipeStatusIsWrittenOverInPlace(t *testing.T) {
 	if count != 0 {
 		t.Errorf("%v allocations to record a status where one was", count)
 	}
-	if got := rt.arrays.indexed["PIPESTATUS"].elements; len(got) != 1 || got[0] != "1" {
+	if got := rt.arrays.indexed["PIPESTATUS"].values; len(got) != 1 || got[0] != "1" {
 		t.Fatalf("PIPESTATUS is %v", got)
 	}
 	// And a pipeline of another length is an array of its length, as it was.
 	rt.recordPipeStatus(1, 0, 3)
-	if got := rt.arrays.indexed["PIPESTATUS"].elements; len(got) != 3 || got[0] != "1" || got[1] != "0" || got[2] != "3" {
+	if got := rt.arrays.indexed["PIPESTATUS"].values; len(got) != 3 || got[0] != "1" || got[1] != "0" || got[2] != "3" {
 		t.Fatalf("PIPESTATUS is %v after a pipeline of three", got)
 	}
 	rt.recordPipeStatus(0)
-	if got := rt.arrays.indexed["PIPESTATUS"].elements; len(got) != 1 || got[0] != "0" {
+	if got := rt.arrays.indexed["PIPESTATUS"].values; len(got) != 1 || got[0] != "0" {
 		t.Fatalf("PIPESTATUS is %v after one command", got)
 	}
 }

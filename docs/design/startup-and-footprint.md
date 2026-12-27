@@ -505,8 +505,28 @@ would set its caller's, and nothing would say so.
 
 The binary is 203 KB smaller, the copying being code at every call.
 
-### The applet dispatch, seven allocations to one or none
+### Arrays, and values built up a piece at a time, 2026-12-27
 
+An indexed array was a map and a sorted list of its keys, and the list was made again for every index
+added. It is its elements in order now (array_sparse.go), with their indices beside them only where
+there is a gap; and what a subshell gets of it, or of an associative array, is copied when one of the
+two changes it.
+
+| | before | after | bash |
+| --- | --- | --- | --- |
+| `a+=($i)`, 20,000 times | 13,113 ms | **71** | 115 |
+| `a[i]=$i`, 20,000 times | 13,077 | **67** | 111 |
+| `unset "a[i]"` of each of 20,000 | 14,048 | **61** | 138 |
+| `${#a[@]}` of 20,000, 2,000 times | 644 | **29** | 46 |
+| `x=$(echo 1)` beside 20,000, 2,000 times | 2,977 | **65** | 18,212 |
+| `a=("${a[@]:1}")` until 5,000 are gone | 4,163 | **1,217** | 26,112 |
+| `s=$s$i`, 20,000 times | 1,907 | **307** | 1,755 |
+| `s="$s line $i"`, 20,000 times | 3,152 | **513** | 10,299 |
+
+The last two put a word together twice, as itself and as the pattern it might be, and grew each by
+copying it for every piece. An assignment's value is no pattern, and its pieces are given room at once.
+
+### The applet dispatch, seven allocations to one or none
 Running an applet allocated seven times before the applet did anything: the two context
 values that carry the shell to it as ProcessView and ProgramRunner, a copy of the whole
 `Runtime` into each of their interfaces, the stdin and stdout wrappers, and a method value

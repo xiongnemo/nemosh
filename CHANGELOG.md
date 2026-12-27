@@ -12,6 +12,10 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **Long arrays are quick.** `a+=(x)`, `a[i]=x` and `unset 'a[i]'` took longer the longer the array was:
+  20,000 elements were 13 seconds, and are 0.07. `$(...)` no longer copies the shell's arrays, and
+  `s=$s$i` over a long value is 6 times faster.
+
 - **`grep`, `sed` and `awk` with a regular expression are 2 to 13 times faster**, and awk over a big file
   without one 2 to 6 times: ahead of busybox on every line measured. `tail -n +N` is 25 times faster, and
   `ls -l` nearly three.

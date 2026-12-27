@@ -198,9 +198,9 @@ func (r *Runtime) recordPipeStatus(statuses ...int) {
 	// Written over where it holds as many, which is nearly every command after the first:
 	// a new array and a map for it, every command, was most of what a loop's bookkeeping
 	// allocated. The indices stay, so the order kept of them does.
-	if array, ok := r.arrays.indexed["PIPESTATUS"]; ok && !array.unassigned && holdsIndicesUpTo(array, len(statuses)) {
+	if array, ok := r.arrays.indexed["PIPESTATUS"]; ok && !array.unassigned && array.at == nil && len(array.values) == len(statuses) {
 		for index, status := range statuses {
-			array.elements[int64(index)] = strconv.Itoa(status)
+			array.store(int64(index), strconv.Itoa(status))
 		}
 		return
 	}
@@ -209,17 +209,4 @@ func (r *Runtime) recordPipeStatus(statuses ...int) {
 		elements = append(elements, strconv.Itoa(status))
 	}
 	r.arrays.set("PIPESTATUS", elements)
-}
-
-// holdsIndicesUpTo reports whether array is exactly the indices 0 to count-1.
-func holdsIndicesUpTo(array *indexedArray, count int) bool {
-	if len(array.elements) != count {
-		return false
-	}
-	for index := range int64(count) {
-		if _, ok := array.elements[index]; !ok {
-			return false
-		}
-	}
-	return true
 }

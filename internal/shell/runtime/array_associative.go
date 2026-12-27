@@ -1,6 +1,10 @@
 package runtime
 
-import "sort"
+import (
+	"maps"
+	"sort"
+	"sync/atomic"
+)
 
 // Associative arrays: `declare -A m`, `m[key]=value`, `${m[key]}`, `${!m[@]}`.
 //
@@ -21,6 +25,8 @@ type associativeArray struct {
 	// table is where the keys sit, and so the order they come out in. A key overwritten
 	// keeps its place, as in bash.
 	table bashHashTable
+	// shared says another array may hold the same entries; see indexedArray.
+	shared atomic.Bool
 	// unassigned is an array declared and never given anything; see declareUnassigned.
 	unassigned bool
 }
@@ -30,6 +36,7 @@ func newAssociativeArray() *associativeArray {
 }
 
 func (a *associativeArray) set(key, value string) {
+	a.own()
 	if _, existing := a.entries[key]; !existing {
 		a.table.insert(key)
 	}
@@ -42,6 +49,7 @@ func (a *associativeArray) remove(key string) {
 	if _, present := a.entries[key]; !present {
 		return
 	}
+	a.own()
 	delete(a.entries, key)
 	a.table.remove(key)
 }
@@ -51,14 +59,25 @@ func (a *associativeArray) keys() []string {
 	return a.table.order()
 }
 
+// clone is the array for a subshell, copied when one of the two is changed, as indexedArray's is.
 func (a *associativeArray) clone() *associativeArray {
-	copied := &associativeArray{entries: make(map[string]string, len(a.entries))}
-	for key, value := range a.entries {
-		copied.entries[key] = value
-	}
-	copied.table.rebuild(a.table.size, a.keys())
-	copied.unassigned = a.unassigned
+	a.shared.Store(true)
+	copied := &associativeArray{entries: a.entries, table: a.table, unassigned: a.unassigned}
+	copied.shared.Store(true)
 	return copied
+}
+
+// own makes the entries this array's alone.
+func (a *associativeArray) own() {
+	if !a.shared.Load() {
+		return
+	}
+	keys := a.keys()
+	a.entries = maps.Clone(a.entries)
+	size := a.table.size
+	a.table = bashHashTable{}
+	a.table.rebuild(size, keys)
+	a.shared.Store(false)
 }
 
 // declareAssociative marks a name as associative, which is what `declare -A` is for.

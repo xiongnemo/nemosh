@@ -31,6 +31,10 @@ const extendedOpeners = "?*+@!"
 // hasExtendedPattern reports whether a pattern uses any of the operators. Cheap, because
 // it runs on every pattern match to decide which matcher to use.
 func hasExtendedPattern(pattern string) bool {
+	// Most have no parenthesis at all, and one may be as long as a file.
+	if strings.IndexByte(pattern, '(') < 0 {
+		return false
+	}
 	for index := 0; index+1 < len(pattern); index++ {
 		if pattern[index] == '\\' {
 			index++

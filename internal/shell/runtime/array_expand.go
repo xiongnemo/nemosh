@@ -21,17 +21,21 @@ func (r *Runtime) expandArrayParameter(ctx context.Context, body string) ([]stri
 		if !ok {
 			return nil, false
 		}
+		every := reference.subscript == "@" || reference.subscript == "*"
+		if every && r.arrays.has(reference.name) && !r.arrays.unassigned(reference.name) {
+			return []string{strconv.Itoa(r.arrays.count(reference.name))}, true
+		}
 		elements, exists := r.elementsFor(ctx, reference)
 		// Under `set -u` a name with no value is an error here, as bash has it, one never set
 		// or only declared: `z`, or `z[0]` for an element. An element an array lacks is 0.
 		if !exists || r.arrays.unassigned(reference.name) {
 			unset := count
-			if reference.subscript == "@" || reference.subscript == "*" {
+			if every {
 				unset = reference.name
 			}
 			r.reportUnsetParameter(unset)
 		}
-		if reference.subscript == "@" || reference.subscript == "*" {
+		if every {
 			return []string{strconv.Itoa(len(elements))}, true
 		}
 		if !exists || len(elements) == 0 {
