@@ -17,7 +17,9 @@ import (
 // perl is a -P pattern's, which matches where re is nil and in a line that is not ASCII; see
 // perl_regex.go.
 type posixRegex struct {
-	re      *regexp.Regexp
+	re *regexp.Regexp
+	// table finds what re matches, where that is quicker; see posix_regex_table.go.
+	table   *rxTable
 	program *rxProgram
 	perl    *perlRegex
 	// word is the group -w's words are in; see rxOptions.
@@ -99,7 +101,7 @@ func compilePosixTrees(what string, trees []*rxNode, groups int, options rxOptio
 		return nil, asBadRegex(what, err)
 	}
 	re.Longest()
-	compiled.re = re
+	compiled.re, compiled.table = re, newRxTable(re)
 	return compiled, nil
 }
 
@@ -177,56 +179,6 @@ func writeRune(out *strings.Builder, char rune) {
 	out.WriteString(`\x{` + strconv.FormatInt(int64(char), 16) + `}`)
 }
 
-func (p *posixRegex) MatchString(text string) bool {
-	if engine := p.engine(text); engine != nil {
-		return engine.find(text, 0) != nil
-	}
-	return p.re.MatchString(text)
-}
-
-func (p *posixRegex) Match(text []byte) bool {
-	if p.program == nil && p.perl == nil || p.program == nil && p.re != nil && isASCII(text) {
-		return p.re.Match(text)
-	}
-	return p.MatchString(string(text))
-}
-
-func (p *posixRegex) FindStringSubmatchIndex(text string) []int {
-	if engine := p.engine(text); engine != nil {
-		return engine.find(text, 0)
-	}
-	return p.re.FindStringSubmatchIndex(text)
-}
-
-func (p *posixRegex) FindStringIndex(text string) []int {
-	if engine := p.engine(text); engine != nil {
-		if found := engine.find(text, 0); found != nil {
-			return found[:2]
-		}
-		return nil
-	}
-	return p.re.FindStringIndex(text)
-}
-
-func (p *posixRegex) FindAllStringSubmatchIndex(text string, count int) [][]int {
-	if engine := p.engine(text); engine != nil {
-		return engine.findAll(text, count)
-	}
-	return p.re.FindAllStringSubmatchIndex(text, count)
-}
-
-func (p *posixRegex) FindAllStringIndex(text string, count int) [][]int {
-	engine := p.engine(text)
-	if engine == nil {
-		return p.re.FindAllStringIndex(text, count)
-	}
-	found := engine.findAll(text, count)
-	for index := range found {
-		found[index] = found[index][:2]
-	}
-	return found
-}
-
 // FindStringSubmatch is the text of the match and of each group, "" for one that took no part.
 func (p *posixRegex) FindStringSubmatch(text string) []string {
 	found := p.FindStringSubmatchIndex(text)
@@ -244,9 +196,6 @@ func (p *posixRegex) FindStringSubmatch(text string) []string {
 
 // split is text cut at every match, as Regexp.Split cuts it: awk's split and its FS.
 func (p *posixRegex) split(text string) []string {
-	if p.program == nil {
-		return p.re.Split(text, -1)
-	}
 	if text == "" {
 		return []string{""}
 	}

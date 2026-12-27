@@ -77,6 +77,16 @@ func parseSedReplacement(source string, gnu bool) sedReplacement {
 	return parts
 }
 
+// wantsGroups says whether the replacement has a group of the match in it, and not the whole alone.
+func (r sedReplacement) wantsGroups() bool {
+	for _, part := range r {
+		if part.group > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // expand writes the replacement for match, which is in line. A group that took no part, or that the
 // pattern has not got, is nothing.
 func (r sedReplacement) expand(out *strings.Builder, line string, match []int) {

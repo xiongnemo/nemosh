@@ -194,12 +194,23 @@ func (s sedSubstitute) replace(line string, last *sedLastPattern) (string, bool)
 	if pattern == nil {
 		return line, false
 	}
-	matches := pattern.FindAllStringSubmatchIndex(line, -1)
-	if matches == nil {
+	// No more is looked for than is replaced: every number in a line was found for the first alone.
+	first := max(s.occurrence, 1)
+	limit := first
+	if s.global {
+		limit = -1
+	}
+	var matches [][]int
+	if s.replacement.wantsGroups() {
+		matches = pattern.FindAllStringSubmatchIndex(line, limit)
+	} else {
+		matches = pattern.FindAllStringIndex(line, limit)
+	}
+	if len(matches) < first {
 		return line, false
 	}
-	first := max(s.occurrence, 1)
 	var out strings.Builder
+	out.Grow(len(line) + 16)
 	written, made := 0, false
 	for number, match := range matches {
 		if number+1 < first {

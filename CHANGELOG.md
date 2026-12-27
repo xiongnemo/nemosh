@@ -12,6 +12,13 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`grep`, `sed` and `awk` with a regular expression are 2 to 13 times faster**, and awk over a big file
+  without one 2 to 6 times: ahead of busybox on every line measured. `tail -n +N` is 25 times faster, and
+  `ls -l` nearly three.
+- `awk`'s `system()` hands its command awk's own standard output, so what it says is seen as it says it and
+  it finds the terminal, where it was held until the command had ended.
+- `awk` keeps what is printed before a line to `/dev/stderr` ahead of it when both go to one place.
+
 - **`tac`, `rev`, `nl`, `fold`, `expand` and `split` are 7 to 28 times faster, and `sort` with a key 6 to 9.**
   `grep` that prints is 3 to 9 times faster, `strings` 15, `od` 5 and `xxd` and `hexdump` twice.
   The first wrote each line as they made it, a system call or two apiece; now a chunk at a time, and at

@@ -579,6 +579,39 @@ first eight bytes -- and only lines whose ranks tie are compared as before. 50,0
 
 It costs eight bytes a line.
 
+### Regular expressions, awk and `ls -l`
+
+What was still behind was behind for three reasons of its own:
+
+| | before | after | busybox |
+| --- | --- | --- | --- |
+| `grep -c '[0-9][0-9]*x'` | 394 ms | **48** | 231 |
+| `grep -cE '(foo\|bar)[a-z]+'` | 490 | **46** | 130 |
+| `grep -cw 'jump[a-z]*'` | 608 | **47** | 121 |
+| `sed 's/[0-9][0-9]*/N/'` | 560 | **123** | 213 |
+| `sed -E 's/([a-z]+)([0-9]+)/\2\1/'` | 882 | **217** | 1,635 |
+| `awk '{print $2}'` | 563 | **98** | 598 |
+| `awk '{gsub(/[0-9]+/,"N"); print}'` | 1,229 | **364** | 829 |
+| `tail -n +5` | 346 | **14** | 88 |
+| `ls -l` of 700 files | 71 | **21** | 96 |
+| `ls -lR` of Go's source, 14,000 files | 1,139 | **418** | 1,549 |
+
+Go's regexp goes over a line once for each place a match could begin, by backtracking. rxTable
+(posix_regex_table.go) is the other way: a state is every place in the pattern a match could have got
+to, a character takes it to one other, and each state is made when text first leads to it. It says where
+a match is; its groups are still Go's to say, of the match alone. It is made only for a pattern asked
+more than eight times or of a long text, holds 128 states of a kilobyte at most, and leaves to Go what
+it is no good at: plain text, `\b`, a `^` at every line, a pattern that wants ever more states, one whose
+tries read far and come to nothing. `TestPosixRegexTable_answersAsGo` compares the two over patterns made
+at random. It is 15 KB of the binary. sed also looked for every match in a line to replace the first.
+
+awk flushed what it had printed after every record into a pipe. It flushes before it reads now, as the
+other filters do, holds what it prints to a file, and keeps the variables it reads for every record at
+hand rather than looking each up by name.
+
+`ls -l` opened each file twice, to judge it a program by its first bytes and to ask its owner and its
+links. One handle does both, and up to eight files are asked at once: what is waited for is the driver
+and a virus scanner, which take several at a time.
 ## What a background job that is a process costs, measured 2026-09-24
 
 Under `NEMOSH_JOBS=process` (background-processes.md) every `&` starts this binary again.

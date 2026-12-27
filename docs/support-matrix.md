@@ -2880,8 +2880,10 @@ Two places this build differs from a reference, both deliberate:
 
 - **`grep` streams where busybox's waits.** Better, and kept.
 - **`awk` and `tr` stream where gawk buffers**, following busybox instead. awk flushes once
-  per record, and tr once per newline, *unless* the output is a regular file -- nobody is
-  watching a file being written, and a write per line there would be paid for nothing.
+  per record to a terminal, and before it reads more to anything else, so a line that comes
+  is handed on when it comes. tr flushes once per newline, *unless* the output is a regular
+  file -- nobody is watching a file being written, and a write per line there would be paid
+  for nothing.
 
 **A byte-order mark is looked for only in what has already arrived.** Reading three bytes to
 check for one would block a stream whose first write is shorter, which is what typing a
