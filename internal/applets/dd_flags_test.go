@@ -97,11 +97,13 @@ func TestDd_sparseReadsTheSame(t *testing.T) {
 	}
 }
 
-// status=progress says what was copied, as GNU's says it at the end whatever the status.
+// status=progress says what was copied, as GNU's says it at the end whatever the status, after the
+// line it draws each second, which a copy that takes a second on a busy machine has.
 func TestDd_progressSaysTheTotal(t *testing.T) {
 	dir := writeSmallFixture(t, map[string]string{"in": strings.Repeat("a", 3_000_000)})
 	_, stderr, err := runSmall(t, dir, "", "dd", "if=in", "of=o", "bs=1000", "status=progress")
-	want := regexp.MustCompile(`^3000\+0 records in\n3000\+0 records out\n3000000 bytes \(3\.0 MB, 2\.9 MiB\) copied, [0-9.e-]+ s, [0-9.]+ [kMGTPE]?B/s\n$`)
+	drawn := `(?:\r[0-9]+ bytes (?:\([^)]*\) )?copied, [0-9]+ s, [0-9.]+ [kMGTPE]?B/s *)`
+	want := regexp.MustCompile(`^(?:` + drawn + `+\n)?3000\+0 records in\n3000\+0 records out\n3000000 bytes \(3\.0 MB, 2\.9 MiB\) copied, [0-9.e-]+ s, [0-9.]+ [kMGTPE]?B/s\n$`)
 	if err != nil || !want.MatchString(stderr) {
 		t.Errorf("it said %q, %v", stderr, err)
 	}
