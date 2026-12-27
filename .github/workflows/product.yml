@@ -356,12 +356,16 @@ jobs:
       # the editor no longer had two copies of the text widget's handlers, and five
       # packages linked for a call each were not. It leaves 3.5%, on purpose: what the next
       # half megabyte is for is to be said here.
+      #
+      # And to 13.5 MiB the same evening, at 13,638,656: what only reads the shell's state
+      # takes a pointer to it, functions start on 16 bytes, top asks its one line and one
+      # question without tview's form and list, and short lists share one sort.
       - name: binary size ceiling
         shell: bash
         run: |
           binary="dist/nemosh.exe"
           size=$(wc -c < "$binary")
-          ceiling=14680064
+          ceiling=14155776
           echo "$binary is $size bytes, ceiling $ceiling"
           if [ "$size" -gt "$ceiling" ]; then
             echo "the binary grew past the ceiling; check the release flags and go.mod before raising it"
