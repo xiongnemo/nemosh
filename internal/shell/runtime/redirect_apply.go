@@ -76,6 +76,9 @@ func (r Runtime) bindRedirectOperations(table *fdTable, operations []redirectOpe
 }
 
 func (r Runtime) bindInputRedirect(table *fdTable, operation redirectOperation) error {
+	if operation.input != nil {
+		return table.bindOwnedReader(operation.target, operation.input.take())
+	}
 	resolved, err := r.ResolveNemoshPath(operation.path)
 	if err != nil {
 		return redirectFailure{path: operation.path, err: err}

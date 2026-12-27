@@ -171,6 +171,9 @@ func (r Runtime) runIntoFile(ctx context.Context, script Script, file *os.File, 
 // between; and only what came after the construct's own mark, which the constructs inside it
 // leave alone, so a loop's input stays until the loop is done. See heldSubstitutions.
 func (r Runtime) releaseSubstitutions(mark heldSubstitutions) {
+	for _, input := range takeRegisteredFrom(&r.expansion.inputPipes, mark.inputs) {
+		input.abandon()
+	}
 	files, pipes := r.expansion.takeSubstitutionsFrom(mark)
 	for _, pipe := range pipes {
 		pipe.abandon()

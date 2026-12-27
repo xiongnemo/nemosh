@@ -52,8 +52,11 @@ type redirectOperation struct {
 	// bodyFailed is a heredoc whose body did not expand, which fails the redirection when it
 	// is made; see expandHeredocOperation.
 	bodyFailed bool
-	line       int
-	order      int
+	// input is the pipe a < <(cmd) reads, made when its word was expanded; see
+	// input_substitution.go.
+	input *inputSubstitution
+	line  int
+	order int
 	// name is the `{name}` in front of the operator, and duplicate a duplication whose
 	// source is a word to expand; see redirect_named.go.
 	name      string

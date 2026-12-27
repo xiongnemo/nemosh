@@ -1,8 +1,6 @@
 package runtime
 
 import (
-	"sync"
-
 	"github.com/xiongnemo/nemosh/internal/applets"
 )
 
@@ -74,7 +72,7 @@ type shellState struct {
 	// substitutions counts the `>(cmd)` commands still reading, which a script waits for
 	// before it exits. One for the whole shell, shared by every snapshot: a pipeline stage
 	// or a subshell can start one too. See output_substitution.go.
-	substitutions *sync.WaitGroup
+	substitutions *substitutionWait
 	// appletFrames are the frames applet calls were handed recently, which a call the same
 	// as one of them is handed again; see applet_frame.go. Shared by every snapshot.
 	appletFrames *appletFrames

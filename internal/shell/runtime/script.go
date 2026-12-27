@@ -114,9 +114,7 @@ func (r Runtime) CloseBatch(savedStatus int) int {
 	}
 	// After the descriptors, whose closing is the end of input a `>(cmd)` reading from an
 	// `exec` redirect waits for: `exec > >(tee log)` has all of its log once this returns.
-	if r.substitutions != nil {
-		r.substitutions.Wait()
-	}
+	r.substitutions.finish()
 	return status
 }
 

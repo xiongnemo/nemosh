@@ -460,6 +460,17 @@ range whose endpoints are not both numeric or both alphabetic (`{1..x}`,
 `{a..3}`), and a case pattern -- there the pattern is the point, the same reason
 pathname expansion is kept away from it.
 
+**Process substitution.** `<(cmd)` and `>(cmd)`, bash's, which busybox-w32 has not got. bash
+hands each out as `/dev/fd/63`, a path Windows cannot give, so there are three ways here:
+
+| | |
+| --- | --- |
+| `cmd < <(list)`, `done < <(list)`, `exec 3< <(list)` | a pipe, read while list runs, as in bash. list goes on after its reader has gone, until it ends or writes again; one still going when the shell ends is given 0.2 seconds and ended, where bash's, a process, stays |
+| `diff <(a) <(b)`, a `<(list)` that is an argument | a temporary file: list runs to its end first, so `<(yes)` never comes back, and the file can be read twice and by any program |
+| `tee >(list)`, `exec > >(list)` | a named pipe, and list runs beside its writer. The shell waits for it before it ends, so its output is all there |
+
+`$!` is not set by any of them, as bash sets it to the last one's pid: none is a process.
+
 **`[[ ]]`, the conditional expression.** Not POSIX -- dash has only `[` -- and
 this follows bash, measured case by case.
 

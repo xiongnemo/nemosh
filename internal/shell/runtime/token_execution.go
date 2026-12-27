@@ -267,6 +267,12 @@ func (r Runtime) expandRedirectOperations(ctx context.Context, operations []redi
 			}
 			continue
 		}
+		if script := operation.streamedSubstitution(); script != nil {
+			if !r.streamRedirect(ctx, &operations[index], *script, savedStatus) {
+				return nil, false
+			}
+			continue
+		}
 		// The word is one path, expanded as busybox expands it, as POSIX has it: parameters,
 		// command substitutions, arithmetic, a tilde and quote removal, and neither field
 		// splitting nor pathname expansion -- nor brace expansion, which busybox has not got.

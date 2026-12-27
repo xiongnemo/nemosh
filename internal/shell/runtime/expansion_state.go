@@ -61,6 +61,9 @@ type expansionState struct {
 	// outputPipes are the pipes `>(cmd)` handed the command being expanded, to let go of
 	// once it has run; see output_substitution.go.
 	outputPipes []*substitutionPipe
+	// inputPipes are the reading ends of the `< <(cmd)`s of the command being expanded; see
+	// input_substitution.go.
+	inputPipes []*inputSubstitution
 }
 
 func (state *expansionState) registerProcessSubstitution(path string) {
@@ -74,10 +77,10 @@ func (state *expansionState) registerProcessSubstitution(path string) {
 // end inside `while ... done < <(cmd)` took the loop's own input, which Windows would not
 // remove while it was open -- 306 were in %TEMP% by 2026-11-19 -- and the first turn of
 // `for f in <(a) <(b)` took both.
-type heldSubstitutions struct{ files, pipes int }
+type heldSubstitutions struct{ files, pipes, inputs int }
 
 func (state *expansionState) held() heldSubstitutions {
-	return heldSubstitutions{files: len(state.processSubstitutions), pipes: len(state.outputPipes)}
+	return heldSubstitutions{files: len(state.processSubstitutions), pipes: len(state.outputPipes), inputs: len(state.inputPipes)}
 }
 
 // takeSubstitutionsFrom hands over what was registered from mark on, and forgets it.

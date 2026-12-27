@@ -21,7 +21,7 @@ Rows, not invocations: a row holds the invocations that share a status.
 
 | status  | rows |
 | ---     | ---  |
-| works   | 150  |
+| works   | 151  |
 | partial | 11   |
 | refused | 8    |
 | missing | 10   |
@@ -202,6 +202,7 @@ A name in this table that Windows has runs Windows' program today, with Windows'
 | `exec prog >>log 2>&1` as a script's last line | works | until 2026-12-27 the redirections were passed over |
 | `set -v`, `bash -v script`, `set -x` | works | `set -v` refused until 2026-12-27 |
 | `sleep 100 &`, `jobs`, `kill %1`, `kill %sleep` | works | with the command, as bash writes it; until 2026-12-27 `Running` and nothing after |
+| `while read l; do ...; done < <(tail -f log)`, `mapfile -t a < <(cmd)`, `diff <(a) <(b)`, `tee >(gzip >f.gz)` | works | until 2026-12-27 the loop waited for the command to end |
 | `~/.bashrc`, `~/.bash_aliases` | missing | `~/.nemoshrc`, by design; Ubuntu's `~/.bashrc` runs there, below |
 | `/proc/cpuinfo`, `/etc/os-release` | missing | `/dev/null`, `/dev/tty`, `/dev/clipboard`, `/tmp` are here |
 
