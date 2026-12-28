@@ -65,6 +65,7 @@ func newEditorView(session *editorSession, keys editorKeyMap, application *tview
 	// differs from the original in what it *shows* costs nobody their muscle memory --
 	// unlike one that differs in what a key does.
 	view.area.showLineNumbers(true)
+	view.area.lineScrolls = keys.name == "nano"
 	view.area.SetText(session.text, false)
 	// Lexed once for the file as opened, and again in the frame after a change. Not on
 	// scroll: scrolling cannot change what a line means, and re-lexing on it would make

@@ -53,12 +53,12 @@ func (v *editorView) showHelp() {
 		return nil
 	})
 	// A paste is keys here too, each named in turn; see editor_burst.go.
-	v.application.SetRoot(typedAsKeys{panel}, true)
+	v.application.SetRoot(typedAsKeys{panel, nil}, true)
 }
 
 // hideHelp puts the buffer back.
 func (v *editorView) hideHelp() {
-	v.application.SetRoot(typedAsKeys{v.layout}, true)
+	v.application.SetRoot(typedAsKeys{v.layout, v}, true)
 	v.application.SetFocus(v.area)
 }
 

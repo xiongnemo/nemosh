@@ -177,3 +177,29 @@ func TestEditor_aPasteIntoAPromptAnswersIt(t *testing.T) {
 	harness.postPaste(t, "number -37\n")
 	harness.waitForScreen(t, "Found on line 37")
 }
+
+// Typed one at a time, each character of a paste had its line measured again from the start,
+// and a thousand lines took three seconds. That it went in whole shows in the undo, which
+// takes back what was put in at once.
+func TestEditor_aPasteIsPutInWhole(t *testing.T) {
+	harness := startEditor(t, "nano", filepath.Join(t.TempDir(), "whole.txt"))
+	defer harness.stop(t)
+	harness.type_(t, "typed")
+	harness.postPaste(t, " one two\n\tthree four\nfive")
+	harness.waitForScreen(t, "five")
+	harness.press(t, tcell.KeyCtrlZ, 0)
+	area := harness.area(t)
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		text := make(chan string, 1)
+		go harness.application.QueueUpdate(func() { text <- area.GetText() })
+		got := <-text
+		if got == "typed" {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("one undo after the paste leaves %q, want what was typed before it", got)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}

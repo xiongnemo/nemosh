@@ -177,7 +177,7 @@ func runEditorApplication(ctx context.Context, session *editorSession, keys edit
 	// editor_burst.go. Paste is on so that tview takes them as one.
 	application := tview.NewApplication().SetScreen(newTypingBursts(screen)).EnablePaste(true)
 	view := newEditorView(session, keys, application)
-	application.SetRoot(typedAsKeys{view.layout}, true).SetFocus(view.area)
+	application.SetRoot(typedAsKeys{view.layout, view}, true).SetFocus(view.area)
 	// tview stops an application on Ctrl-C unless something before it takes the key, and
 	// tcell makes the Windows console's Ctrl and c the same KeyCtrlC: ^C left the editor at
 	// once and the buffer with it, unasked. The view has it instead, where it cancels a

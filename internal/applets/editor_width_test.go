@@ -200,10 +200,10 @@ func TestEditorView_theTextAreaFillsTheWidth(t *testing.T) {
 	if got, _, _ := screen.Get(0, 1); got != "1" {
 		t.Errorf("column 0 of the first text row is %q, want the line number", got)
 	}
-	for _, column := range []int{gutter, width / 2, width - 1} {
-		text, _, _ := screen.Get(column, 1)
-		if text != "x" {
-			t.Errorf("column %d of the first text row is %q, want the long line to reach it", column, text)
+	// The last column has nano's mark that the line goes on.
+	for column, want := range map[int]string{gutter: "x", width / 2: "x", width - 2: "x", width - 1: ">"} {
+		if text, _, _ := screen.Get(column, 1); text != want {
+			t.Errorf("column %d of the first text row is %q, want %q: the long line reaches it", column, text, want)
 		}
 	}
 }

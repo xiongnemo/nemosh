@@ -2099,6 +2099,14 @@ Other behaviours worth knowing:
   cursor is, as nano's does. tview stops an application on Ctrl-C by itself, and tcell
   makes the Windows console's Ctrl and c the same key, so until 2026-11-16 `^C` left the
   editor at once and the buffer with it.
+- **A line too long for the window moves by itself in nano**, a page at a time while the cursor
+  is on it, with nano's reversed `<` and `>` where a line goes on out of sight; every other line
+  stays at its start, and so does this one once the cursor leaves it (`editor_sideways.go`).
+  micro scrolls the whole view, as micro does. Until 2026-12-29 nano did too, and lines pasted
+  with a long one last seemed to have lost the others: the short ones were off the screen.
+- **A paste goes in whole**, one undo taking it back, unless a prompt is open, which takes it as
+  keys, Enter and all. Taken a key at a time it cost the square of a line's length: a thousand
+  lines of 80 took 3.2 s and one of 20,000 characters 53; now 0.11 and 0.04.
 - **The editor uses the width it is given**, which it did not until 2026-08-24 and which
 was reported from a real terminal rather than found by a test. Two things were wrong and
 neither was visible at 80 columns -- the one width the harness runs at.

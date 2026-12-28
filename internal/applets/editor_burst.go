@@ -17,8 +17,10 @@ import (
 // without drawing in one case only, a paste, which it collects and hands over whole. So
 // typed keys that arrive together are told to tview as a paste -- nobody types two keys
 // within a few milliseconds, and a paste delivers thousands that way -- and the editor's
-// root replays it as the keys it was (typedAsKeys). Nothing behaves differently but the
-// drawing: a prompt still takes the keys as an answer, and Enter in them still answers it.
+// root takes it from there (typedAsKeys). To a prompt it is still the keys it was, an answer
+// with Enter in it to answer with; the text has it in one piece. As keys there too until
+// 2026-12-29, it went on taking time by the square of a line's length: the text area measures
+// the line from its start for every key, and a thousand lines of 80 took three seconds.
 //
 // The terminal is not asked for bracketed paste: finding the burst works in a console that
 // cannot bracket one as well. (This said once that the shell's line editor does not read the
@@ -163,8 +165,12 @@ func keyTypedAs(character rune) *tcell.EventKey {
 
 // typedAsKeys is the editor's root, which takes a paste as the keys it was typed as: each goes
 // where a key goes, through the input capture that decides whether it is text, an answer to a
-// prompt, or refused by a read-only buffer.
-type typedAsKeys struct{ tview.Primitive }
+// prompt, or refused by a read-only buffer. Once it is text, the rest is put in whole. The help
+// panel has no view, and takes keys alone.
+type typedAsKeys struct {
+	tview.Primitive
+	view *editorView
+}
 
 func (r typedAsKeys) PasteHandler() func(string, func(tview.Primitive)) {
 	return func(text string, setFocus func(tview.Primitive)) {
@@ -172,8 +178,18 @@ func (r typedAsKeys) PasteHandler() func(string, func(tview.Primitive)) {
 		if handler == nil {
 			return
 		}
-		for _, character := range text {
+		for at, character := range text {
+			if r.view != nil && r.view.takesText() {
+				r.view.setMessage("")
+				r.view.area.PasteHandler()(text[at:], setFocus)
+				return
+			}
 			handler(keyTypedAs(character), setFocus)
 		}
 	}
+}
+
+// takesText reports whether a character typed now goes into the text.
+func (v *editorView) takesText() bool {
+	return v.confirm == nil && v.prompt == nil && !v.meta && !v.session.readOnly
 }

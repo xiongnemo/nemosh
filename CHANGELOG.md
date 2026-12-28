@@ -8,6 +8,17 @@ Versions follow `AGENTS.md`: an exact `vMAJOR.MINOR.PATCH` tag is a release, and
 every push to `master` publishes a `vX.Y.Z-master-<commit>` prerelease whose
 patch number is the commits since that tag.
 
+## Unreleased
+
+### Fixed
+
+- **A paste into `nano` or `micro` goes in at once, however long.** Each character of it was taken as
+  a key, and for each the line was measured again from its start: a thousand lines took three seconds,
+  with nothing on the screen until the end, and one line of 20,000 characters 53. They take 0.11 and
+  0.04. One `^Z` takes the paste back, as in nano.
+- **A long line in `nano` moves by itself**, as in nano, with `<` and `>` where it goes on out of sight.
+  Every line of the window went with it, so that lines pasted with a long one last looked lost.
+
 ## v1.10.0 - 2026-12-28
 
 What a Debian user types without thinking runs as it was typed, and the text tools are several times

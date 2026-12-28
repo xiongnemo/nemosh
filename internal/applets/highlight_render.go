@@ -48,6 +48,10 @@ type highlightedArea struct {
 	// the layout gave this widget, which is wider than the one the text area gets.
 	numbers bool
 	outer   [4]int
+	// lineScrolls is nano's way with a long line, which moves alone, and anchor where the cursor
+	// was when a selection began; see editor_sideways.go.
+	lineScrolls bool
+	anchor      [2]int
 }
 
 func newHighlightedArea(syntax *highlightSyntax) *highlightedArea {
@@ -110,15 +114,27 @@ func (a *highlightedArea) PasteHandler() func(string, func(tview.Primitive)) {
 // because they read cells back off the screen.
 func (a *highlightedArea) Draw(screen tcell.Screen) {
 	a.relexIfStale()
+	if a.lineScrolls {
+		a.drawByLine(screen)
+		a.drawGutter(screen)
+		return
+	}
 	a.TextArea.Draw(screen)
 	a.drawGutter(screen)
+	_, _, _, height := a.GetInnerRect()
+	_, columnOffset := a.GetOffset()
+	a.colour(screen, columnOffset, 0, height)
+}
+
+// colour re-colours the rows from one to before another, drawn from a column of their lines on.
+func (a *highlightedArea) colour(screen tcell.Screen, columnOffset, from, to int) {
 	if a.syntax == nil || len(a.spans) == 0 {
 		return
 	}
-	x, y, width, height := a.GetInnerRect()
-	rowOffset, columnOffset := a.GetOffset()
+	x, y, width, _ := a.GetInnerRect()
+	rowOffset, _ := a.GetOffset()
 	plain := a.GetTextStyle()
-	for row := 0; row < height; row++ {
+	for row := from; row < to; row++ {
 		index := rowOffset + row
 		if index >= len(a.lines) || index >= len(a.spans) {
 			break
@@ -146,10 +162,7 @@ func colourLine(screen tcell.Screen, line string, spans []highlightSpan,
 	rest := line
 	for len(rest) > 0 {
 		cluster, remaining, boundaries, newState := uniseg.StepString(rest, state)
-		clusterWidth := boundaries >> uniseg.ShiftWidth
-		if cluster == "\t" {
-			clusterWidth = tview.TabSize
-		}
+		clusterWidth := clusterCells(cluster, boundaries)
 		// Advance the span cursor to the one covering this byte. Spans are ordered and
 		// disjoint -- asserted by the engine's tests -- so this never goes backwards.
 		for next < len(spans) && spans[next].end <= offset {
