@@ -8,18 +8,22 @@ Versions follow `AGENTS.md`: an exact `vMAJOR.MINOR.PATCH` tag is a release, and
 every push to `master` publishes a `vX.Y.Z-master-<commit>` prerelease whose
 patch number is the commits since that tag.
 
-## Unreleased
+## v1.10.0 - 2026-12-28
+
+What a Debian user types without thinking runs as it was typed, and the text tools are several times
+faster. There are `make`, `crond` and `crontab`, `lsof`, `inotifyd`, `nice`, `chown` and `mdcat`, which
+draws Markdown; GNU's options and long names for the everyday commands; `TZ`, and every date GNU's
+`date -d` reads; vim's macros, blocks and text objects in `vi`; and a menu under Tab that says what each
+candidate is. Regular expressions are POSIX's everywhere, with back-references, and `grep -P` looks
+round. In the shell, a loop over a pipeline that runs a program goes round for every line, a trap runs
+for a signal another process sends, and a server left running lets its caller go.
+
+Some things answer otherwise than in v1.9.0. `ls` leaves out what Windows calls hidden, as busybox-w32's
+does, and `-a` lists it. `cp -r` keeps hard links. `wget URL` does not write over a file that is there.
+`grep -E '\d'` is a `d`, as in GNU's, and `-P` has the digit. `select` at the end of its input ends with
+status 1, bash's.
 
 ### Added
-
-- `awk` keeps the last 64 patterns it made as it ran, not all of them: `$0 ~ ("^" $1 "$")` over 200,000
-  lines held 560 MB, and more with every line. Its `split()` is twice as fast, and `[[ $x =~ PATTERN ]]`
-  in a loop two and a half times.
-
-- `grep -P 'a)|(b'` is refused for its parentheses, as GNU's refuses it, where it matched as `a|b`, and
-  `grep -P '\d{02}'` is two digits, where it was the text `{02}`. So are `a{,3}` and `a{ 1, 3 }` counts, as
-  in Debian 13's, `\p{L&}` and `\p{Script=Han}` are read, and a count of what cannot be repeated, `\b+`, is
-  refused.
 
 - **`zip -r - dir` writes the archive to standard output**, `zip -r - dir | ssh host 'cat >a.zip'`: it made
   a file named `-.zip` and said nothing of it. A NAME of `-` is what standard input holds, and `-@`
@@ -27,51 +31,9 @@ patch number is the commits since that tag.
   another program is writing, is said and passed over, status 18, where zip gave up, made no archive
   and left a temporary file; two files that would have one name under `-j` are refused, not both stored.
   All as Info-ZIP has it, and 40% faster over many small files.
-
 - **`rm` removes a file named `nul.sh`**, or `aux.txt`, `com1`, `dot.` or `name ` with a space after it, which
   Git's bash and WSL make and Windows then reads as something else: it said `Permission denied`, and
   `rm dot.` removed the `dot` beside it. So do `rm -r`, `find -delete`, `unlink`, `rmdir` and `mv`.
-- `diff` of two files that are the same is 10 times faster and takes no memory to speak of, and
-  `dos2unix` and `unix2dos` in a pipe hand each line on as it comes, where they waited for the last.
-
-- **Long arrays are quick.** `a+=(x)`, `a[i]=x` and `unset 'a[i]'` took longer the longer the array was:
-  20,000 elements were 13 seconds, and are 0.07. `$(...)` no longer copies the shell's arrays, and
-  `s=$s$i` over a long value is 6 times faster.
-
-- **`grep`, `sed` and `awk` with a regular expression are 2 to 13 times faster**, and awk over a big file
-  without one 2 to 6 times: ahead of busybox on every line measured. `tail -n +N` is 25 times faster, and
-  `ls -l` nearly three.
-- `awk`'s `system()` hands its command awk's own standard output, so what it says is seen as it says it and
-  it finds the terminal, where it was held until the command had ended.
-- `awk` keeps what is printed before a line to `/dev/stderr` ahead of it when both go to one place.
-
-- `sed` without a regular expression to speak of is a quarter to two fifths faster, `ts` 30 times and
-  `unexpand -a` 7.
-- **`tac`, `rev`, `nl`, `fold`, `expand` and `split` are 9 to 37 times faster, and `sort` with keys 3 to 7.**
-  `grep` that prints is up to 10 times faster, `strings` 15, `od -c` 19, `od -x` 5, and `xxd` and `hexdump`
-  twice.
-  The first wrote each line as they made it, a system call or two apiece; now a chunk at a time, and at
-  once when their input has nothing more to give yet. `sort` cut its keys out of both lines for every
-  comparison, and does it once a line. `fold` no longer turns what is not UTF-8 into U+FFFD: a GBK file
-  came out ruined.
-
-- **Quicker at running commands, and no larger than it must be.** The binary is 13.7 MB, 0.9 more than
-  v1.9.0's for all that is new here, having given back 630 KB: 271 of them `--help`'s text, which is
-  now kept compressed. A loop runs a quarter faster, allocating less than a third of what it did.
-- **`httpd` says what a file is from its own table**, busybox's and a web page's types, rather than
-  from the registry, where a program that has been installed may have said that `.js` is plain text,
-  which no browser will run. A type only the registry knew is now `application/octet-stream`, or
-  what `httpd.conf`'s `.ext:type` says.
-- `awk`'s `rand()` draws other numbers from the same seed than it did, and starts 7 microseconds sooner.
-
-- **`cp -r` keeps hard links.** A file with two names in the tree is one file with two names in the
-  copy, where it became two files, as GNU's and busybox's `-r` have it; `--no-preserve=links` still
-  does that, and a disk that has no hard links gets two files. Symbolic links are followed as before.
-  And `cp -a` no longer links a name to a copy that is gone: `cp -a d1/x d2/x d1/y out`, `d1/x` and
-  `d1/y` one file, left `out/y` holding `d2/x`, and `cp -ai` answered no for the first name linked
-  the second to the old file.
-
-- `exec -c` in bash mode empties the environment for an applet too, `exec -c env`, where only a program's was.
 - **`wget` goes through SOCKS 5 and https proxies**, `https_proxy=socks5://127.0.0.1:1080`; both were refused.
 - **`cpio` reads what Debian's `cpio -o` writes**, the old binary format, and `odc`, which `-H odc` writes too.
 - `top`'s F7, F8 and F9 act on every tagged process, and `pstree USER` draws that user's.
@@ -232,6 +194,40 @@ patch number is the commits since that tag.
 
 ### Changed
 
+- `diff` of two files that are the same is 10 times faster and takes no memory to speak of, and
+  `dos2unix` and `unix2dos` in a pipe hand each line on as it comes, where they waited for the last.
+- **Long arrays are quick.** `a+=(x)`, `a[i]=x` and `unset 'a[i]'` took longer the longer the array was:
+  20,000 elements were 13 seconds, and are 0.07. `$(...)` no longer copies the shell's arrays, and
+  `s=$s$i` over a long value is 6 times faster.
+- **`grep`, `sed` and `awk` with a regular expression are 2 to 13 times faster**, and awk over a big file
+  without one 2 to 6 times: ahead of busybox on every line measured. `tail -n +N` is 25 times faster, and
+  `ls -l` nearly three.
+- `awk`'s `system()` hands its command awk's own standard output, so what it says is seen as it says it and
+  it finds the terminal, where it was held until the command had ended.
+- `awk` keeps what is printed before a line to `/dev/stderr` ahead of it when both go to one place.
+- `sed` without a regular expression to speak of is a quarter to two fifths faster, `ts` 30 times and
+  `unexpand -a` 7.
+- **`tac`, `rev`, `nl`, `fold`, `expand` and `split` are 9 to 37 times faster, and `sort` with keys 3 to 7.**
+  `grep` that prints is up to 10 times faster, `strings` 15, `od -c` 19, `od -x` 5, and `xxd` and `hexdump`
+  twice.
+  The first wrote each line as they made it, a system call or two apiece; now a chunk at a time, and at
+  once when their input has nothing more to give yet. `sort` cut its keys out of both lines for every
+  comparison, and does it once a line. `fold` no longer turns what is not UTF-8 into U+FFFD: a GBK file
+  came out ruined.
+- **Quicker at running commands, and no larger than it must be.** The binary is 13.7 MB, 0.9 more than
+  v1.9.0's for all that is new here, having given back 630 KB: 271 of them `--help`'s text, which is
+  now kept compressed. A loop runs a quarter faster, allocating less than a third of what it did.
+- **`httpd` says what a file is from its own table**, busybox's and a web page's types, rather than
+  from the registry, where a program that has been installed may have said that `.js` is plain text,
+  which no browser will run. A type only the registry knew is now `application/octet-stream`, or
+  what `httpd.conf`'s `.ext:type` says.
+- `awk`'s `rand()` draws other numbers from the same seed than it did, and starts 7 microseconds sooner.
+- **`cp -r` keeps hard links.** A file with two names in the tree is one file with two names in the
+  copy, where it became two files, as GNU's and busybox's `-r` have it; `--no-preserve=links` still
+  does that, and a disk that has no hard links gets two files. Symbolic links are followed as before.
+  And `cp -a` no longer links a name to a copy that is gone: `cp -a d1/x d2/x d1/y out`, `d1/x` and
+  `d1/y` one file, left `out/y` holding `d2/x`, and `cp -ai` answered no for the first name linked
+  the second to the old file.
 - **`ls` leaves out a file Windows calls hidden**, as it leaves out a name with a dot, which is
   busybox-w32's way and Explorer's: `ls ~` listed NTUSER.DAT, AppData and a dozen junctions
   Windows keeps for old programs. `ls -a` and `ls -A` list them, and `-aa` and `-AA` list them
@@ -240,6 +236,14 @@ patch number is the commits since that tag.
 
 ### Fixed
 
+- `awk` keeps the last 64 patterns it made as it ran, not all of them: `$0 ~ ("^" $1 "$")` over 200,000
+  lines held 560 MB, and more with every line. Its `split()` is twice as fast, and `[[ $x =~ PATTERN ]]`
+  in a loop two and a half times.
+- `grep -P 'a)|(b'` is refused for its parentheses, as GNU's refuses it, where it matched as `a|b`, and
+  `grep -P '\d{02}'` is two digits, where it was the text `{02}`. So are `a{,3}` and `a{ 1, 3 }` counts, as
+  in Debian 13's, `\p{L&}` and `\p{Script=Han}` are read, and a count of what cannot be repeated, `\b+`, is
+  refused.
+- `exec -c` in bash mode empties the environment for an applet too, `exec -c env`, where only a program's was.
 - **`done {fd}>log` was an incomplete script**, `(( $(cmd) )) 2>/dev/null` let cmd's errors through,
   `echo hi 2&>log` lost its 2, a chain of 60 names in arithmetic was a recursion, and
   `${s: c ? 2 : 0 : 1}` an error. `${n@a}` leaves out no attribute.
