@@ -149,12 +149,12 @@ which raw mode clears -- this is half of what made `bc` look frozen.
 - **Ctrl-C during `sleep 30`**: returns to the prompt promptly.
 - **Ctrl-C inside `bc`**: behaves, and does not kill the shell with it.
 - **Ctrl-D on an empty prompt**: the shell exits.
-- **Pasting at the prompt**, not yet checked by hand: paste two lines, say `echo one`
-  and `echo two`, and both appear on the line, the second on a row of its own, with
-  nothing run until Enter; paste a line holding a tab and no completion list appears.
-  Windows Terminal supports bracketed paste; in a classic conhost window check whether it
-  does, and if not, that a paste runs line by line as it did before rather than going
-  wrong some new way.
+- **Pasting two lines at the prompt**, not yet checked by hand: say `echo one` and `echo two`,
+  and both appear on the line, the second on a row of its own, with nothing run until Enter.
+  A classic conhost window has no bracketed paste, and runs them line by line. That one line
+  comes whole, at the prompt and in `nano`, needs no hand: `paste_console_windows_test.go`
+  sends it through a console, and CI's terminal job copies and pastes it in a Windows Terminal
+  (`paste_terminal_live_windows_test.go`).
 - **Ctrl-Z at the prompt**, not yet checked by hand: paste `cd C:\Users\nemo`, press
   Ctrl-Z, and the line reads `cd C:/Users/nemo` with the cursor where it was; on an empty
   line nothing happens. With `NEMOSH_CTRL_Z=eof` set in `~/.nemoshrc`, Ctrl-Z on an empty

@@ -598,3 +598,20 @@ jobs:
 
       - name: A running Terminal lists the profile at once
         run: go test ./cmd/nemosh/ -run '^TestTerminalProfile_aRunningTerminalLoadsItAtOnce$' -count=1 -v
+
+      # Text copied and pasted there with the clipboard and the keyboard, into nano and at the
+      # prompt, and compared with what it was. The user pasted lines into nano and saw them come
+      # incomplete, which no test had asked.
+      - name: A paste in Terminal is whole
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/pictures"
+          NEMOSH_TERMINAL_PICTURES="$(cygpath -w "$RUNNER_TEMP/pictures")" go test ./cmd/nemosh/ -run '^TestPasteLive_' -count=1 -v
+
+      - name: Upload what the desktop showed
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: terminal-pictures
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: ignore

@@ -27,32 +27,7 @@ const terminalUnderTest = "NEMOSH_TERMINAL_UNDER_TEST"
 // the time, has it listed. Measured on the runner, 2026-12-01: the run took 1.94 seconds without
 // the control. Without LocalAppData it wrote no settings at all.
 func TestTerminalProfile_aRunningTerminalLoadsItAtOnce(t *testing.T) {
-	source := os.Getenv(terminalUnderTest)
-	if source == "" {
-		t.Skip(terminalUnderTest + " names no Windows Terminal to start; product.yml's terminal job sets it")
-	}
-	directory := filepath.Join(t.TempDir(), "terminal")
-	if err := os.CopyFS(directory, os.DirFS(filepath.Dir(source))); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(directory, ".portable"), nil, 0o644); err != nil {
-		t.Fatal(err)
-	}
-	// The folder a portable Terminal keeps its settings in, made as the one measured by hand was.
-	settings := filepath.Join(directory, "settings", "settings.json")
-	if err := os.MkdirAll(filepath.Dir(settings), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	// And LocalAppData, which every machine has and this run's USERPROFILE, a directory of its
-	// own, has not: Terminal asks for it as a known folder that must be there, and without it
-	// loaded no settings, writing none in 90 seconds on the runner.
-	localAppData, err := knownFragmentsBase(false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(localAppData, 0o755); err != nil {
-		t.Fatal(err)
-	}
+	directory, settings := portableTerminal(t)
 	terminal := exec.Command(filepath.Join(directory, "WindowsTerminal.exe"))
 	if err := terminal.Start(); err != nil {
 		t.Fatal(err)
@@ -108,6 +83,39 @@ func TestTerminalProfile_aRunningTerminalLoadsItAtOnce(t *testing.T) {
 		!strings.Contains(stdout.String(), "nemosh: Windows Terminal reads its settings again\n") {
 		t.Fatalf("nemosh --terminal-profile --remove: %v, %q, %q", err, stdout.String(), stderr.String())
 	}
+}
+
+// portableTerminal is a copy of the Terminal under test, its settings beside it, and the path of
+// its settings.json, not yet written.
+func portableTerminal(t *testing.T) (directory, settings string) {
+	t.Helper()
+	source := os.Getenv(terminalUnderTest)
+	if source == "" {
+		t.Skip(terminalUnderTest + " names no Windows Terminal to start; product.yml's terminal job sets it")
+	}
+	directory = filepath.Join(t.TempDir(), "terminal")
+	if err := os.CopyFS(directory, os.DirFS(filepath.Dir(source))); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(directory, ".portable"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// The folder a portable Terminal keeps its settings in, made as the one measured by hand was.
+	settings = filepath.Join(directory, "settings", "settings.json")
+	if err := os.MkdirAll(filepath.Dir(settings), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// And LocalAppData, which every machine has and this run's USERPROFILE, a directory of its
+	// own, has not: Terminal asks for it as a known folder that must be there, and without it
+	// loaded no settings, writing none in 90 seconds on the runner.
+	localAppData, err := knownFragmentsBase(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(localAppData, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return directory, settings
 }
 
 // settled is whether path came to exist and then went a second unwritten, within limit: Terminal
