@@ -217,5 +217,5 @@ var commands = []Command{
 	{Name: "zegrep", Short: "invlLcqwxFoshHEGefABCmaIPzb", ValueShort: "efABCm", FileShort: "f", Long: grepLong[grepLongSearch : len(grepLong)-2], ValueLong: grepLong[grepLongSearch:grepLongValued], Operand: AnyPath},
 	{Name: "zfgrep", Short: "invlLcqwxFoshHEGefABCmaIPzb", ValueShort: "efABCm", FileShort: "f", Long: grepLong[grepLongSearch : len(grepLong)-2], ValueLong: grepLong[grepLongSearch:grepLongValued], Operand: AnyPath},
 	{Name: "zgrep", Short: "invlLcqwxFoshHEGefABCmaIPzb", ValueShort: "efABCm", FileShort: "f", Long: grepLong[grepLongSearch : len(grepLong)-2], ValueLong: grepLong[grepLongSearch:grepLongValued], Operand: AnyPath},
-	{Name: "zip", Short: "rqjDx0123456789", Operand: AnyPath},
+	{Name: "zip", Short: "rqjDx@0123456789", Operand: AnyPath},
 }

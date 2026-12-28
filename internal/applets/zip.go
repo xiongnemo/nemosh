@@ -1,13 +1,12 @@
 package applets
 
 import (
-	"archive/zip"
+	"bufio"
 	"bytes"
 	"compress/flate"
 	"context"
 	"errors"
 	"fmt"
-	"hash/crc32"
 	"io"
 	"io/fs"
 	"os"
@@ -24,25 +23,34 @@ import (
 // crossing `/` as Info-ZIP's wildcards do. An archive's name with no extension gets `.zip`. An
 // archive that is there is updated: its other entries are copied as they are, a name in it again
 // is `updating:`, and the new go at its end. A NAME that matches nothing is warned of, and nothing
-// to do is `Nothing to do!`, status 12. The percent is this deflate's, not zlib's.
+// to do is `Nothing to do!`, status 12. The percent is this deflate's, not zlib's. An archive named
+// - is standard output, and what is said goes to stderr; a NAME of - is what standard input holds, and
+// -@ reads more names from it, one a line.
 
 type zipRun struct {
-	recurse, quiet, junk, noDirs bool
-	level                        int
-	exclude                      []string
-	stdout, stderr               io.Writer
-	view                         ProcessView
+	recurse, quiet, junk, noDirs, listed bool
+	level                                int
+	exclude                              []string
+	stdin                                io.Reader
+	// messages is where each entry is said: stdout, but stderr when the archive goes there.
+	stdout, stderr, messages io.Writer
+	view                     ProcessView
+	compressor               *flate.Writer
+	packed                   bytes.Buffer
 }
 
-// zipEntry is a file or directory to add, and the name it has in the archive.
+// zipEntry is a file or directory to add, or with input standard input, and the name it has in the
+// archive.
 type zipEntry struct {
 	name, host string
 	info       fs.FileInfo
+	input      bool
 }
 
 func newZipApplet() Applet {
-	return simpleApplet{name: "zip", runContext: func(ctx context.Context, args []string, _ io.Reader, stdout, stderr io.Writer) error {
-		run := &zipRun{level: flate.DefaultCompression, stdout: stdout, stderr: stderr, view: ProcessViewFromContext(ctx)}
+	return simpleApplet{name: "zip", runContext: func(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) error {
+		view := ProcessViewFromContext(ctx)
+		run := &zipRun{level: flate.DefaultCompression, stdin: stdin, stdout: stdout, stderr: stderr, messages: stdout, view: view}
 		archive, names, err := run.arguments(args)
 		if err != nil {
 			return err
@@ -50,16 +58,33 @@ func newZipApplet() Applet {
 		if archive == "" {
 			return ExitStatusMessage(16, errors.New("zip error: Invalid command arguments (nothing to select from)"))
 		}
-		if filepath.Ext(archive) == "" {
+		if archive == "-" {
+			if stdoutIsTerminal(stdout) {
+				return ExitStatusMessage(16, errors.New("zip error: Invalid command arguments (cannot write zip file to terminal)"))
+			}
+			run.messages = stderr
+		} else if filepath.Ext(archive) == "" {
 			archive += ".zip"
 		}
-		view := ProcessViewFromContext(ctx)
+		if run.listed {
+			for lines := bufio.NewScanner(stdin); lines.Scan(); {
+				if name := lines.Text(); name != "" {
+					names = append(names, name)
+				}
+			}
+		}
 		var entries []zipEntry
 		for _, name := range names {
 			entries = append(entries, run.collect(view, name)...)
 		}
 		if len(entries) == 0 {
 			return ExitStatusMessage(12, fmt.Errorf("zip error: Nothing to do! (%s)", archive))
+		}
+		if entries, err = run.unrepeated(entries); err != nil {
+			return err
+		}
+		if archive == "-" {
+			return run.pipe(entries)
 		}
 		host, err := resolveHostPath(view, archive)
 		if err != nil {
@@ -90,6 +115,8 @@ func (r *zipRun) arguments(args []string) (string, []string, error) {
 					r.noDirs = true
 				case letter == 'x':
 					excluding = true
+				case letter == '@':
+					r.listed = true
 				case letter >= '0' && letter <= '9':
 					r.level = int(letter - '0')
 				default:
@@ -112,6 +139,9 @@ func (r *zipRun) arguments(args []string) (string, []string, error) {
 
 // collect is what one NAME adds: itself, and with -r what is under it.
 func (r *zipRun) collect(view ProcessView, name string) []zipEntry {
+	if name == "-" {
+		return r.keep(nil, zipEntry{name: name, input: true})
+	}
 	host, err := resolveHostPath(view, name)
 	var info fs.FileInfo
 	if err == nil {
@@ -156,7 +186,7 @@ func (r *zipRun) under(entries []zipEntry, directory zipEntry, above []fs.FileIn
 
 // keep adds entry to entries unless it is a directory -D or -j leaves out, or -x excludes it.
 func (r *zipRun) keep(entries []zipEntry, entry zipEntry) []zipEntry {
-	if entry.info.IsDir() {
+	if !entry.input && entry.info.IsDir() {
 		if r.noDirs || r.junk {
 			return entries
 		}
@@ -182,96 +212,4 @@ func zipName(name string, junk bool) string {
 		name = path.Base(name)
 	}
 	return strings.TrimPrefix(name, "./")
-}
-
-// write writes the archive afresh beside it and puts it in its place: what was there copied as it
-// was, but the names given again, which are written in their places, and the new after.
-func (r *zipRun) write(archive string, entries []zipEntry) error {
-	pending := make(map[string]zipEntry, len(entries))
-	for _, entry := range entries {
-		pending[entry.name] = entry
-	}
-	temporary, err := os.CreateTemp(filepath.Dir(archive), "zi*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(temporary.Name())
-	writer := zip.NewWriter(temporary)
-	if existing, err := zip.OpenReader(archive); err == nil {
-		for _, file := range existing.File {
-			entry, replaced := pending[file.Name]
-			if !replaced {
-				err = writer.Copy(file)
-			} else {
-				delete(pending, file.Name)
-				err = r.add(writer, entry, "updating: ")
-			}
-			if err != nil {
-				existing.Close()
-				return err
-			}
-		}
-		existing.Close()
-	}
-	for _, entry := range entries {
-		if _, waiting := pending[entry.name]; waiting {
-			if err := r.add(writer, entry, "  adding: "); err != nil {
-				return err
-			}
-		}
-	}
-	if err := writer.Close(); err != nil {
-		return err
-	}
-	if err := temporary.Close(); err != nil {
-		return err
-	}
-	return os.Rename(temporary.Name(), archive)
-}
-
-// add writes one entry, deflated unless -0 says not or deflating makes it no smaller, and says so.
-func (r *zipRun) add(writer *zip.Writer, entry zipEntry, verb string) error {
-	header, err := zip.FileInfoHeader(entry.info)
-	if err != nil {
-		return err
-	}
-	header.Name, header.Method = entry.name, zip.Store
-	header.SetMode(entry.info.Mode().Type() | fs.FileMode(storedMode(r.view, entry.host, entry.info)))
-	var data, packed []byte
-	if !entry.info.IsDir() {
-		if data, err = os.ReadFile(entry.host); err != nil {
-			return err
-		}
-		if r.level != 0 && len(data) > 0 {
-			var buffer bytes.Buffer
-			compressor, _ := flate.NewWriter(&buffer, r.level)
-			compressor.Write(data)
-			compressor.Close()
-			if buffer.Len() < len(data) {
-				header.Method, packed = zip.Deflate, buffer.Bytes()
-			}
-		}
-	}
-	// Written as compressed already, rather than compressed a second time by the writer.
-	stored := data
-	if header.Method == zip.Deflate {
-		stored = packed
-	}
-	header.CRC32, header.UncompressedSize64, header.CompressedSize64 = crc32.ChecksumIEEE(data), uint64(len(data)), uint64(len(stored))
-	out, err := writer.CreateRaw(header)
-	if err != nil {
-		return err
-	}
-	if _, err := out.Write(stored); err != nil {
-		return err
-	}
-	if !r.quiet {
-		if header.Method == zip.Deflate {
-			percent := 100 - (len(packed)*100+len(data)/2)/len(data)
-			fmt.Fprintf(r.stdout, "%s%s (deflated %d%%)\n", verb, entry.name, percent)
-		} else {
-			fmt.Fprintf(r.stdout, "%s%s (stored 0%%)\n", verb, entry.name)
-		}
-	}
-	return nil
 }

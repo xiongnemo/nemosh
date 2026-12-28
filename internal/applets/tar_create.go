@@ -195,7 +195,7 @@ func (r tarRequest) addTarEntry(c *tarCreation, native, name string, above []os.
 	// writing the very drive-qualified names its own extractor refuses. A name
 	// that is all prefix, `/` itself, is not stored; what is under it is.
 	header.Name = member
-	header.Mode = int64(storedMode(r.view, native, info))
+	header.Mode = int64(storedMode(r.view, native, info, file))
 	header.ModTime = info.ModTime().Truncate(time.Second)
 	if info.IsDir() {
 		header.Name += "/"

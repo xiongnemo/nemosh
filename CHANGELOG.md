@@ -12,6 +12,13 @@ patch number is the commits since that tag.
 
 ### Added
 
+- **`zip -r - dir` writes the archive to standard output**, `zip -r - dir | ssh host 'cat >a.zip'`: it made
+  a file named `-.zip` and said nothing of it. A NAME of `-` is what standard input holds, and `-@`
+  reads the names from it, `find . -name '*.c' | zip a.zip -@`. A file that cannot be read, a log
+  another program is writing, is said and passed over, status 18, where zip gave up, made no archive
+  and left a temporary file; two files that would have one name under `-j` are refused, not both stored.
+  All as Info-ZIP has it, and 40% faster over many small files.
+
 - **`rm` removes a file named `nul.sh`**, or `aux.txt`, `com1`, `dot.` or `name ` with a space after it, which
   Git's bash and WSL make and Windows then reads as something else: it said `Permission denied`, and
   `rm dot.` removed the `dot` beside it. So do `rm -r`, `find -delete`, `unlink`, `rmdir` and `mv`.

@@ -237,12 +237,12 @@ func (r cpioRequest) addOne(writer io.Writer, name string, serial int64, stderr 
 		ino:   serial,
 		nlink: 1,
 		mtime: info.ModTime().Unix(),
-		mode:  cpioModeOf(r.view, native, info),
 	}
 	if r.owner != nil {
 		entry.uid, entry.gid = r.owner.uid, r.owner.gid
 	}
 	if info.IsDir() {
+		entry.mode = cpioModeOf(r.view, native, info, nil)
 		if r.verbose {
 			fmt.Fprintln(stderr, entry.name)
 		}
@@ -253,7 +253,7 @@ func (r cpioRequest) addOne(writer io.Writer, name string, serial int64, stderr 
 		if err != nil {
 			return operandFailure(name, err)
 		}
-		entry.size = int64(len(target))
+		entry.size, entry.mode = int64(len(target)), cpioModeOf(r.view, native, info, nil)
 		if r.verbose {
 			fmt.Fprintln(stderr, entry.name)
 		}
@@ -264,7 +264,7 @@ func (r cpioRequest) addOne(writer io.Writer, name string, serial int64, stderr 
 		return operandFailure(name, err)
 	}
 	defer source.Close()
-	entry.size = info.Size()
+	entry.size, entry.mode = info.Size(), cpioModeOf(r.view, native, info, source)
 	if r.verbose {
 		fmt.Fprintln(stderr, entry.name)
 	}
