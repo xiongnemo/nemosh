@@ -17,6 +17,9 @@ func TestGrepPerl_beyondDebiansTable(t *testing.T) {
 		{`(?<=文)\W+`, "中文，好\n", "，\n"},
 		{`(?i)É+`, "éÉ\n", "éÉ\n"},
 		{`(\p{L})\1`, "aa 好好\n", "aa\n好好\n"},
+		// A count is a count with a zero before it, which RE2 reads as text.
+		{`\d{02}`, "1234 {02}\n", "12\n34\n02\n"},
+		{`a{01,03}`, "aaaa\n", "aaa\na\n"},
 	} {
 		stdout, stderr, err := runAppletWithInput(t, test.input, "grep", "-oP", test.pattern)
 		if err != nil || stdout != test.want {

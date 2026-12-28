@@ -24,6 +24,11 @@ func TestSort_ranksOrderAsComparingDoes(t *testing.T) {
 		}
 		lines[index] = line.String()
 	}
+	// Many that tie, in one key and in several, and texts that part long after they begin.
+	for range 1200 {
+		long := strings.Repeat("abcdefgh", random.IntN(4)) + pieces[random.IntN(6)] + strings.Repeat("\x00", random.IntN(2))
+		lines = append(lines, long+","+pieces[random.IntN(8)]+","+pieces[random.IntN(3)]+" "+long)
+	}
 	for _, args := range [][]string{
 		{}, {"-r"}, {"-n"}, {"-nr"}, {"-g"}, {"-gr"}, {"-h"}, {"-hr"}, {"-M"}, {"-Mr"}, {"-V"}, {"-f"}, {"-fr"}, {"-d"}, {"-i"}, {"-b"}, {"-s"}, {"-sr"}, {"-R"},
 		{"-t,", "-k2"}, {"-t,", "-k2,2n"}, {"-t,", "-k2,2nr", "-k1,1"}, {"-t,", "-k2,2", "-k1,1n"}, {"-t,", "-k1,1", "-k2,2r"}, {"-k2,2"}, {"-k1.2,1.3"},

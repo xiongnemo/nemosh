@@ -16,7 +16,8 @@ patch number is the commits since that tag.
   lines held 560 MB, and more with every line. Its `split()` is twice as fast, and `[[ $x =~ PATTERN ]]`
   in a loop two and a half times.
 
-- `grep -P 'a)|(b'` is refused for its parentheses, as GNU's refuses it. It matched as `a|b`.
+- `grep -P 'a)|(b'` is refused for its parentheses, as GNU's refuses it, where it matched as `a|b`, and
+  `grep -P '\d{02}'` is two digits, where it was the text `{02}`.
 
 - **`zip -r - dir` writes the archive to standard output**, `zip -r - dir | ssh host 'cat >a.zip'`: it made
   a file named `-.zip` and said nothing of it. A NAME of `-` is what standard input holds, and `-@`
@@ -44,8 +45,9 @@ patch number is the commits since that tag.
 
 - `sed` without a regular expression to speak of is a quarter to two fifths faster, `ts` 30 times and
   `unexpand -a` 7.
-- **`tac`, `rev`, `nl`, `fold`, `expand` and `split` are 7 to 28 times faster, and `sort` with a key 6 to 9.**
-  `grep` that prints is 3 to 9 times faster, `strings` 15, `od` 5 and `xxd` and `hexdump` twice.
+- **`tac`, `rev`, `nl`, `fold`, `expand` and `split` are 9 to 37 times faster, and `sort` with keys 3 to 7.**
+  `grep` that prints is up to 10 times faster, `strings` 15, `od -c` 19, `od -x` 5, and `xxd` and `hexdump`
+  twice.
   The first wrote each line as they made it, a system call or two apiece; now a chunk at a time, and at
   once when their input has nothing more to give yet. `sort` cut its keys out of both lines for every
   comparison, and does it once a line. `fold` no longer turns what is not UTF-8 into U+FFFD: a GBK file
