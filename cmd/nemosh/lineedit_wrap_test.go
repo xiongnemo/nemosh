@@ -42,8 +42,9 @@ func TestRedraw_staysOnOneRowWhenTheLineFits(t *testing.T) {
 // Past the width, the redraw has to climb back to the prompt's row before it
 // starts writing.
 func TestRedraw_returnsToThePromptRowWhenTheLineWrapped(t *testing.T) {
-	// Given: width 10, prompt 2, so the line wraps after 8 characters
-	editor, screen := editorWithWidth(t, 10, "abcdefghijk\r")
+	// Given: width 10, prompt 2, so the line wraps after 8 characters, and a key that draws it
+	// again: the characters came together, and are drawn once
+	editor, screen := editorWithWidth(t, 10, "abcdefghijk\x1b[D\r")
 
 	// When
 	if _, err := editor.readLine(context.Background(), "$ "); err != nil {

@@ -21,6 +21,10 @@ patch number is the commits since that tag.
 - **`nano`, `micro` and `vi` keep what no key types** in a paste in Windows 10's own console, and over
   ssh to it: “ ” — … → £, emoji and the like, which were missing from the text and from the file it
   was saved in. In Windows Terminal they were always kept.
+- **A tab in a paste at the prompt stays a tab** in Windows 10's own console, and over ssh to it, where
+  a paste comes as the keys that would type it and the tab asked for a completion: `a<Tab>b` arrived
+  as `ab`. What comes faster than anyone types is text now, and drawn once rather than a character at
+  a time: a line of 1,200 there took 0.44 s and takes 0.03. In Windows Terminal it was always kept.
 
 ## v1.10.0 - 2026-12-28
 

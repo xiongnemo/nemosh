@@ -1,5 +1,7 @@
 package main
 
+import "strings"
+
 // Walking through history, which the arrows and Page Up/Down share.
 //
 // **The line being typed is saved when a walk leaves it, and handed back unchanged when a
@@ -50,3 +52,18 @@ func (e *lineEditor) recallHistory(direction int) {
 	e.beginHistoryWalk()
 	e.showHistory(target)
 }
+
+// remember adds a line to the history. A blank line and a repeat of the
+// previous entry are skipped, which is what every shell does and what keeps the
+// arrows worth pressing.
+func (e *lineEditor) remember(line string) {
+	if strings.TrimSpace(line) == "" {
+		return
+	}
+	if len(e.history) > 0 && e.history[len(e.history)-1] == line {
+		return
+	}
+	e.history = append(e.history, line)
+}
+
+func (e *lineEditor) entries() []string { return e.history }

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/xiongnemo/nemosh/internal/completionspec"
@@ -62,6 +61,8 @@ type lineEditor struct {
 	// expansion changed, given back to edit under histverify. Spent on that line.
 	start   string
 	pending []byte
+	// arrival is how fast the keys pending came, which tells a paste; see lineedit_arrival.go.
+	arrival keyArrival
 	// afterCarriageReturn remembers that the last key was Enter from a bare CR, so a line
 	// feed arriving in the next read is that Enter finishing rather than another one.
 	afterCarriageReturn bool
@@ -171,21 +172,6 @@ func (e *lineEditor) columnsOrDefault() int {
 	return defaultTerminalColumns
 }
 
-// remember adds a line to the history. A blank line and a repeat of the
-// previous entry are skipped, which is what every shell does and what keeps the
-// arrows worth pressing.
-func (e *lineEditor) remember(line string) {
-	if strings.TrimSpace(line) == "" {
-		return
-	}
-	if len(e.history) > 0 && e.history[len(e.history)-1] == line {
-		return
-	}
-	e.history = append(e.history, line)
-}
-
-func (e *lineEditor) entries() []string { return e.history }
-
 // resetDrawState declares that nothing of the previous drawing is on screen any
 // more. The two counters have to move together: keeping only the column count
 // would leave the next redraw climbing rows that are no longer its own.
@@ -275,6 +261,7 @@ func (e *lineEditor) readLine(ctx context.Context, prompt string) (string, error
 		switch key.kind {
 		case keyEnter:
 			fmt.Fprintln(e.screen)
+			e.endLineArrival()
 			return e.buffer.String(), nil
 		case keyCtrlZ:
 			if e.ctrlZ() {
@@ -373,6 +360,9 @@ func (e *lineEditor) readLine(ctx context.Context, prompt string) (string, error
 			e.undo.revert(e.buffer)
 		}
 		e.afterKey(key, killing, before)
+		if (key.kind == keyRune || key.kind == keyPaste) && e.moreTextPending() {
+			continue
+		}
 		e.redraw(prompt)
 	}
 }

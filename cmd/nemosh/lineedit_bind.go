@@ -48,6 +48,8 @@ func (e *lineEditor) boundKey() (decoded key, done, wait bool) {
 			return key{kind: keyUnknown}, true, false
 		case runtime.BindMacro:
 			e.pending = append([]byte(binding.Text), e.pending...)
+			// A Tab in it is the key, whatever is behind it.
+			e.arrival = keyArrival{}
 			put += len(binding.Text)
 		case runtime.BindCommand:
 			return key{kind: keyBoundCommand, text: binding.Text}, true, false

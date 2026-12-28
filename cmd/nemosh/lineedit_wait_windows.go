@@ -48,7 +48,8 @@ func keyWaiting(file *os.File) func(time.Duration) bool {
 			if ok == 0 || count == 0 {
 				return false
 			}
-			if record.eventType == windows.KEY_EVENT && record.keyDown != 0 && record.char != 0 {
+			// Alt's release is one with a character in a paste of what no key types.
+			if record.eventType == windows.KEY_EVENT && record.char != 0 && (record.keyDown != 0 || record.virtualKey == windows.VK_MENU) {
 				return true
 			}
 			procReadConsoleInput.Call(uintptr(handle), uintptr(unsafe.Pointer(&record)), 1, uintptr(unsafe.Pointer(&count)))

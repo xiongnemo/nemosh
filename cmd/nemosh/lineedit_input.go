@@ -1,7 +1,5 @@
 package main
 
-import "io"
-
 // nextKey decodes one key, reading more bytes when the buffer holds only part
 // of a sequence. A paste comes back whole, as one key; see readPaste.
 func (e *lineEditor) nextKey() (key, error) {
@@ -32,6 +30,11 @@ func (e *lineEditor) nextTypedKey() (key, error) {
 			}
 			e.afterCarriageReturn = false
 		}
+		// A Tab in a paste no terminal marked is a tab; see lineedit_arrival.go.
+		if len(e.pending) > 0 && e.pending[0] == '\t' && e.inPaste() {
+			e.pending = e.pending[1:]
+			return key{kind: keyPaste, text: "\t"}, nil
+		}
 		decode := decodeKey
 		if e.vi.on || e.menu != nil {
 			decode = decodeViKey
@@ -52,16 +55,9 @@ func (e *lineEditor) nextTypedKey() (key, error) {
 			e.pending = e.pending[consumed:]
 			return decoded, nil
 		}
-		chunk := make([]byte, 64)
-		count, err := e.input.Read(chunk)
-		if count > 0 {
-			e.pending = append(e.pending, chunk[:count]...)
-			continue
+		if err := e.readKeys(); err != nil {
+			return key{}, err
 		}
-		if err == nil {
-			err = io.EOF
-		}
-		return key{}, err
 	}
 }
 
@@ -86,6 +82,8 @@ func (e *lineEditor) readPaste() (key, error) {
 			text = append(text, '\n')
 		case keyTab:
 			text = append(text, '\t')
+		case keyPaste:
+			text = append(text, []rune(decoded.text)...)
 		}
 	}
 }

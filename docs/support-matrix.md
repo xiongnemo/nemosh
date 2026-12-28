@@ -1129,6 +1129,11 @@ loops record the whole command now, as the edited one always did.
   literal. Bash mode says it too, as it says the prompt's other hints. cd's own hint of
   such a path, `C:Users`, is left for a backslash the prompt could not see, an alias's or a
   function's. Ctrl-Z at the prompt turns a pasted path's backslashes into slashes.
+- A paste at the prompt goes into the line as it is, tabs and newlines too, and runs at Enter,
+  where the terminal marks it, as Windows Terminal does. Windows 10's own console sends it as
+  keys, and so does an ssh session to it, whatever the terminal: each newline is Enter there, and
+  a tab with more of the paste behind it is a tab, told from one somebody pressed by how fast the
+  keys came (`lineedit_arrival.go`). Until 2026-12-29 it asked for a completion.
 - Windows gives a process no umask, so a shell's starts at 0002, busybox-w32's
   DEFAULT_UMASK, and `ls -l` and `stat` show a file 0664 and a directory 0775 as busybox's
   do; Git for Windows's bash starts at 0022, and so does bash mode.
