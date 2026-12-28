@@ -214,7 +214,16 @@ func (p *posixRegex) split(text string) []string {
 	return pieces
 }
 
+// extendedRegexes are the last of [[ =~ ]]'s, as they are written and under nocasematch.
+var extendedRegexes, extendedFolded = regexCache{most: 16}, regexCache{most: 16}
+
 // CompileExtendedRegex is an extended expression for the shell's [[ =~ ]].
 func CompileExtendedRegex(pattern string, fold bool) (interface{ FindStringSubmatch(string) []string }, error) {
-	return compilePosix(pattern, rxSyntax{extended: true, braces: true}, rxOptions{fold: fold})
+	cache := &extendedRegexes
+	if fold {
+		cache = &extendedFolded
+	}
+	return cache.compile(pattern, func() (*posixRegex, error) {
+		return compilePosix(pattern, rxSyntax{extended: true, braces: true}, rxOptions{fold: fold})
+	})
 }

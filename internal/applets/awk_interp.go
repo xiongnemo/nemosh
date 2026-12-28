@@ -39,8 +39,10 @@ type awkInterp struct {
 
 	// record is `$0` and fields are `$1`..`$NF`. recordStale means the fields have
 	// been changed and `$0` must be rebuilt; fieldsStale means the reverse.
-	record      string
-	fields      []string
+	record string
+	fields []string
+	// pieces is what split() cut last, whose room the next one takes.
+	pieces      []string
 	recordStale bool
 	fieldsStale bool
 

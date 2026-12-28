@@ -1,6 +1,9 @@
 package applets
 
-import "strings"
+import (
+	"strconv"
+	"strings"
+)
 
 // Arrays, and the order `for (k in a)` walks them in.
 //
@@ -86,6 +89,16 @@ func (a *awkArray) set(key string, value awkValue) {
 	a.index[key] = a.push(awkEntry{key: key, value: value})
 }
 
+// setAt is set for a number's element, whose key nothing else holds a longer text of.
+func (a *awkArray) setAt(number int, value awkValue) {
+	key := strconv.Itoa(number)
+	if place, present := a.index[key]; present {
+		a.entry(place).value = value
+		return
+	}
+	a.index[key] = a.push(awkEntry{key: key, value: value})
+}
+
 func (a *awkArray) push(entry awkEntry) int32 {
 	last := len(a.blocks) - 1
 	if last < 0 || len(a.blocks[last]) == awkEntryBlock {
@@ -123,10 +136,19 @@ func (a *awkArray) remove(key string) {
 
 // clear empties the array **in place**, which is the whole point: another name may be
 // looking at the same array, so `delete a` on a parameter has to empty what the caller
-// passed rather than give the parameter a new one.
+// passed rather than give the parameter a new one. A small one keeps its storage, for `split` to fill
+// again on the next line; a large one's would be gone over again every time.
 func (a *awkArray) clear() {
-	a.index = map[string]int32{}
-	a.blocks, a.places = nil, 0
+	if a.places > 64 {
+		a.index, a.blocks, a.places = map[string]int32{}, nil, 0
+		return
+	}
+	clear(a.index)
+	for at := range a.blocks {
+		clear(a.blocks[at])
+		a.blocks[at] = a.blocks[at][:0]
+	}
+	a.places = 0
 }
 
 func (a *awkArray) length() int { return len(a.index) }

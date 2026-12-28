@@ -55,17 +55,7 @@ func (in *awkInterp) ensureRecord() {
 	in.record = strings.Join(in.fields, in.str(*in.own.ofs))
 }
 
-// splitRecord applies the FS rules.
-func (in *awkInterp) splitRecord(text string) []string {
-	return awkSplitFields(text, in.str(*in.own.fs))
-}
-
-// awkSplitFields is the splitting rule on its own, so that `split()` can share it.
-func awkSplitFields(text, separator string) []string {
-	return awkSplitInto(nil, text, separator)
-}
-
-// awkSplitInto is awkSplitFields after what is in fields.
+// awkSplitInto applies the FS rules to text, a record's or split()'s, after what is in fields.
 func awkSplitInto(fields []string, text, separator string) []string {
 	switch {
 	case text == "":

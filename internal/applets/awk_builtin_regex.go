@@ -1,7 +1,6 @@
 package applets
 
 import (
-	"strconv"
 	"strings"
 	"unicode/utf8"
 )
@@ -43,7 +42,7 @@ func (in *awkInterp) builtinSplit(node awkBuiltinExpr) (awkValue, error) {
 	array.clear()
 	for index, part := range parts {
 		// The pieces are **strnums**, like fields, so `split("1 2", a); a[1] == 1` holds.
-		array.set(strconv.Itoa(index+1), awkStrnumOf(part))
+		array.setAt(index+1, awkStrnumOf(part))
 	}
 	return awkNum(float64(len(parts))), nil
 }
@@ -52,7 +51,7 @@ func (in *awkInterp) builtinSplit(node awkBuiltinExpr) (awkValue, error) {
 func (in *awkInterp) splitFor(text string, node awkBuiltinExpr) ([]string, error) {
 	if len(node.args) < 3 {
 		// No separator means FS, which is what makes `split($0, a)` mirror the fields.
-		return in.splitRecord(text), nil
+		return in.splitPieces(text, in.str(*in.own.fs)), nil
 	}
 	if regex, ok := node.args[2].(awkRegexExpr); ok {
 		compiled, err := compileAwkRegex(regex.pattern)
@@ -68,7 +67,13 @@ func (in *awkInterp) splitFor(text string, node awkBuiltinExpr) ([]string, error
 	if err != nil {
 		return nil, err
 	}
-	return awkSplitFields(text, separator), nil
+	return in.splitPieces(text, separator), nil
+}
+
+// splitPieces is a text split as a record is, into a slice that is good until the next call.
+func (in *awkInterp) splitPieces(text, separator string) []string {
+	in.pieces = awkSplitInto(in.pieces[:0], text, separator)
+	return in.pieces
 }
 
 // builtinSub is `sub` and `gsub`, which differ only in how many matches they take.

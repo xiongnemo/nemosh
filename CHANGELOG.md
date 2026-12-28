@@ -12,6 +12,10 @@ patch number is the commits since that tag.
 
 ### Added
 
+- `awk` keeps the last 64 patterns it made as it ran, not all of them: `$0 ~ ("^" $1 "$")` over 200,000
+  lines held 560 MB, and more with every line. Its `split()` is twice as fast, and `[[ $x =~ PATTERN ]]`
+  in a loop two and a half times.
+
 - `grep -P 'a)|(b'` is refused for its parentheses, as GNU's refuses it. It matched as `a|b`.
 
 - **`zip -r - dir` writes the archive to standard output**, `zip -r - dir | ssh host 'cat >a.zip'`: it made
