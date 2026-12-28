@@ -376,6 +376,14 @@ release), which hands a record with a virtual key on as win32-input-mode, releas
 a character alone only when pressed; `internal/applets/console_screen_keys_windows_test.go`
 holds it. Keep the pin until a v2 release carries it.
 
+**A key-up record can also be the only one with the character.** Windows 10's console pastes what
+the keyboard cannot type -- “ ” — … → £, every emoji -- as Alt pressed and released, the character
+in the release, and newer ones write that release out as `ESC[18;56;8212;0;0;1_` once
+win32-input-mode is on. tcell drops both, so the screens read the console through
+`internal/applets/console_tty.go` and `console_keys.go`, found 2026-12-28 by pasting through the
+ConPTY of each console with a program as the terminal. A paste is worth measuring too, 1,000
+lines and one long one: nano took 3 and 53 seconds, and no test had asked.
+
 ## Documentation Hygiene
 
 After changing commands, flags, applet coverage, build scripts, release

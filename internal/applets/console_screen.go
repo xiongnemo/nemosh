@@ -16,7 +16,16 @@ import (
 // shell's first; the shell gives its children its own environment, not the process's.
 func newConsoleScreen(ctx context.Context) (tcell.Screen, error) {
 	useShellsTerm(ProcessViewFromContext(ctx))
-	return tcell.NewScreen()
+	tty, err := openConsoleTty()
+	if err != nil {
+		return nil, err
+	}
+	screen, err := tcell.NewTerminfoScreenFromTty(tty)
+	if err != nil {
+		_ = tty.Close()
+		return nil, err
+	}
+	return screen, nil
 }
 
 // useShellsTerm makes the process's TERM the one view has, or none.

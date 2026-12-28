@@ -18,6 +18,9 @@ patch number is the commits since that tag.
   0.04. One `^Z` takes the paste back, as in nano.
 - **A long line in `nano` moves by itself**, as in nano, with `<` and `>` where it goes on out of sight.
   Every line of the window went with it, so that lines pasted with a long one last looked lost.
+- **`nano`, `micro` and `vi` keep what no key types** in a paste in Windows 10's own console, and over
+  ssh to it: “ ” — … → £, emoji and the like, which were missing from the text and from the file it
+  was saved in. In Windows Terminal they were always kept.
 
 ## v1.10.0 - 2026-12-28
 

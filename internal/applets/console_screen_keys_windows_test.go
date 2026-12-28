@@ -5,6 +5,7 @@ package applets
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -31,18 +32,7 @@ var procWriteConsoleInputW = windows.NewLazySystemDLL("kernel32.dll").NewProc("W
 type screenKeysReport struct {
 	Console string `json:"console,omitempty"`
 	Keys    string `json:"keys"`
-}
-
-// keyRecord is an INPUT_RECORD holding a KEY_EVENT_RECORD, in its documented layout.
-type keyRecord struct {
-	EventType       uint16
-	_               uint16
-	KeyDown         int32
-	RepeatCount     uint16
-	VirtualKeyCode  uint16
-	VirtualScanCode uint16
-	UnicodeChar     uint16
-	ControlKeyState uint32
+	Size    string `json:"size"`
 }
 
 // TestConsoleScreenKeysHelper is the host, run in a console of its own.
@@ -71,31 +61,43 @@ func TestConsoleScreenKeysHelper(t *testing.T) {
 		return
 	}
 	defer screen.Fini()
-	keys := make(chan string, 1)
+	keys, sizes := make(chan string, 1), make(chan string, 8)
 	go func() {
 		var typed []rune
 		for {
-			event, ok := screen.PollEvent().(*tcell.EventKey)
+			next := screen.PollEvent()
+			if resize, ok := next.(*tcell.EventResize); ok {
+				width, height := resize.Size()
+				select {
+				case sizes <- fmt.Sprintf("%dx%d", width, height):
+				default:
+				}
+			}
+			event, ok := next.(*tcell.EventKey)
 			if !ok || event == nil {
 				continue
 			}
 			if event.Rune() == 'z' {
 				keys <- string(typed)
-				return
+				continue
 			}
 			typed = append(typed, event.Rune())
 		}
 	}()
 	time.Sleep(200 * time.Millisecond)
 	// a and z as ConPTY puts them, the press with no virtual key; b as a keyboard does, both
-	// with one.
-	var records []keyRecord
+	// with one; and after b a dash and an emoji as a paste of what no key types comes, in the
+	// release of Alt. A console later than Windows 10's writes those out as text.
+	var records []consoleRecord
 	for _, pair := range []struct {
 		character, virtual, pressVirtual uint16
 	}{{'a', 0x41, 0}, {'b', 0x42, 0x42}, {'z', 0x5a, 0}} {
+		if pair.character == 'z' {
+			records = append(records, altTyped("—👍")...)
+		}
 		records = append(records,
-			keyRecord{EventType: 1, KeyDown: 1, RepeatCount: 1, VirtualKeyCode: pair.pressVirtual, UnicodeChar: pair.character},
-			keyRecord{EventType: 1, KeyDown: 0, RepeatCount: 1, VirtualKeyCode: pair.virtual, UnicodeChar: pair.character})
+			consoleRecord{eventType: windows.KEY_EVENT, keyDown: 1, repeat: 1, virtualKey: pair.pressVirtual, char: pair.character},
+			consoleRecord{eventType: windows.KEY_EVENT, repeat: 1, virtualKey: pair.virtual, char: pair.character})
 	}
 	var written uint32
 	_, _, _ = procWriteConsoleInputW.Call(input.Fd(), uintptr(unsafe.Pointer(&records[0])), uintptr(len(records)),
@@ -104,6 +106,22 @@ func TestConsoleScreenKeysHelper(t *testing.T) {
 	case report.Keys = <-keys:
 	case <-time.After(3 * time.Second):
 		report.Keys = "(no z within 3s)"
+	}
+	// The window made another size, by the sequence for it, which the console reports in a
+	// record among the keys.
+	output, err := os.OpenFile("CONOUT$", os.O_RDWR, 0)
+	if err != nil {
+		report.Size = "CONOUT$: " + err.Error()
+		return
+	}
+	_, _ = output.WriteString("\x1b[8;20;70t")
+	for deadline := time.After(3 * time.Second); report.Size != "70x20"; {
+		select {
+		case report.Size = <-sizes:
+		case <-deadline:
+			report.Size += " (and not 70x20 within 3s)"
+			return
+		}
 	}
 }
 
@@ -135,7 +153,10 @@ func TestConsoleScreen_takesAKeyOnceForItsPressAndRelease(t *testing.T) {
 	if report.Console != "" {
 		t.Skipf("no console to start a screen in: %s", report.Console)
 	}
-	if report.Keys != "ab" {
-		t.Errorf("a pressed and released as ConPTY writes it, then b as a keyboard does, came to the screen as %q, want \"ab\"", report.Keys)
+	if report.Size != "70x20" {
+		t.Errorf("the window made 70x20 came to the screen as %q", report.Size)
+	}
+	if want := "ab—👍"; report.Keys != want {
+		t.Errorf("a as ConPTY writes it, b as a keyboard does, and a dash and an emoji in Alt's release came to the screen as %q, want %q", report.Keys, want)
 	}
 }

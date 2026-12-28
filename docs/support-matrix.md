@@ -2864,8 +2864,11 @@ Four places change console state, and a test lists them:
 | virtual-terminal output mode | the whole session, deliberately: commands want colour too |
 | `stty` | until told otherwise, because somebody asked |
 
-Everything that reads keys -- `nano`, `micro`, `top`, `less` -- goes through tcell, which
-saves the mode it finds and restores it on the way out.
+Everything that reads keys -- `nano`, `micro`, `vi`, `top`, `less` -- goes through tcell, on a
+console this tree opens for it (`console_tty.go`), which saves the mode it finds and restores it
+on the way out. tcell's own took a key coming up for nothing, and Windows 10's console pastes a
+character no key types in the release of Alt: every `“ ” — … → £` and emoji was lost from a paste
+there and over ssh, though not in Windows Terminal, until 2026-12-29 (`console_keys.go`).
 
 ### Streaming, and what waits for the end of its input
 
