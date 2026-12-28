@@ -29,6 +29,8 @@ patch number is the commits since that tag.
   it finds the terminal, where it was held until the command had ended.
 - `awk` keeps what is printed before a line to `/dev/stderr` ahead of it when both go to one place.
 
+- `sed` without a regular expression to speak of is a quarter to two fifths faster, `ts` 30 times and
+  `unexpand -a` 7.
 - **`tac`, `rev`, `nl`, `fold`, `expand` and `split` are 7 to 28 times faster, and `sort` with a key 6 to 9.**
   `grep` that prints is 3 to 9 times faster, `strings` 15, `od` 5 and `xxd` and `hexdump` twice.
   The first wrote each line as they made it, a system call or two apiece; now a chunk at a time, and at
@@ -36,9 +38,9 @@ patch number is the commits since that tag.
   comparison, and does it once a line. `fold` no longer turns what is not UTF-8 into U+FFFD: a GBK file
   came out ruined.
 
-- **Smaller, and quicker at running commands.** The binary is 630 KB smaller, 271 KB of
-  it from `--help`'s text, which is now kept compressed. A loop runs more than a quarter faster than
-  before, allocating less than a third of what it did.
+- **Quicker at running commands, and no larger than it must be.** The binary is 13.7 MB, 0.9 more than
+  v1.9.0's for all that is new here, having given back 630 KB: 271 of them `--help`'s text, which is
+  now kept compressed. A loop runs a quarter faster, allocating less than a third of what it did.
 - **`httpd` says what a file is from its own table**, busybox's and a web page's types, rather than
   from the registry, where a program that has been installed may have said that `.js` is plain text,
   which no browser will run. A type only the registry knew is now `application/octet-stream`, or

@@ -82,38 +82,61 @@ func newTsApplet() Applet {
 	}}
 }
 
+// stampLines writes what one read brought together, and before the next read, which may wait: the
+// whole point of `ts` is watching something as it happens. It wrote each line by itself.
 func stampLines(ctx context.Context, stdin io.Reader, stdout io.Writer, format string, incremental, sinceStart bool) error {
-	reader := bufio.NewScanner(decodeTextInput(stdin))
+	writer := newFilterOutput(stdout)
+	reader := bufio.NewScanner(writer.input(decodeTextInput(stdin)))
 	reader.Buffer(make([]byte, 0, 64*1024), maxTextLine)
-	writer := bufio.NewWriter(stdout)
 	defer writer.Flush()
+	zone, stamps := zoneOf(ProcessViewFromContext(ctx)), newTsStamps(format)
 	start := time.Now()
 	previous := start
 	for reader.Scan() {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		now := nowIn(ctx)
-		stamp := ""
+		now := time.Now()
+		when := now.In(zone)
 		switch {
 		case incremental:
-			stamp = strftimeLike(elapsedTime(now.Sub(previous)), format)
+			when = elapsedTime(now.Sub(previous))
 		case sinceStart:
-			stamp = strftimeLike(elapsedTime(now.Sub(start)), format)
-		default:
-			stamp = strftimeLike(now, format)
+			when = elapsedTime(now.Sub(start))
 		}
 		previous = now
-		if _, err := fmt.Fprintf(writer, "%s %s\n", stamp, reader.Text()); err != nil {
-			return err
-		}
-		// Flushed per line: the whole point of `ts` is watching something as it happens,
-		// and a buffer would hold the evidence back until the pipeline ended.
-		if err := writer.Flush(); err != nil {
+		// A buffer keeps its first error, and answers it to the last write too.
+		writer.WriteString(stamps.of(when))
+		writer.WriteByte(' ')
+		writer.Write(reader.Bytes())
+		if err := writer.WriteByte('\n'); err != nil {
 			return err
 		}
 	}
-	return reader.Err()
+	if err := reader.Err(); err != nil {
+		return err
+	}
+	return writer.Flush()
+}
+
+// tsStamps writes times in one format, and keeps the last it wrote: every conversion but the ones
+// with a fraction says the same for a whole second, in which a great many lines may come.
+type tsStamps struct {
+	format         string
+	fraction, made bool
+	second         int64
+	text           string
+}
+
+func newTsStamps(format string) *tsStamps {
+	return &tsStamps{format: format, fraction: strings.Contains(format, "%.")}
+}
+
+func (s *tsStamps) of(when time.Time) string {
+	if second := when.Unix(); !s.made || s.fraction || second != s.second {
+		s.text, s.second, s.made = strftimeLike(when, s.format), second, true
+	}
+	return s.text
 }
 
 // elapsedTime is a duration as the time it would be that long after 1970 began.

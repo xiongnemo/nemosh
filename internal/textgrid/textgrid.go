@@ -34,6 +34,9 @@ func RuneCells(r rune) int {
 	case r < 0x20 || (r >= 0x7f && r < 0xa0):
 		// A control character is never drawn as itself.
 		return 0
+	case r < 0x7f:
+		// What most text is, which no table need be asked about.
+		return 1
 	case unicode.In(r, unicode.Mn, unicode.Me, unicode.Cf):
 		// A combining mark or format character attaches to the glyph before it and adds
 		// no cell of its own. conhost disagrees -- it gives the mark a cell of its own --

@@ -119,8 +119,7 @@ func (p *sedProgram) run(ctx context.Context, operands []string, separate bool, 
 
 // execute runs the script over every line of one stream.
 func (p *sedProgram) execute(stream *sedStream, output *sedOutput) error {
-	number := 0
-	hold := ""
+	cycle := &sedCycle{program: p, output: output, stream: stream}
 	for {
 		line, ended, ok, err := stream.Next()
 		if err != nil {
@@ -129,15 +128,14 @@ func (p *sedProgram) execute(stream *sedStream, output *sedOutput) error {
 		if !ok {
 			return nil
 		}
-		number++
-		cycle := &sedCycle{program: p, line: line, ended: ended, number: number, output: output, hold: hold, stream: stream}
+		// The hold space survives the cycle, and so does the count, which `n` and `N` may have
+		// advanced past this cycle's start; the pattern space does not.
+		cycle.line, cycle.ended, cycle.substituted = line, ended, false
+		cycle.number++
 		control, err := runSedProgram(p, cycle)
 		if err != nil {
 			return err
 		}
-		// The hold space survives the cycle; the pattern space does not. `n` and
-		// `N` may also have advanced the line counter past this cycle's start.
-		hold, number = cycle.hold, cycle.number
 		// Without -n the pattern space is printed at the end of the script, which
 		// is why `p` without -n duplicates a line rather than printing it once.
 		// `d` and `q` both skip it: `d` discarded the line, and `q` already wrote

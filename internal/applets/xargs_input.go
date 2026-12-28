@@ -38,6 +38,11 @@ func (r *xargsReader) words(room, most int) ([]string, error) {
 	lines, content, blank := 0, len(word) > 0, false
 	for fill < room {
 		c, err := r.input.ReadByte()
+		if err == nil && c > ' ' && c != '\\' && c != '\'' && c != '"' && !r.escaped && r.quote == 0 {
+			// A letter of a word, as most are.
+			word, fill, content, blank = append(word, c), fill+1, true, false
+			continue
+		}
 		ended, lineEnd, wordByte := false, false, true
 		switch {
 		case err != nil:

@@ -172,7 +172,7 @@ func TestFiltersWriteInChunks(t *testing.T) {
 		{name: "head", args: []string{"-n1500"}},
 		{name: "tr", args: []string{"a", "A"}},
 		{name: "tac"}, {name: "rev"}, {name: "nl"}, {name: "expand"}, {name: "unexpand"},
-		{name: "fold", args: []string{"-w", "2"}},
+		{name: "fold", args: []string{"-w", "2"}}, {name: "ts", args: []string{"%Y"}},
 		{name: "grep", args: []string{"b"}}, {name: "grep", args: []string{"-on", "b"}}, {name: "strings", args: []string{"-n", "1"}},
 	} {
 		applet, _ := DefaultRegistry.Lookup(testcase.name)

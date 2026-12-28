@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"math"
-	"strings"
 
 	"github.com/xiongnemo/nemosh/internal/textgrid"
 )
@@ -131,9 +130,9 @@ func unexpandTabs(out *bufio.Writer, line string, stop int, all bool) error {
 			_, err := out.WriteString(line[at:])
 			return err
 		}
-		word := strings.IndexAny(line[at:], "\t ")
-		if word < 0 {
-			word = len(line) - at
+		word := 0
+		for at+word < len(line) && line[at+word] != ' ' && line[at+word] != '\t' {
+			word++
 		}
 		out.WriteString(line[at : at+word])
 		column = (column + textgrid.Cells(line[at:at+word])) % stop

@@ -30,6 +30,12 @@ import "io"
 // whichever, as GNU's does.
 type sedOutput struct {
 	out io.Writer
+	// buffer is out when it is a buffer, which takes a line and its ending apart: put together
+	// first, each line was copied to be copied. Anything else has them as one write.
+	buffer interface {
+		io.StringWriter
+		io.ByteWriter
+	}
 	// owes is that the last thing written was text with no ending after it, and owed the
 	// ending it would have had.
 	owes      bool
@@ -37,7 +43,14 @@ type sedOutput struct {
 	separator byte
 }
 
-func newSedOutput(out io.Writer) *sedOutput { return &sedOutput{out: out, separator: '\n'} }
+func newSedOutput(out io.Writer) *sedOutput {
+	output := &sedOutput{out: out, separator: '\n'}
+	output.buffer, _ = out.(interface {
+		io.StringWriter
+		io.ByteWriter
+	})
+	return output
+}
 
 // flush hands on what a buffered output holds, before a write elsewhere that may share its
 // destination: `w /dev/stdout`.
@@ -68,14 +81,26 @@ func (o *sedOutput) endLine() error {
 }
 
 func (o *sedOutput) writeEnded(text string, ended bool, ending byte) error {
+	owes, owed := o.owes, o.owed
+	o.owes, o.owed = !ended && text != "", ending
+	if o.buffer != nil {
+		if owes {
+			if err := o.buffer.WriteByte(owed); err != nil {
+				return err
+			}
+		}
+		if _, err := o.buffer.WriteString(text); err != nil || !ended {
+			return err
+		}
+		return o.buffer.WriteByte(ending)
+	}
 	line := text
-	if o.owes {
-		line = string(o.owed) + line
+	if owes {
+		line = string(owed) + line
 	}
 	if ended {
 		line += string(ending)
 	}
-	o.owes, o.owed = !ended && text != "", ending
 	if line == "" {
 		return nil
 	}

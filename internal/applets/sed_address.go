@@ -49,12 +49,12 @@ type sedEndpoint struct {
 	step    int
 }
 
-// sedLine is a line an address is asked of. isLast is a question, since answering it reads the
-// line after; see sedStream.AtLast.
+// sedLine is a line an address is asked of. Whether it is the last is asked of the stream, since
+// answering reads the line after; see sedStream.AtLast.
 type sedLine struct {
 	text   string
 	number int
-	isLast func() bool
+	stream *sedStream
 	last   *sedLastPattern
 }
 
@@ -81,7 +81,7 @@ func (e sedEndpoint) matches(at sedLine) bool {
 		re := at.last.use(e.pattern)
 		return re != nil && re.MatchString(at.text)
 	case e.last:
-		return at.isLast()
+		return at.stream.AtLast()
 	case e.stepped && e.step > 0:
 		return at.number >= e.line && (at.number-e.line)%e.step == 0
 	}

@@ -30,7 +30,8 @@ const (
 	sedRestart
 )
 
-// sedCycle is the state one line is processed with.
+// sedCycle is the state one line is processed with, kept from line to line: made anew for each, it
+// was an allocation a line.
 type sedCycle struct {
 	program *sedProgram
 	line    string
@@ -53,7 +54,7 @@ type sedCycle struct {
 
 // at is the line as an address asks of it.
 func (c *sedCycle) at() sedLine {
-	return sedLine{text: c.line, number: c.number, isLast: c.stream.AtLast, last: &c.program.last}
+	return sedLine{text: c.line, number: c.number, stream: c.stream, last: &c.program.last}
 }
 
 // readNext takes another input line, for `n` and `N`.
