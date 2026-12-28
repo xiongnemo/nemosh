@@ -25,8 +25,8 @@ prerelease. See `docs/design/v1-scope.md` for what v1 covers and
 
 Read [`docs/support-matrix.md`](docs/support-matrix.md) before depending on
 anything. It is measured, not aspirational, and it names the gaps. `find` takes
-most of busybox's tests and actions, `-exec` and `-delete` among them, and
-refuses the rest -- `-user`, `-group`, `-type b` -- before the walk begins, so a
+busybox's tests and actions, `-exec` and `-delete` among them, and a good part
+of GNU's, and refuses the rest, `-nouser` say, before the walk begins, so a
 pipeline never receives paths the expression did not select.
 
 ## Platforms
