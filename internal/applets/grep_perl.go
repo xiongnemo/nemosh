@@ -3,6 +3,7 @@ package applets
 import (
 	"errors"
 	"regexp"
+	"regexp/syntax"
 	"strings"
 )
 
@@ -16,7 +17,12 @@ import (
 func compileGrepPerl(patterns []string, options rxOptions) (*posixRegex, error) {
 	perl, perlErr := compilePerl(patterns, options)
 	parts := make([]string, len(patterns))
+	// Each is read by itself first: in brackets of its own `a)|(b`, which is no pattern, is one.
+	var alone error
 	for index, pattern := range patterns {
+		if _, err := syntax.Parse(pattern, syntax.Perl); err != nil {
+			alone = err
+		}
 		parts[index] = "(?:" + pattern + ")"
 	}
 	joined := strings.Join(parts, "|")
@@ -27,7 +33,7 @@ func compileGrepPerl(patterns []string, options rxOptions) (*posixRegex, error) 
 		joined = "(?i)" + joined
 	}
 	re, err := regexp.Compile(joined)
-	if err != nil || options.word {
+	if err != nil || alone != nil || options.word {
 		re = nil
 	}
 	// What only RE2 reads, \C say, is not RE2's own to be read here: a refusal is PCRE's word for it.

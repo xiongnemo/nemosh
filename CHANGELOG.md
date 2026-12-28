@@ -12,6 +12,8 @@ patch number is the commits since that tag.
 
 ### Added
 
+- `grep -P 'a)|(b'` is refused for its parentheses, as GNU's refuses it. It matched as `a|b`.
+
 - **`zip -r - dir` writes the archive to standard output**, `zip -r - dir | ssh host 'cat >a.zip'`: it made
   a file named `-.zip` and said nothing of it. A NAME of `-` is what standard input holds, and `-@`
   reads the names from it, `find . -name '*.c' | zip a.zip -@`. A file that cannot be read, a log

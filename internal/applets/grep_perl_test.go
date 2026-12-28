@@ -25,6 +25,7 @@ func TestGrepPerl_beyondDebiansTable(t *testing.T) {
 	}
 	for pattern, says := range map[string]string{
 		`(?R)`: "(?R", `(*SKIP)a`: "verb", `(?<=a+)b`: "not fixed length", `(?(1)a|b)`: "(?(", `\X`: `\X`, `(?<n>a)\k<m>`: "non-existent", `(?=a`: "missing closing",
+		`a)|(b`: "unmatched closing",
 	} {
 		_, stderr, err := runAppletWithInput(t, "a\n", "grep", "-P", pattern)
 		if err == nil || !strings.Contains(stderr+err.Error(), says) {
