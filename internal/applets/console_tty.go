@@ -53,6 +53,8 @@ func openConsoleTty() (*consoleTty, error) {
 }
 
 func (c *consoleTty) Start() error {
+	// Started again after another program had the console, it begins with nothing read.
+	c.pending, c.held, c.keys = nil, nil, consoleKeys{}
 	_ = windows.FlushConsoleInputBuffer(c.in)
 	if err := windows.ResetEvent(c.stop); err != nil {
 		return err

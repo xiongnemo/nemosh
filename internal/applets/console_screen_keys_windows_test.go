@@ -33,6 +33,9 @@ type screenKeysReport struct {
 	Console string `json:"console,omitempty"`
 	Keys    string `json:"keys"`
 	Size    string `json:"size"`
+	// Modes are the console's, input and output: as found, with the screen up, with it suspended,
+	// up again, and ended.
+	Modes [5][2]uint32 `json:"modes"`
 }
 
 // TestConsoleScreenKeysHelper is the host, run in a console of its own.
@@ -51,6 +54,16 @@ func TestConsoleScreenKeysHelper(t *testing.T) {
 		report.Console = "CONIN$: " + err.Error()
 		return
 	}
+	output, err := os.OpenFile("CONOUT$", os.O_RDWR, 0)
+	if err != nil {
+		report.Console = "CONOUT$: " + err.Error()
+		return
+	}
+	noteModes := func(at int) {
+		_ = windows.GetConsoleMode(windows.Handle(input.Fd()), &report.Modes[at][0])
+		_ = windows.GetConsoleMode(windows.Handle(output.Fd()), &report.Modes[at][1])
+	}
+	noteModes(0)
 	_ = os.Unsetenv("TERM")
 	screen, err := newConsoleScreen(context.Background())
 	if err == nil {
@@ -60,7 +73,21 @@ func TestConsoleScreenKeysHelper(t *testing.T) {
 		report.Console = "screen: " + err.Error()
 		return
 	}
-	defer screen.Fini()
+	noteModes(1)
+	if err := screen.Suspend(); err != nil {
+		report.Console = "suspend: " + err.Error()
+		return
+	}
+	noteModes(2)
+	if err := screen.Resume(); err != nil {
+		report.Console = "resume: " + err.Error()
+		return
+	}
+	noteModes(3)
+	defer func() {
+		screen.Fini()
+		noteModes(4)
+	}()
 	keys, sizes := make(chan string, 1), make(chan string, 8)
 	go func() {
 		var typed []rune
@@ -109,11 +136,6 @@ func TestConsoleScreenKeysHelper(t *testing.T) {
 	}
 	// The window made another size, by the sequence for it, which the console reports in a
 	// record among the keys.
-	output, err := os.OpenFile("CONOUT$", os.O_RDWR, 0)
-	if err != nil {
-		report.Size = "CONOUT$: " + err.Error()
-		return
-	}
 	_, _ = output.WriteString("\x1b[8;20;70t")
 	for deadline := time.After(3 * time.Second); report.Size != "70x20"; {
 		select {
@@ -152,6 +174,9 @@ func TestConsoleScreen_takesAKeyOnceForItsPressAndRelease(t *testing.T) {
 	}
 	if report.Console != "" {
 		t.Skipf("no console to start a screen in: %s", report.Console)
+	}
+	if m := report.Modes; m[1] == m[0] || m[2] != m[0] || m[3] != m[1] || m[4] != m[0] {
+		t.Errorf("the console's modes were %#x as found, up, suspended, up and ended; want them back when it is not up", m)
 	}
 	if report.Size != "70x20" {
 		t.Errorf("the window made 70x20 came to the screen as %q", report.Size)

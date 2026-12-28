@@ -32,9 +32,13 @@ import (
 //   - **console_reply_windows.go** makes the input a line, echoed, for the one line that
 //     answers the Windows Terminal question before the first prompt, and gives back the modes
 //     it found in the same function, as `--hold` does. Nothing runs in between.
+//   - **console_tty.go** is the console tcell draws and reads the full-screen applets on, in
+//     place of tcell's own, which drops keys Windows 10's console sends. It saves the modes it
+//     finds and gives them back when the screen ends, and while the screen is suspended for a
+//     command, as tcell's does; console_screen_keys_windows_test.go holds it to both.
 //
-// Anything else that needs to read keys goes through tcell, which saves the mode it finds
-// and restores it on the way out: the editors, `top`, and `less`. An applet reading keys by
+// Anything else that needs to read keys goes through tcell on that console: the editors, `top`,
+// and `less`. An applet reading keys by
 // hand would be the way this bug comes back, and there is no reason to.
 
 func TestTerminalState_isChangedOnlyWhereItIsOwned(t *testing.T) {
@@ -45,6 +49,7 @@ func TestTerminalState_isChangedOnlyWhereItIsOwned(t *testing.T) {
 		"cmd/nemosh/console_modes_windows.go":    "puts back after a line what its programs left",
 		"cmd/nemosh/console_reply_windows.go":    "one line answered, returned in the same function",
 		"internal/applets/stty_windows.go":       "stty was asked for",
+		"internal/applets/console_tty.go":        "tcell's console, returned when the screen ends or is suspended",
 	}
 	// The calls that mean "take the terminal over".
 	markers := []string{"term.MakeRaw", "term.Restore", "SetConsoleMode"}

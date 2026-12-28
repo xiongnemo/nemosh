@@ -2855,7 +2855,7 @@ to translate it, and cannot be interrupted, because `os.Interrupt` on Windows is
 the console only while `ENABLE_PROCESSED_INPUT` is set. `bc` at the prompt looked frozen, and
 so would `dc`, `ed`, a bare `cat`, and the shell's own `read` and `select`.
 
-Four places change console state, and a test lists them:
+These change console state, and a test lists the files that may:
 
 | where | for how long |
 | --- | --- |
@@ -2863,6 +2863,9 @@ Four places change console state, and a test lists them:
 | `--hold` | one key at exit, in the same function |
 | virtual-terminal output mode | the whole session, deliberately: commands want colour too |
 | `stty` | until told otherwise, because somebody asked |
+| the prompt | before each line, putting back what a crashed program left changed |
+| the Windows Terminal question | one line answered, in the same function |
+| a full-screen applet's console | while its screen is up, not while a command runs under it |
 
 Everything that reads keys -- `nano`, `micro`, `vi`, `top`, `less` -- goes through tcell, on a
 console this tree opens for it (`console_tty.go`), which saves the mode it finds and restores it
