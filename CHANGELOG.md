@@ -17,7 +17,9 @@ patch number is the commits since that tag.
   in a loop two and a half times.
 
 - `grep -P 'a)|(b'` is refused for its parentheses, as GNU's refuses it, where it matched as `a|b`, and
-  `grep -P '\d{02}'` is two digits, where it was the text `{02}`.
+  `grep -P '\d{02}'` is two digits, where it was the text `{02}`. So are `a{,3}` and `a{ 1, 3 }` counts, as
+  in Debian 13's, `\p{L&}` and `\p{Script=Han}` are read, and a count of what cannot be repeated, `\b+`, is
+  refused.
 
 - **`zip -r - dir` writes the archive to standard output**, `zip -r - dir | ssh host 'cat >a.zip'`: it made
   a file named `-.zip` and said nothing of it. A NAME of `-` is what standard input holds, and `-@`

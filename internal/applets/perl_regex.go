@@ -37,6 +37,8 @@ const (
 	perlAtomic
 	perlAhead
 	perlBehind
+	// perlQuoted is \Q...\E's characters, which concat takes apart.
+	perlQuoted
 )
 
 type perlNode struct {
@@ -63,7 +65,8 @@ type perlRegex struct {
 	stopped bool
 }
 
-type perlFlags struct{ fold, multiline, dotAll, spaced bool }
+// perlFlags are (?imsx)'s, and (?xx)'s, under which a class leaves out its blanks too.
+type perlFlags struct{ fold, multiline, dotAll, spaced, spacedClass bool }
 
 type perlParser struct {
 	text  string
@@ -184,9 +187,14 @@ func (p *perlParser) alternation() (*perlNode, error) {
 
 func (p *perlParser) concat() (*perlNode, error) {
 	node := &perlNode{kind: perlConcat}
-	for p.at < len(p.text) && p.text[p.at] != '|' && p.text[p.at] != ')' {
-		if p.flags.spaced && p.skipSpace() {
-			continue
+	for {
+		if _, _, width, err := p.count(); err != nil {
+			return nil, err
+		} else if width > 0 {
+			return nil, errPerlRepeat
+		}
+		if p.at >= len(p.text) || p.text[p.at] == '|' || p.text[p.at] == ')' {
+			break
 		}
 		atom, err := p.atom()
 		if err != nil {
@@ -194,6 +202,11 @@ func (p *perlParser) concat() (*perlNode, error) {
 		}
 		if atom == nil {
 			continue
+		}
+		if atom.kind == perlQuoted {
+			// A count after \E is the last character's alone.
+			last := len(atom.subs) - 1
+			node.subs, atom = append(node.subs, atom.subs[:last]...), atom.subs[last]
 		}
 		if atom, err = p.quantified(atom); err != nil {
 			return nil, err
@@ -229,8 +242,6 @@ func (p *perlParser) atom() (*perlNode, error) {
 		return p.class()
 	case '\\':
 		return p.escape()
-	case '*', '+', '?':
-		return nil, fmt.Errorf("quantifier does not follow a repeatable item")
 	}
 	p.at += size
 	switch char {

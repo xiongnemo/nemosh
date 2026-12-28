@@ -17,6 +17,7 @@ func (p *perlParser) class() (*perlNode, error) {
 	var ranges []rune
 	var sets []func(rune) bool
 	for first := true; ; first = false {
+		p.skipClassBlanks()
 		if p.at >= len(p.text) {
 			return nil, fmt.Errorf("missing terminating ] for character class")
 		}
@@ -42,8 +43,10 @@ func (p *perlParser) class() (*perlNode, error) {
 			continue
 		}
 		high := low
+		p.skipClassBlanks()
 		if rest := p.text[p.at:]; len(rest) > 1 && rest[0] == '-' && rest[1] != ']' {
 			p.at++
+			p.skipClassBlanks()
 			if high, set, err = p.classMember(); err != nil {
 				return nil, err
 			}
@@ -77,6 +80,13 @@ func (p *perlParser) class() (*perlNode, error) {
 		}
 		return found != negated
 	}}, nil
+}
+
+// skipClassBlanks passes over what (?xx) leaves out of a class.
+func (p *perlParser) skipClassBlanks() {
+	for p.flags.spacedClass && p.at < len(p.text) && (p.text[p.at] == ' ' || p.text[p.at] == '\t') {
+		p.at++
+	}
 }
 
 // classMember is one character of a class, or the set an escape in it is.

@@ -78,7 +78,7 @@ func (p *perlParser) optioned(rest string) (*perlNode, error) {
 		case 's':
 			flags.dotAll = on
 		case 'x':
-			flags.spaced = on
+			flags.spaced, flags.spacedClass = on, on && index > 0 && rest[index-1] == 'x'
 		case '-':
 			on = false
 		case ')':
@@ -103,6 +103,12 @@ func (p *perlParser) capture(name string) (*perlNode, error) {
 	p.regex.groups++
 	number := p.regex.groups
 	if name != "" {
+		if isDecimalDigit(name[0]) {
+			return nil, perlInvalid("subpattern name must start with a non-digit")
+		}
+		if p.regex.names[name] > p.before {
+			return nil, perlInvalid("two named subpatterns have the same name")
+		}
 		p.regex.names[name] = number
 	}
 	inside, err := p.closed()

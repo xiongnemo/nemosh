@@ -205,9 +205,9 @@ func (s *perlSearch) repeat(node *perlNode, count, at int, next func(int) bool) 
 			return false
 		}
 		return s.match(node.subs[0], at, func(end int) bool {
-			// One that took nothing would go on for ever.
+			// One that took nothing would go on for ever, and is the last.
 			if end == at && count >= node.min {
-				return false
+				return next(end)
 			}
 			return s.repeat(node, count+1, end, next)
 		})

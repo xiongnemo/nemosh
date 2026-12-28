@@ -55,7 +55,10 @@ func (p *perlParser) escape() (*perlNode, error) {
 	case 'Q':
 		text, _, _ := strings.Cut(p.text[p.at+1:], `\E`)
 		p.at = min(p.at+1+len(text)+2, len(p.text))
-		node := &perlNode{kind: perlConcat}
+		if text == "" {
+			return nil, nil
+		}
+		node := &perlNode{kind: perlQuoted}
 		for _, char := range text {
 			node.subs = append(node.subs, p.literal(char))
 		}
@@ -148,10 +151,17 @@ func (p *perlParser) property() (func(rune) bool, error) {
 		name, negated = rest, !negated
 	}
 	table := unicode.Categories[name]
-	if table == nil {
+	if kind, script, found := strings.Cut(name, "="); found {
+		switch strings.ToLower(kind) {
+		case "script", "sc", "script_extensions", "scx":
+			table = unicode.Scripts[script]
+		}
+	} else if table == nil {
 		table = unicode.Scripts[name]
 	}
 	switch {
+	case name == "L&", p.flags.fold && (name == "Lu" || name == "Ll" || name == "Lt"):
+		return func(c rune) bool { return unicode.In(c, unicode.Lu, unicode.Ll, unicode.Lt) != negated }, nil
 	case name == "Any":
 		return func(rune) bool { return !negated }, nil
 	case table == nil:
@@ -199,7 +209,12 @@ func (p *perlParser) character() (rune, error) {
 			p.at += end + 1
 			return rune(value), nil
 		}
-		return p.digits(base, most), nil
+		from := p.at
+		value := p.digits(base, most)
+		if p.at == from {
+			return 0, fmt.Errorf("digits missing after \\%c", char)
+		}
+		return value, nil
 	}
 	if char >= '0' && char <= '7' {
 		p.at--
