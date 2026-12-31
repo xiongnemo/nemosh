@@ -8,7 +8,11 @@ Versions follow `AGENTS.md`: an exact `vMAJOR.MINOR.PATCH` tag is a release, and
 every push to `master` publishes a `vX.Y.Z-master-<commit>` prerelease whose
 patch number is the commits since that tag.
 
-## Unreleased
+## v1.11.0 - 2027-01-01
+
+A paste arrives whole and at once: many lines or one long one, in `nano`, `micro`, `vi` and at the
+prompt, in Windows Terminal, in Windows 10's own console and over ssh to it. A long line in `nano`
+moves by itself.
 
 ### Fixed
 
